@@ -1,4 +1,4 @@
-import type { INode, JsonObject } from 'n8n-workflow';
+import type { IDataObject, INode, JsonObject } from 'n8n-workflow';
 import { NodeApiError, NodeOperationError } from 'n8n-workflow';
 
 interface HttpShapedError {
@@ -24,6 +24,15 @@ function getHttpStatus(error: unknown): number | undefined {
 
 export function isNotFoundError(error: unknown): boolean {
 	return getHttpStatus(error) === 404;
+}
+
+/** The output of a failed item with Continue On Fail. The description holds the Intacct error details. */
+export function toErrorJson(error: NodeApiError | NodeOperationError): IDataObject {
+	const json: IDataObject = { error: error.message };
+	if (typeof error.description === 'string' && error.description.trim()) {
+		json.description = error.description;
+	}
+	return json;
 }
 
 export function toNodeError(

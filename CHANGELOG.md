@@ -10,3 +10,10 @@
 - XML layer: request writer, response parser and error handling.
 - CI: lint, build, n8n Cloud scan and unit tests. A publish workflow with npm provenance.
 - Spec catalog: a script builds a catalog of the standard REST objects, actions and services from the public OpenAPI spec.
+
+### XML Web Services API
+
+- Record resource for any object, also custom objects: Get, Get Many, Create, Update, Delete, Get Fields and List Objects.
+- Objects and fields come from `inspect` and `lookup` at run time. The node keeps the results for 10 minutes.
+- Get Many uses the `query` function with offset paging, or the legacy `readByQuery` function with `readMore`.
+- Create, Update and Delete send many input items in one XML request. The Batch Size option sets the number.

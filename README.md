@@ -20,10 +20,10 @@ The package has no runtime dependencies. Libraries are bundled into the nodes wh
 
 ## Credentials
 
-| Credential                             | Use                                                                          |
-| -------------------------------------- | ---------------------------------------------------------------------------- |
-| Sage Intacct OAuth2 API                | REST API with OAuth 2.0. The main way to connect                             |
-| Sage Intacct API (XML Web Services)    | XML Web Services API. For any object and for custom XML functions            |
+| Credential                          | Use                                                               |
+| ----------------------------------- | ----------------------------------------------------------------- |
+| Sage Intacct OAuth2 API             | REST API with OAuth 2.0. The main way to connect                  |
+| Sage Intacct API (XML Web Services) | XML Web Services API. For any object and for custom XML functions |
 
 See [Credentials](docs/credentials.md) for the setup steps.
 
@@ -33,6 +33,7 @@ See [Credentials](docs/credentials.md) for the setup steps.
 | ------------------------------------------ | --------------------------------------------------------------- |
 | [Credentials](docs/credentials.md)         | Setup of the OAuth 2.0 credential and the XML Web Services one  |
 | [Common concepts](docs/common-concepts.md) | APIs, API transactions, concurrency, custom data, dates, paging |
+| [XML Web Services API](docs/xml-api.md)    | Record and Custom XML Function resources, discovery, bulk       |
 | [Development](docs/development.md)         | Build, tests, scanner, releases and contribution rules          |
 
 ## Versioning
