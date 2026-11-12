@@ -173,6 +173,14 @@ export async function runQuery(
 	body: QueryBody,
 	options: { limit?: number; itemIndex: number },
 ): Promise<IDataObject[]> {
+	const { limit, itemIndex } = options;
+	if (limit !== undefined && (!Number.isInteger(limit) || limit < 1)) {
+		throw new NodeOperationError(
+			ctx.getNode(),
+			`The Limit must be a whole number of 1 or more, not "${String(limit)}"`,
+			{ itemIndex },
+		);
+	}
 	const records: IDataObject[] = [];
 	let start = 1;
 	for (;;) {

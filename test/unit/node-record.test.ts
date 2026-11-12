@@ -115,6 +115,12 @@ describe('Record: Get', () => {
 });
 
 describe('Record: Get Many with query', () => {
+	it.each([0, 1.5])('rejects the Limit %j without a request', async (limit) => {
+		const { ctx, bodies } = createExecuteContext([params('getAll', { limit })], []);
+		await expect(run(ctx)).rejects.toThrow('The Limit must be a whole number of 1 or more');
+		expect(bodies).toHaveLength(0);
+	});
+
 	it('reads pages with an offset up to the limit', async () => {
 		const { ctx, bodies } = createExecuteContext(
 			[

@@ -211,6 +211,17 @@ describe('Get Many', () => {
 		expect(requests[0].body).toMatchObject({ start: 1, size: 3 });
 	});
 
+	it.each([0, -1, 2.5, 'abc', ''])('rejects the Limit %j without a request', async (limit) => {
+		const { ctx, requests } = createRestExecuteContext(
+			[{ ...customer, operation: 'getMany', returnAll: false, limit }],
+			[queryPage(records(1, 1))],
+		);
+		await expect(node.execute.call(ctx)).rejects.toThrow(
+			'The Limit must be a whole number of 1 or more',
+		);
+		expect(requests).toHaveLength(0);
+	});
+
 	it('follows ia::meta.next with Return All', async () => {
 		const { output, requests } = await run(
 			[{ ...customer, operation: 'getMany', returnAll: true }],

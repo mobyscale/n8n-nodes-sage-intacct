@@ -219,7 +219,16 @@ export function returnAllProperties(
 
 export function readLimit(ctx: IExecuteFunctions, itemIndex: number): number | undefined {
 	if (ctx.getNodeParameter('returnAll', itemIndex, false) as boolean) return undefined;
-	return Number(ctx.getNodeParameter('limit', itemIndex, 50));
+	const value = ctx.getNodeParameter('limit', itemIndex, 50);
+	const limit = Number(value);
+	if (!Number.isInteger(limit) || limit < 1) {
+		throw new NodeOperationError(
+			ctx.getNode(),
+			`The Limit must be a whole number of 1 or more, not "${String(value)}"`,
+			{ itemIndex },
+		);
+	}
+	return limit;
 }
 
 export function readPageSize(value: unknown): number {
