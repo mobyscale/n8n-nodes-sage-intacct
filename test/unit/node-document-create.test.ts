@@ -12,7 +12,7 @@ import {
 	getRestDocumentHeaderFields,
 	getRestDocumentLineFields,
 } from '../../nodes/SageIntacct/methods/restDocumentMethods';
-import { checkBalance } from '../../nodes/SageIntacct/resources/document/create';
+import { checkBalance, formatAmounts } from '../../nodes/SageIntacct/resources/document/create';
 import { SageIntacct } from '../../nodes/SageIntacct/SageIntacct.node';
 import type { SentRequest } from './rest-context';
 import {
@@ -81,6 +81,16 @@ const subRequests = (request: SentRequest) =>
 		body?: IDataObject;
 	}>;
 
+const MODEL_PATH = '/services/core/model';
+const money = { type: 'string', format: 'decimal-precision-2', readOnly: false };
+const modelReply = (fields: IDataObject) => ok({ 'ia::result': { fields } });
+/** The models of the header object and the line object, which the node reads before it writes. */
+const models = [
+	modelReply({ totalTxnAmount: { ...money, readOnly: true }, invoiceDate: { type: 'string' } }),
+	modelReply({ txnAmount: money, memo: { type: 'string' } }),
+];
+
+/** Runs the node. `requests` has the requests without the model reads, `all` has all requests. */
 async function run(
 	parameters: Array<Record<string, unknown>>,
 	responses: Parameters<typeof createRestExecuteContext>[1],
@@ -88,14 +98,18 @@ async function run(
 ) {
 	const { ctx, requests } = createRestExecuteContext(parameters, responses, options);
 	const [output] = await node.execute.call(ctx);
-	return { output, requests };
+	return {
+		output,
+		all: requests,
+		requests: requests.filter((request) => request.path !== MODEL_PATH),
+	};
 }
 
 describe('Document Create From Rows', () => {
 	it('creates one document for each group with one line for each row', async () => {
 		const { output, requests } = await run(
 			[invoiceRow('INV-1', '10.00'), invoiceRow('INV-2', '5.00'), invoiceRow('INV-1', '20.00')],
-			[ok({ 'ia::result': [created('6'), created('7')] }, 207)],
+			[...models, ok({ 'ia::result': [created('6'), created('7')] }, 207)],
 		);
 		expect(requests).toHaveLength(1);
 		expect(requests[0].path).toBe('/services/core/composite');
@@ -137,7 +151,7 @@ describe('Document Create From Rows', () => {
 			...invoiceRow('INV-1', '20.00', { additionalLineFieldsJson: '{"memo": "Second"}' }),
 			documentHeaderFields: mapperValue({ invoiceDate: '2026-12-31' }),
 		};
-		const { requests } = await run([first, second], [ok(created('6'), 201)]);
+		const { requests } = await run([first, second], [...models, ok(created('6'), 201)]);
 		expect(requests[0]).toMatchObject({ method: 'POST', path: `/objects/${INVOICE}` });
 		expect(requests[0].body).toEqual({
 			customer: { id: 'C-0001', key: '1' },
@@ -157,7 +171,7 @@ describe('Document Create From Rows', () => {
 				invoiceRow('INV-1', '10.00', { output: 'row' }),
 				invoiceRow('INV-1', '20.00', { output: 'row' }),
 			],
-			[ok(created('6'), 201)],
+			[...models, ok(created('6'), 201)],
 		);
 		expect(output.map((item) => [item.json.key, item.pairedItem])).toEqual([
 			['6', { item: 0 }],
@@ -172,7 +186,7 @@ describe('Document Create From Rows', () => {
 		};
 		const { output } = await run(
 			[invoiceRow('INV-1', '10.00'), invoiceRow('INV-2', '5.00'), invoiceRow('INV-1', '20.00')],
-			[ok({ 'ia::result': [failed, created('7')] }, 207)],
+			[...models, ok({ 'ia::result': [failed, created('7')] }, 207)],
 			{ continueOnFail: true },
 		);
 		expect(output.map((item) => item.pairedItem)).toEqual([
@@ -188,7 +202,7 @@ describe('Document Create From Rows', () => {
 	it('marks all rows of the documents of a composite request after a gateway error', async () => {
 		const { output, requests } = await run(
 			[invoiceRow('INV-1', '10.00'), invoiceRow('INV-2', '5.00'), invoiceRow('INV-1', '20.00')],
-			[ok('', 502)],
+			[...models, ok('', 502)],
 			{ continueOnFail: true },
 		);
 		expect(requests).toHaveLength(1);
@@ -205,7 +219,7 @@ describe('Document Create From Rows', () => {
 				{ 'item.id': 'I-0001', quantity: amount },
 				{ documentName: 'Sales Invoice' },
 			);
-		const { requests } = await run([sales('1')], [ok(created('8'), 201)]);
+		const { requests } = await run([sales('1')], [...models, ok(created('8'), 201)]);
 		expect(requests[0].path).toBe('/objects/order-entry/document::Sales%20Invoice');
 
 		const { output } = await run([{ ...sales('1'), restOptions: {} }], [], {
@@ -217,12 +231,79 @@ describe('Document Create From Rows', () => {
 	it('fails a row with an empty Group By value and continues with the others', async () => {
 		const { output, requests } = await run(
 			[invoiceRow('', '10.00'), invoiceRow('INV-1', '20.00')],
-			[ok(created('6'), 201)],
+			[...models, ok(created('6'), 201)],
 			{ continueOnFail: true },
 		);
 		expect(requests).toHaveLength(1);
 		expect(output[0].json.error).toContain('Group By value of this row is empty');
 		expect(output[1].json.key).toBe('6');
+	});
+});
+
+describe('Document Create From Rows amounts', () => {
+	it('sends the amount fields of the models as text with two decimals', async () => {
+		const { output, all } = await run(
+			[
+				invoiceRow('INV-1', 10 as unknown as string, { additionalLineFieldsJson: '{"memo": 7}' }),
+				invoiceRow('INV-1', '10.005'),
+				invoiceRow('INV-1', (0.1 + 0.2) as unknown as string),
+				invoiceRow('INV-1', 'ten'),
+				invoiceRow('INV-2', '-3.1'),
+			],
+			[...models, ok({ 'ia::result': [created('6'), created('7')] }, 207)],
+		);
+		expect(all.map((request) => `${request.method} ${request.path}`)).toEqual([
+			`GET ${MODEL_PATH}`,
+			`GET ${MODEL_PATH}`,
+			'POST /services/core/composite',
+		]);
+		expect(all[0].qs).toEqual({ name: INVOICE });
+		expect(all[1].qs).toEqual({ name: 'accounts-receivable/invoice-line' });
+		const bodies = subRequests(all[2]).map((request) => request.body as IDataObject);
+		expect((bodies[0].lines as IDataObject[]).map((line) => line.txnAmount)).toEqual([
+			'10.00',
+			'10.01',
+			'0.30',
+			'ten',
+		]);
+		expect((bodies[0].lines as IDataObject[])[0].memo).toBe(7);
+		expect((bodies[1].lines as IDataObject[])[0].txnAmount).toBe('-3.10');
+		expect(output).toHaveLength(2);
+	});
+
+	it('checks the balance with the rounded amounts', async () => {
+		const validate = { validateJournalEntry: true };
+		const { requests } = await run(
+			[
+				jeRow('JE-1', 'debit', '10.005', '10.100', validate),
+				jeRow('JE-1', 'credit', '10.01', '20.100', validate),
+			],
+			[...models, ok(created('9', JOURNAL_ENTRY), 201)],
+		);
+		expect(requests[0].body).toMatchObject({
+			lines: [{ txnAmount: '10.01' }, { txnAmount: '10.01' }],
+		});
+	});
+
+	it('fails the rows of a document when the node cannot read a model', async () => {
+		const { output, requests } = await run(
+			[invoiceRow('INV-1', '10.00')],
+			[{ statusCode: 403, body: { 'ia::result': { 'ia::error': { code: 'forbidden' } } } }],
+			{ continueOnFail: true },
+		);
+		expect(requests).toHaveLength(0);
+		expect(output[0].json.error).toContain('forbidden');
+	});
+
+	it('changes only number values of the given fields', () => {
+		expect(
+			formatAmounts({ txnAmount: 5, baseAmount: '1e2', memo: 3, txnCurrency: null }, [
+				'txnAmount',
+				'baseAmount',
+				'txnCurrency',
+				'missing.amount',
+			]),
+		).toEqual({ txnAmount: '5.00', baseAmount: '100.00', memo: 3, txnCurrency: null });
 	});
 });
 
@@ -236,7 +317,7 @@ describe('Document Create From Rows checks', () => {
 				jeRow('JE-2', 'debit', '50.00', '10.100', validate),
 				jeRow('JE-2', 'credit', '40.00', '20.100', validate),
 			],
-			[ok(created('9', JOURNAL_ENTRY), 201)],
+			[...models, ok(created('9', JOURNAL_ENTRY), 201)],
 			{ continueOnFail: true },
 		);
 		expect(requests).toHaveLength(1);
@@ -251,7 +332,7 @@ describe('Document Create From Rows checks', () => {
 		expect(output[1]).toEqual({
 			json: {
 				error: 'The journal entry is not valid',
-				description: 'The debits (50) and the credits (40) are not equal',
+				description: 'The debits (50.00) and the credits (40.00) are not equal',
 			},
 			pairedItem: { item: 2 },
 		});
@@ -267,7 +348,11 @@ describe('Document Create From Rows checks', () => {
 				jeRow('JE-2', 'debit', '10', '10.100', check),
 				jeRow('JE-2', 'credit', '10', '99.999', check),
 			],
-			[queryPage([{ id: '10.100' }, { id: '20.100' }]), ok(created('9', JOURNAL_ENTRY), 201)],
+			[
+				...models,
+				queryPage([{ id: '10.100' }, { id: '20.100' }]),
+				ok(created('9', JOURNAL_ENTRY), 201),
+			],
 			{ continueOnFail: true },
 		);
 		expect(requests.map((request) => request.path)).toEqual([
