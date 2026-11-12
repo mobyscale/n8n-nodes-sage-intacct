@@ -33,7 +33,7 @@ See [Credentials](docs/credentials.md) for the setup steps.
 | ------------------------------------------ | --------------------------------------------------------------- |
 | [Credentials](docs/credentials.md)         | Setup of the OAuth 2.0 credential and the XML Web Services one  |
 | [Common concepts](docs/common-concepts.md) | APIs, API transactions, concurrency, custom data, dates, paging |
-| [XML Web Services API](docs/xml-api.md)    | Record and Custom XML Function resources, discovery, bulk       |
+| [XML Web Services API](docs/xml-api.md)    | Record, Query and Custom XML Function, discovery, bulk          |
 | [Development](docs/development.md)         | Build, tests, scanner, releases and contribution rules          |
 
 ## Versioning

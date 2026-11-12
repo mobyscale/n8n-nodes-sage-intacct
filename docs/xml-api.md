@@ -5,6 +5,7 @@ These resources use the **Web Services (XML)** authentication and the **Sage Int
 | Resource            | Use                                                                        |
 | ------------------- | -------------------------------------------------------------------------- |
 | Record              | Get, create, update and delete records of any object. Read object metadata |
+| Query               | Run a query with a filter tree or a legacy query string that you write     |
 | Custom XML Function | Send one XML function that you write yourself                              |
 
 ## Objects, fields and custom data
@@ -137,6 +138,21 @@ Sage Intacct sends all values as text. With **Convert Types** (default on), the 
 | Other                                       | Text                                |
 
 Numbers with more than 15 digits stay text, because they can lose precision. Turn the option off to keep all values as Sage Intacct sends them. This also saves the `lookup` call.
+
+## Query
+
+The **Run** operation is for advanced users. It sends the filter as you write it. The node checks the filter tree, but it does not convert dates or values.
+
+| Parameter | Query function                                                                          | Read By Query function                                                               |
+| --------- | --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| Filter    | **Filter (JSON)**: a filter tree (see [Get Many](#get-many)). Empty returns all records | **Query**: the query string exactly as Intacct expects it. Empty returns all records |
+| Fields    | Separated by commas. `*` runs `lookup` and selects all fields of the object             | Separated by commas, or `*` for all fields                                           |
+| Sort      | Supported                                                                               | Not supported                                                                        |
+| Paging    | `offset`                                                                                | `readMore` with the result ID                                                        |
+
+Both functions use **Return All** or **Limit**, and the **Page Size** option (maximum 2000). Each page is one API transaction. Use the **Document Type** option for transaction objects.
+
+In a Read By Query string, write dates as `MM/DD/YYYY`, quote text with single quotes and escape a single quote in a value with a backslash, for example `NAME = 'Example's Customer'`.
 
 ## Custom XML Function
 
