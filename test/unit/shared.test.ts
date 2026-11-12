@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { readBatchSize } from '../../nodes/SageIntacct/shared/bulk';
 import { createTtlCache } from '../../nodes/SageIntacct/shared/cache';
+import { ExecutionItems, toExecutionData } from '../../nodes/SageIntacct/shared/utils';
 import {
 	deepMerge,
 	parseJsonObject,
@@ -47,6 +48,21 @@ describe('value helpers', () => {
 		expect(parseJsonObject(ctx, '{"a": 1}', undefined, 'X')).toEqual({ a: 1 });
 		expect(() => parseJsonObject(ctx, '[1]', 0, 'X')).toThrow(NodeOperationError);
 		expect(() => parseJsonObject(ctx, '{', undefined, 'X')).toThrow('not valid JSON');
+	});
+});
+
+describe('execution data', () => {
+	it('keeps a record with a json field as a record', () => {
+		expect(toExecutionData({ json: { a: 1 }, name: 'x' }, 2)).toEqual([
+			{ json: { json: { a: 1 }, name: 'x' }, pairedItem: { item: 2 } },
+		]);
+	});
+
+	it('passes marked items through with the paired item', () => {
+		const binary = { data: { data: '', mimeType: 'application/pdf' } };
+		expect(toExecutionData(new ExecutionItems([{ json: { a: 1 }, binary }]), 1)).toEqual([
+			{ json: { a: 1 }, binary, pairedItem: { item: 1 } },
+		]);
 	});
 });
 

@@ -10,6 +10,7 @@ import type { CatalogService } from '../../catalog';
 import { getService } from '../../catalog';
 import { QUERY_PATH } from '../../shared/constants';
 import { readMappedBody, readMapperValues } from '../../shared/restValues';
+import { ExecutionItems } from '../../shared/utils';
 import { isPlainObject, parseJsonValue } from '../../shared/values';
 import { restRequestFull } from '../../transport/rest';
 import type { OperationContext, OperationResult } from '../types';
@@ -262,7 +263,7 @@ export async function callService(
 	const parsed = parseServiceResponse(response);
 	if (!('json' in parsed)) {
 		const name = service.path.split('/').pop() ?? 'file';
-		return [await toFileItem(this, parsed, name, {}, options)];
+		return new ExecutionItems([await toFileItem(this, parsed, name, {}, options)]);
 	}
 
 	const items = toServiceItems(parsed.json, options.splitResults !== false);
@@ -277,5 +278,5 @@ export async function callService(
 		report.outputLocation === 'intacct' &&
 		options.downloadReport !== false;
 	if (!downloadable) return report;
-	return [await downloadReport(this, report, options, itemIndex)];
+	return new ExecutionItems([await downloadReport(this, report, options, itemIndex)]);
 }

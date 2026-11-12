@@ -17,6 +17,7 @@
 - The catalog also lists the required create fields of each object.
 - Docs: a script builds the REST object reference page from the catalog.
 - Get Many of the REST API and the XML API: the Limit must be a whole number of 1 or more. Other values give an error before the node sends a request.
+- A record with a field named `json` stays a record in the output. Before, the node read it as an n8n item.
 - The node and the trigger share one set of helpers for values, Filter (JSON), caches, concurrency limits, batch sizes and constants. The behavior does not change.
 
 ### REST API
