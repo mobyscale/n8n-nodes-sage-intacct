@@ -181,6 +181,22 @@ describe('getXmlRecordFields', () => {
 		expect(fields.slice(1).every((entry) => !entry.required)).toBe(true);
 	});
 
+	it('matches on the ID field of the object by default for Create or Update', async () => {
+		const { ctx } = createLoadOptionsContext(
+			{ xmlObject: locator('CUSTOMER'), operation: 'upsert' },
+			[customerLookup],
+		);
+		const { fields } = await getXmlRecordFields.call(ctx);
+		const byId = new Map(fields.map((entry) => [entry.id, entry]));
+		expect(byId.has('RECORDNO')).toBe(false);
+		expect(byId.get('CUSTOMERID')).toMatchObject({
+			required: true,
+			canBeUsedToMatch: true,
+			defaultMatch: true,
+		});
+		expect(byId.get('NAME')).toMatchObject({ canBeUsedToMatch: true, defaultMatch: false });
+	});
+
 	it('maps DATE to dateTime and TIMESTAMP to string', () => {
 		const base = { id: 'X', label: 'X', required: false, readOnly: false };
 		expect(toMapperType({ ...base, dataType: 'DATE' })).toBe('dateTime');

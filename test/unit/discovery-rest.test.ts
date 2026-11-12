@@ -172,6 +172,22 @@ describe('REST pickers and field mappers', () => {
 		expect(fields.every((field) => !field.required)).toBe(true);
 	});
 
+	it('builds the create or update fields with id as the default match field', async () => {
+		const { ctx } = createRestLoadOptionsContext({ ...customer, operation: 'upsert' }, [
+			ok(customerModel),
+		]);
+		const { fields } = await getRestRecordFields.call(ctx);
+		const byId = new Map(fields.map((field) => [field.id, field]));
+		expect(byId.get('id')).toMatchObject({ canBeUsedToMatch: true, defaultMatch: true });
+		expect(byId.get('name')).toMatchObject({
+			required: true,
+			canBeUsedToMatch: true,
+			defaultMatch: false,
+		});
+		expect(byId.get('term.id')?.canBeUsedToMatch).toBe(true);
+		expect(byId.has('key')).toBe(false);
+	});
+
 	it('reads the model of a custom object path that the user types', async () => {
 		const { ctx, requests } = createRestLoadOptionsContext(
 			{

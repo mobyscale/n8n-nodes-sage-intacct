@@ -9,7 +9,7 @@ export const CUSTOM_OBJECT_RESOURCE = 'customObject';
 export const CUSTOM_OBJECT_PREFIX = 'platform-apps/';
 export const REST_OBJECT_PARAMETER = 'object';
 
-export type RestOperation = CatalogOperation | 'runAction';
+export type RestOperation = CatalogOperation | 'runAction' | 'upsert';
 
 export interface RestTarget {
 	path: string;
@@ -113,7 +113,19 @@ const OPERATION_NAMES: Record<RestOperation, string> = {
 	update: 'Update',
 	delete: 'Delete',
 	runAction: 'Run Action',
+	upsert: 'Create or Update',
 };
+
+/** Create or Update finds the records with the query service, then creates or updates them. */
+const UPSERT_OPERATIONS: CatalogOperation[] = ['getMany', 'create', 'update'];
+
+function supports(catalog: CatalogObject, operation: RestOperation): boolean {
+	if (operation === 'runAction') return catalog.actions.length > 0;
+	if (operation === 'upsert') {
+		return UPSERT_OPERATIONS.every((entry) => catalog.operations.includes(entry));
+	}
+	return catalog.operations.includes(operation);
+}
 
 /**
  * Checks the operation against the catalog. Custom objects and objects that the catalog does not
@@ -126,13 +138,11 @@ export function assertOperationSupported(
 	itemIndex: number,
 ): void {
 	const catalog = target.catalog;
-	if (!catalog) return;
-	const supported =
-		operation === 'runAction' ? catalog.actions.length > 0 : catalog.operations.includes(operation);
-	if (supported) return;
+	if (!catalog || supports(catalog, operation)) return;
 	const available = [
 		...catalog.operations.map((entry) => OPERATION_NAMES[entry]),
 		...(catalog.actions.length > 0 ? [OPERATION_NAMES.runAction] : []),
+		...(supports(catalog, 'upsert') ? [OPERATION_NAMES.upsert] : []),
 	];
 	throw new NodeOperationError(
 		ctx.getNode(),

@@ -32,6 +32,7 @@ export interface RestOptions {
 	includePrivate?: boolean;
 	returnAllFields?: boolean;
 	returnFullRecord?: boolean;
+	severalMatches?: string;
 	sort?: { rules?: Array<{ field?: unknown; direction?: string }> };
 }
 

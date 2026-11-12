@@ -7,6 +7,7 @@ import { createMany, deleteMany, updateMany } from './bulk';
 import { restDescription } from './description';
 import { get, getMany } from './operations';
 import { runAction } from './runAction';
+import { upsertMany } from './upsert';
 
 const operations: Record<string, OperationHandler> = { get, getMany, runAction };
 
@@ -32,5 +33,10 @@ export const restResources: ResourceModule[] = options.map((option, index) => ({
 	authentications: ['oAuth2'],
 	description: index === 0 ? restDescription() : [],
 	operations,
-	bulkOperations: { create: createMany, delete: deleteMany, update: updateMany },
+	bulkOperations: {
+		create: createMany,
+		delete: deleteMany,
+		update: updateMany,
+		upsert: upsertMany,
+	},
 }));

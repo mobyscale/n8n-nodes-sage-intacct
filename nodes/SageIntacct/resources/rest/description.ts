@@ -8,6 +8,7 @@ import {
 	REST_OBJECT_PARAMETER,
 	restObjectLocator,
 } from '../../shared/restObject';
+import { MATCHING_FIELDS_LABELS, severalMatchesOption } from '../../shared/upsert';
 import { returnAllProperties } from '../../shared/xmlRead';
 import { DEFAULT_BATCH_SIZE, MAX_BATCH_SIZE } from './bulk';
 
@@ -41,6 +42,12 @@ const operationProperty: INodeProperties = {
 			value: 'create',
 			description: 'Create a record',
 			action: 'Create a record',
+		},
+		{
+			name: 'Create or Update',
+			value: 'upsert',
+			description: 'Create a new record, or update the current one if it already exists (upsert)',
+			action: 'Create or update a record',
 		},
 		{
 			name: 'Delete',
@@ -323,6 +330,35 @@ const getManyProperties: INodeProperties[] = [
 	},
 ];
 
+const MAPPER_DEPENDENCIES = [OBJECT_DEPENDENCY, 'operation', 'restOptions.loadReferenceValues'];
+
+const additionalFieldsJsonOption: INodeProperties = {
+	displayName: 'Additional Fields (JSON)',
+	name: 'additionalFieldsJson',
+	type: 'json',
+	default: '{}',
+	description:
+		'More fields as a JSON object. These values merge over the mapper values. Use nested objects for groups and references, and arrays for lines, for example {"lines": [{"txnAmount": "10.00"}]}.',
+};
+
+const loadReferenceValuesOption: INodeProperties = {
+	displayName: 'Load Reference Values',
+	name: 'loadReferenceValues',
+	type: 'boolean',
+	default: true,
+	description:
+		'Whether the field mapper lists the values of the department, location, class and other dimension references. Each dimension object is one API transaction every 10 minutes. A dimension with more than 200 values stays a text field. This option changes only the field mapper.',
+};
+
+const returnFullRecordOption: INodeProperties = {
+	displayName: 'Return Full Record',
+	name: 'returnFullRecord',
+	type: 'boolean',
+	default: false,
+	description:
+		'Whether to read the full record after the write. This is one more API transaction for each record. If off, the node returns the key, ID and href.',
+};
+
 const writeProperties: INodeProperties[] = [
 	{ ...recordLocator(false), displayOptions: show(['update', 'delete']) },
 	{
@@ -333,7 +369,7 @@ const writeProperties: INodeProperties[] = [
 		default: { mappingMode: 'defineBelow', value: null },
 		required: true,
 		typeOptions: {
-			loadOptionsDependsOn: [OBJECT_DEPENDENCY, 'operation', 'restOptions.loadReferenceValues'],
+			loadOptionsDependsOn: MAPPER_DEPENDENCIES,
 			resourceMapper: {
 				resourceMapperMethod: 'getRestRecordFields',
 				mode: 'add',
@@ -346,6 +382,27 @@ const writeProperties: INodeProperties[] = [
 		displayOptions: show(['create', 'update']),
 	},
 	{
+		displayName: 'Fields',
+		name: 'restFields',
+		type: 'resourceMapper',
+		noDataExpression: true,
+		default: { mappingMode: 'defineBelow', value: null },
+		required: true,
+		typeOptions: {
+			loadOptionsDependsOn: MAPPER_DEPENDENCIES,
+			resourceMapper: {
+				resourceMapperMethod: 'getRestRecordFields',
+				mode: 'upsert',
+				fieldWords: { singular: 'field', plural: 'fields' },
+				addAllFields: false,
+				multiKeyMatch: true,
+				supportAutoMap: true,
+				matchingFieldsLabels: MATCHING_FIELDS_LABELS,
+			},
+		},
+		displayOptions: show(['upsert']),
+	},
+	{
 		displayName: 'Options',
 		name: 'restOptions',
 		type: 'collection',
@@ -353,31 +410,28 @@ const writeProperties: INodeProperties[] = [
 		default: {},
 		displayOptions: show(['create', 'update']),
 		options: [
-			{
-				displayName: 'Additional Fields (JSON)',
-				name: 'additionalFieldsJson',
-				type: 'json',
-				default: '{}',
-				description:
-					'More fields as a JSON object. These values merge over the mapper values. Use nested objects for groups and references, and arrays for lines, for example {"lines": [{"txnAmount": "10.00"}]}.',
-			},
+			additionalFieldsJsonOption,
 			batchSizeOption,
+			loadReferenceValuesOption,
+			returnFullRecordOption,
+		],
+	},
+	{
+		displayName: 'Options',
+		name: 'restOptions',
+		type: 'collection',
+		placeholder: 'Add Option',
+		default: {},
+		displayOptions: show(['upsert']),
+		options: [
+			additionalFieldsJsonOption,
 			{
-				displayName: 'Load Reference Values',
-				name: 'loadReferenceValues',
-				type: 'boolean',
-				default: true,
-				description:
-					'Whether the field mapper lists the values of the department, location, class and other dimension references. Each dimension object is one API transaction every 10 minutes. A dimension with more than 200 values stays a text field. This option changes only the field mapper.',
+				...batchSizeOption,
+				description: `The number of input items for one query and one composite request. The maximum is ${MAX_BATCH_SIZE}. A record that the query finds gets an update, and the other items get a create.`,
 			},
-			{
-				displayName: 'Return Full Record',
-				name: 'returnFullRecord',
-				type: 'boolean',
-				default: false,
-				description:
-					'Whether to read the full record after the write. This is one more API transaction for each record. If off, the node returns the key, ID and href.',
-			},
+			severalMatchesOption,
+			loadReferenceValuesOption,
+			returnFullRecordOption,
 		],
 	},
 	{

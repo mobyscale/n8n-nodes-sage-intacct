@@ -153,59 +153,57 @@ export async function runComposite(
 	return outcomes;
 }
 
-interface Prepared {
+export interface PreparedWrite {
 	entry: BulkEntry;
 	path: string;
 	fullRecord: boolean;
 	output: (result: IDataObject) => OperationResult;
 }
 
+export type WriteOutcome = { result: OperationResult } | { error: unknown };
+
 type Prepare = (
 	ctx: IExecuteFunctions,
 	itemIndex: number,
 	path: string,
-) => Omit<Prepared, 'entry' | 'path'> & { request: SubRequest };
+) => Omit<PreparedWrite, 'entry' | 'path'> & { request: SubRequest };
 
-async function runBulk(
-	ctx: IExecuteFunctions,
-	{ itemIndexes }: BulkOperationContext,
-	operation: RestOperation,
-	prepare: Prepare,
-): Promise<BulkItemOutcome[]> {
-	const outcomes: BulkItemOutcome[] = [];
-	const prepared: Prepared[] = [];
-	for (const itemIndex of itemIndexes) {
-		try {
-			const target = getRestTarget(ctx, itemIndex);
-			assertOperationSupported(ctx, target, operation, itemIndex);
-			const { request, ...rest } = prepare(ctx, itemIndex, target.path);
-			prepared.push({
-				entry: { itemIndex, request: withIdempotencyKey(request) },
-				path: target.path,
-				...rest,
-			});
-		} catch (error) {
-			outcomes.push({ itemIndex, error });
-		}
-	}
-	if (prepared.length === 0) return outcomes;
+export function prepareWrite(
+	itemIndex: number,
+	request: SubRequest,
+	options: Omit<PreparedWrite, 'entry'>,
+): PreparedWrite {
+	return { entry: { itemIndex, request: withIdempotencyKey(request) }, ...options };
+}
 
-	const batchSize = readBatchSize(ctx, prepared[0].entry.itemIndex, 'restOptions', {
+export function readRestBatchSize(ctx: IExecuteFunctions, itemIndex: number): number {
+	return readBatchSize(ctx, itemIndex, 'restOptions', {
 		defaultSize: DEFAULT_BATCH_SIZE,
 		maxSize: MAX_BATCH_SIZE,
 	});
+}
+
+/**
+ * Sends the requests in composite requests. With `fullRecord`, the node reads each written record in
+ * more composite requests. The output function applies to the write result or to the full record.
+ */
+export async function sendWrites(
+	ctx: IExecuteFunctions,
+	prepared: PreparedWrite[],
+	batchSize: number,
+): Promise<Map<PreparedWrite, WriteOutcome>> {
+	const outcomes = new Map<PreparedWrite, WriteOutcome>();
 	const written = await runComposite(
 		ctx,
 		prepared.map((entry) => entry.entry),
 		batchSize,
 	);
 
-	const reads: Array<{ prepared: Prepared; entry: BulkEntry; key: string }> = [];
+	const reads: Array<{ prepared: PreparedWrite; entry: BulkEntry; key: string }> = [];
 	for (const entry of prepared) {
 		const outcome = written.get(entry.entry);
 		if (!outcome || 'error' in outcome) {
-			outcomes.push({
-				itemIndex: entry.entry.itemIndex,
+			outcomes.set(entry, {
 				error: outcome?.error ?? new Error('The operation returned no result for this item'),
 			});
 			continue;
@@ -222,7 +220,7 @@ async function runBulk(
 			});
 			continue;
 		}
-		outcomes.push({ itemIndex: entry.entry.itemIndex, result: entry.output(outcome.result) });
+		outcomes.set(entry, { result: entry.output(outcome.result) });
 	}
 	if (reads.length === 0) return outcomes;
 
@@ -234,11 +232,10 @@ async function runBulk(
 	for (const read of reads) {
 		const outcome = full.get(read.entry);
 		if (outcome && 'result' in outcome) {
-			outcomes.push({ itemIndex: read.entry.itemIndex, result: outcome.result });
+			outcomes.set(read.prepared, { result: read.prepared.output(outcome.result) });
 			continue;
 		}
-		outcomes.push({
-			itemIndex: read.entry.itemIndex,
+		outcomes.set(read.prepared, {
 			error: new NodeOperationError(
 				ctx.getNode(),
 				`The record was written with key ${read.key}, but the node could not read it: ${
@@ -247,6 +244,37 @@ async function runBulk(
 				{ itemIndex: read.entry.itemIndex },
 			),
 		});
+	}
+	return outcomes;
+}
+
+async function runBulk(
+	ctx: IExecuteFunctions,
+	{ itemIndexes }: BulkOperationContext,
+	operation: RestOperation,
+	prepare: Prepare,
+): Promise<BulkItemOutcome[]> {
+	const outcomes: BulkItemOutcome[] = [];
+	const prepared: PreparedWrite[] = [];
+	for (const itemIndex of itemIndexes) {
+		try {
+			const target = getRestTarget(ctx, itemIndex);
+			assertOperationSupported(ctx, target, operation, itemIndex);
+			const { request, ...rest } = prepare(ctx, itemIndex, target.path);
+			prepared.push(prepareWrite(itemIndex, request, { path: target.path, ...rest }));
+		} catch (error) {
+			outcomes.push({ itemIndex, error });
+		}
+	}
+	if (prepared.length === 0) return outcomes;
+
+	const batchSize = readRestBatchSize(ctx, prepared[0].entry.itemIndex);
+	const written = await sendWrites(ctx, prepared, batchSize);
+	for (const entry of prepared) {
+		const outcome = written.get(entry) ?? {
+			error: new Error('The operation returned no result for this item'),
+		};
+		outcomes.push({ itemIndex: entry.entry.itemIndex, ...outcome });
 	}
 	return outcomes;
 }
