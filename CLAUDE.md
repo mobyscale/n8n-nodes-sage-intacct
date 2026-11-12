@@ -126,6 +126,8 @@ User documentation is in `README.md` and `docs/`. `AGENTS.md` and `.agents/*.md`
 Versions have the form `YYYY.R.PATCH`. The year and release match the Sage Intacct release, for example 2026.4.0 is
 Sage Intacct 2026 R4. PATCH counts our fixes and features. Release tags match `*.*.*`.
 
+To upgrade to a new Sage Intacct release, follow the skill `.claude/skills/intacct-release-upgrade/SKILL.md`.
+
 ## Git workflow
 
 - One PR for each piece of work, with atomic commits. Merge with a merge commit after CI passes.
