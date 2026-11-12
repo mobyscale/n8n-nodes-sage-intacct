@@ -65,6 +65,9 @@ User documentation is in `README.md` and `docs/`. `AGENTS.md` and `.agents/*.md`
 ### Spec catalog
 - Standard REST resources come from a generated catalog. A script builds it from the public OpenAPI spec. Commit the
   catalog, not the raw spec.
+- Regenerate with `node scripts/generate-catalog.mjs` (helpers in `scripts/catalog-lib.mjs`). The output is
+  `nodes/SageIntacct/catalog/catalog.json`. Use the typed accessors in `nodes/SageIntacct/catalog/index.ts`.
+  Do not edit the JSON by hand. The script drops each path or example that contains `nsp::` or `platform-apps`.
 - Custom data rule: everything custom is discovered at run time (REST `services/core/model`, XML `lookup` and `inspect`).
   Never put custom objects, custom fields, `nsp::` names or company data in code, tests, docs, commits, PRs or release
   notes. Static names come only from the public docs.
