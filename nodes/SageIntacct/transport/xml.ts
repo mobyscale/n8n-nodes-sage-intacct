@@ -1,0 +1,231 @@
+import { randomUUID } from 'node:crypto';
+import type {
+	IExecuteFunctions,
+	IHookFunctions,
+	IHttpRequestOptions,
+	ILoadOptionsFunctions,
+	IN8nHttpFullResponse,
+	IPollFunctions,
+	JsonObject,
+} from 'n8n-workflow';
+import { NodeApiError, NodeOperationError, sleep } from 'n8n-workflow';
+
+import { buildRequest } from '../xml/envelope';
+import { XmlParseError } from '../xml/parser';
+import type { IntacctErrorDetail, IntacctResponse, IntacctResult } from '../xml/response';
+import { formatErrors, isSessionFailure, isThrottled, parseResponse } from '../xml/response';
+import { XmlBuildError } from '../xml/writer';
+import {
+	getRetryDelayMs,
+	isRetryableNetworkError,
+	isRetryableStatus,
+	MAX_RETRIES,
+	withConcurrency,
+} from './common';
+
+export type XmlContext = IExecuteFunctions | ILoadOptionsFunctions | IPollFunctions | IHookFunctions;
+
+export const XML_CREDENTIAL_TYPE = 'sageIntacctApi';
+export const DEFAULT_XML_ENDPOINT = 'https://api.intacct.com/ia/xml/xmlgw.phtml';
+const DEFAULT_MAX_CONCURRENT_REQUESTS = 2;
+
+/**
+ * n8n gets a new session only after an HTTP 401, but Intacct answers HTTP 200 when a session is no
+ * longer valid. After the first session failure of a credential, this process signs in with the login
+ * block for that credential.
+ */
+const staleSessionCredentials = new Set<string>();
+
+export interface XmlRequestOptions {
+	/** Function XML from the builders in xml/functions. */
+	functions: string[];
+	/** Writes send uniqueid=true, so Intacct rejects a second request with the same control ID. */
+	write?: boolean;
+	transaction?: boolean;
+	itemIndex?: number;
+}
+
+function getCredentialKey(ctx: XmlContext): string {
+	return ctx.getNode().credentials?.[XML_CREDENTIAL_TYPE]?.id ?? 'default';
+}
+
+async function getConcurrencySettings(ctx: XmlContext): Promise<{ key: string; limit: number }> {
+	const credentials = await ctx.getCredentials(XML_CREDENTIAL_TYPE);
+	const limit = Number(credentials.maxConcurrentRequests) || DEFAULT_MAX_CONCURRENT_REQUESTS;
+	const company = typeof credentials.companyId === 'string' ? credentials.companyId : '';
+	return { key: `xml:${company.toLowerCase() || getCredentialKey(ctx)}`, limit };
+}
+
+function bodyToString(body: unknown): string {
+	if (typeof body === 'string') return body;
+	if (Buffer.isBuffer(body)) return body.toString('utf8');
+	return '';
+}
+
+function apiError(
+	ctx: XmlContext,
+	message: string,
+	errors: IntacctErrorDetail[],
+	itemIndex?: number,
+	httpCode?: string,
+): NodeApiError {
+	const details = formatErrors(errors);
+	return new NodeApiError(ctx.getNode(), { message, description: details } as JsonObject, {
+		message,
+		description: details || undefined,
+		httpCode,
+		itemIndex,
+	});
+}
+
+function toOperationError(ctx: XmlContext, error: unknown, itemIndex?: number): Error {
+	if (error instanceof XmlBuildError || error instanceof XmlParseError) {
+		return new NodeOperationError(ctx.getNode(), error.message, { itemIndex });
+	}
+	return error as Error;
+}
+
+/**
+ * Sends one XML request through n8n with the Sage Intacct API credential. It retries throttled and
+ * transient failures, checks the control and authentication status, and returns the parsed
+ * response. The caller checks the status of each function result, for example with getResult.
+ */
+export async function xmlRequest(
+	this: XmlContext,
+	options: XmlRequestOptions,
+): Promise<IntacctResponse> {
+	const { itemIndex } = options;
+	const write = options.write === true;
+	const credentialKey = getCredentialKey(this);
+	const { key, limit } = await getConcurrencySettings(this);
+	const controlId = randomUUID();
+
+	let forceLogin = staleSessionCredentials.has(credentialKey);
+	const build = () => {
+		try {
+			return buildRequest({
+				controlId,
+				uniqueId: write,
+				transaction: options.transaction,
+				functions: options.functions,
+				forceLogin,
+			});
+		} catch (error) {
+			throw toOperationError(this, error, itemIndex);
+		}
+	};
+	let body = build();
+
+	for (let attempt = 0; ; attempt++) {
+		const requestOptions: IHttpRequestOptions = {
+			method: 'POST',
+			url: DEFAULT_XML_ENDPOINT,
+			headers: { 'Content-Type': 'application/xml' },
+			body,
+			json: false,
+			returnFullResponse: true,
+			ignoreHttpStatusErrors: true,
+		};
+
+		let response: IN8nHttpFullResponse;
+		try {
+			response = await withConcurrency(
+				key,
+				limit,
+				async () =>
+					(await this.helpers.httpRequestWithAuthentication.call(
+						this,
+						XML_CREDENTIAL_TYPE,
+						requestOptions,
+					)) as IN8nHttpFullResponse,
+			);
+		} catch (error) {
+			if (attempt < MAX_RETRIES && isRetryableNetworkError(error, { idempotent: !write })) {
+				await sleep(getRetryDelayMs(attempt));
+				continue;
+			}
+			throw new NodeApiError(this.getNode(), error as JsonObject, { itemIndex });
+		}
+
+		if (attempt < MAX_RETRIES && isRetryableStatus(response.statusCode, { idempotent: !write })) {
+			await sleep(getRetryDelayMs(attempt, response.headers?.['retry-after']));
+			continue;
+		}
+		if (response.statusCode >= 400) {
+			throw apiError(
+				this,
+				`Sage Intacct answered with HTTP ${response.statusCode}`,
+				[],
+				itemIndex,
+				String(response.statusCode),
+			);
+		}
+
+		let parsed: IntacctResponse;
+		try {
+			parsed = parseResponse(bodyToString(response.body));
+		} catch (error) {
+			throw toOperationError(this, error, itemIndex);
+		}
+
+		const throttled =
+			isThrottled(parsed.errors) ||
+			(parsed.results.length > 0 &&
+				parsed.results.every((result) => result.status !== 'success' && isThrottled(result.errors)));
+		if (throttled && attempt < MAX_RETRIES) {
+			await sleep(getRetryDelayMs(attempt));
+			continue;
+		}
+
+		if (parsed.control.status !== 'success') {
+			throw apiError(
+				this,
+				'Sage Intacct rejected the sender credentials or the request',
+				parsed.errors,
+				itemIndex,
+			);
+		}
+
+		if (parsed.authentication && parsed.authentication.status !== 'success') {
+			if (!forceLogin && isSessionFailure(parsed)) {
+				staleSessionCredentials.add(credentialKey);
+				forceLogin = true;
+				body = build();
+				attempt--;
+				continue;
+			}
+			throw apiError(this, 'Sage Intacct rejected the user login', parsed.errors, itemIndex);
+		}
+
+		return parsed;
+	}
+}
+
+/** Returns the result at the index and throws a NodeApiError when that function failed. */
+export function getResult(
+	ctx: XmlContext,
+	response: IntacctResponse,
+	index = 0,
+	itemIndex?: number,
+): IntacctResult {
+	const result = response.results[index];
+	if (!result) {
+		throw new NodeOperationError(ctx.getNode(), 'Sage Intacct returned no function result', {
+			itemIndex,
+		});
+	}
+	if (result.status !== 'success') {
+		throw apiError(
+			ctx,
+			`The Sage Intacct function "${result.function}" failed`,
+			result.errors,
+			itemIndex,
+		);
+	}
+	return result;
+}
+
+/** For tests only. */
+export function resetStaleSessions(): void {
+	staleSessionCredentials.clear();
+}
