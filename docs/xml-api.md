@@ -53,6 +53,8 @@ The **From List** mode of **Record** (Get) and **Records** (Delete) searches the
 
 Reads many records. Use **Return All** or **Limit** (default 50). Each page is one API transaction. The **Page Size** option sets the number of records in one page (default 1000, maximum 2000).
 
+The **Entities** parameter reads in many entities of a multi-entity company. See [Across entities](multi-entity.md).
+
 **Filters** holds a list of conditions. The **Match** option sets whether a record must match all conditions or any condition. The default is all conditions.
 
 | Operator                            | Value                           |
@@ -197,7 +199,7 @@ The **Run** operation is for advanced users. It sends the filter as you write it
 | Sort      | The **Sort** option                                                                     | Not supported                                                                        |
 | Paging    | `offset`                                                                                | `readMore` with the result ID                                                        |
 
-Both functions use **Return All** or **Limit**, and the **Page Size** option (maximum 2000). Each page is one API transaction. Use the **Document Type** option for transaction objects.
+Both functions use **Return All** or **Limit**, and the **Page Size** option (maximum 2000). Each page is one API transaction. Use the **Document Type** option for transaction objects. The **Entities** parameter runs the query in many entities. See [Across entities](multi-entity.md).
 
 In a Read By Query string, write dates as `MM/DD/YYYY`, quote text with single quotes and escape a single quote in a value with a backslash, for example `NAME = 'Example\'s Customer'`.
 

@@ -85,6 +85,8 @@ In a workflow that reads the record from the input items, use **By Key** or **By
 
 Reads records with the query service, `POST /services/core/query`. Use **Return All** or **Limit** (default 50). The node pages with `start` and `size` and follows `ia::meta.next`. With **Return All**, each page has 4000 records, the maximum of the service. Each page is one API transaction.
 
+The **Entities** parameter reads in many entities of a multi-entity company. See [Across entities](multi-entity.md).
+
 ### Filters
 
 **Filters** holds a list of conditions. The **Match** option sets whether a record must match all conditions (`and`) or any condition (`or`). The default is all conditions. The **Filter Expression** option replaces Match. It combines the conditions by their position, from 1, for example `(1 and 2) or 3`.

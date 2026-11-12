@@ -67,3 +67,7 @@ Get Many operations have the options **Return All** and **Limit**. The Limit mus
 
 - REST API: the query service returns up to 4000 records in one page. See [Get Many](rest-api.md#get-many).
 - XML API: the **Page Size** option sets the records in one page, up to 2000. See [Get Many](xml-api.md#get-many).
+
+## Across entities
+
+In a multi-entity company, the **Entities** parameter of Get Many and Query runs the same read in all entities or in the entities that you select. The node adds `entityId` to each item. **Return All** and **Limit** apply to each entity. **All Entities** costs 1 call to list the entities, then 1 or more calls for each entity. The credential must sign in at the top level. See [Across entities](multi-entity.md).
