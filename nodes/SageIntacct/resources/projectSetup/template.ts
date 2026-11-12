@@ -121,3 +121,26 @@ export function orderTaskLevels(tasks: TemplateTask[]): {
 	}
 	return { levels, unordered: remaining };
 }
+
+/**
+ * For a task that `orderTaskLevels` left out: the template key of its reference that is in a loop or
+ * below a loop. Undefined when the task itself is in a reference loop.
+ */
+export function loopReference(
+	task: TemplateTask,
+	unordered: TemplateTask[],
+	keys: Set<string>,
+): string | undefined {
+	const byKey = new Map(unordered.map((entry) => [entry.key, entry]));
+	const seen = new Set<string>();
+	const stack = taskReferences(task, keys);
+	while (stack.length > 0) {
+		const key = stack.pop() ?? '';
+		if (key === task.key) return undefined;
+		const next = byKey.get(key);
+		if (seen.has(key) || !next) continue;
+		seen.add(key);
+		stack.push(...taskReferences(next, keys));
+	}
+	return taskReferences(task, keys).find((key) => byKey.has(key));
+}

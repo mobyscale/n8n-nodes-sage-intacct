@@ -302,7 +302,7 @@ Create a test customer, a test vendor, two test invoices and one test bill first
 
 ### Attachments
 
-Create a test folder and a test vendor first (the vendor has an `attachment` field). Use small synthetic files, for example a text file with the content `test`. These items need about 10 calls.
+Create a test folder and a test vendor first (the vendor has an `attachment` field). Use small synthetic files, for example a text file with the content `test`. These items need about 13 calls.
 
 - [ ] **A1. Write test. Base64 data and download**
   - Run: Attachment > Attach File to Record for the test vendor, Folder By ID with the test folder. Then Attachment > Download Attachment Files.
@@ -316,6 +316,10 @@ Create a test folder and a test vendor first (the vendor has an `attachment` fie
   - Run: attach a synthetic file of 19 MB, then one of 21 MB.
   - Expect: the 19 MB file works. Record the HTTP status and the error code of the 21 MB file.
   - If different: change the size note in `docs/attachments.md`. Add a size check in `nodes/SageIntacct/resources/attachment/attach.ts` if Sage Intacct gives no clear error.
+- [ ] **A4. Write test. Link to a record key that does not exist** (3 calls)
+  - Run: Attachment > Attach File to Record for the test vendor object, Record By Key with a key that does not exist, Folder By ID with the test folder, Attachment ID with the prefix.
+  - Expect: the record update fails with HTTP 4xx, for example 404. The node deletes the new attachment, and a query for the attachment ID finds nothing. Record the status and the error code.
+  - If different: change `isRejected` and `deleteAttachment` in `nodes/SageIntacct/resources/attachment/attach.ts`, and `docs/attachments.md`.
 
 ### Projects
 

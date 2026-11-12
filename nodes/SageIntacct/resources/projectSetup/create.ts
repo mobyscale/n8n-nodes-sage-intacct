@@ -23,6 +23,7 @@ import type { TemplateTask } from './template';
 import {
 	daysBetween,
 	DROPPED_FIELDS,
+	loopReference,
 	orderTaskLevels,
 	PROJECT_PATH,
 	PROJECT_RESOURCE_PATH,
@@ -150,7 +151,7 @@ async function createTasks(
 					taskFailure(
 						task,
 						uncertainKeys.has(blocked)
-							? `The node did not create this task, because Sage Intacct possibly created its parent or predecessor task (template key ${blocked}), and the node does not know its new key`
+							? `The node did not create this task, because it does not know the new key of its parent or predecessor task (template key ${blocked})`
 							: `The node did not create this task, because its parent or predecessor task (template key ${blocked}) failed`,
 					),
 				);
@@ -158,10 +159,11 @@ async function createTasks(
 			}
 			const body = deepMerge(toBody(task.fields), overrides) as IDataObject;
 			body.project = { key: projectKey };
-			if (task.parentKey && keys.has(task.parentKey)) {
+			const references = taskReferences(task, keys);
+			if (task.parentKey && references.includes(task.parentKey)) {
 				body.parent = { key: created.get(task.parentKey) };
 			}
-			if (task.dependentOnKey && keys.has(task.dependentOnKey)) {
+			if (task.dependentOnKey && references.includes(task.dependentOnKey)) {
 				body.dependentOn = { key: created.get(task.dependentOnKey) };
 			}
 			writes.push({
@@ -187,19 +189,27 @@ async function createTasks(
 				continue;
 			}
 			failed.add(task.key);
-			if (outcome && 'error' in outcome && isPossiblyWritten(outcome.error)) {
+			const error = outcome && 'error' in outcome ? outcome.error : undefined;
+			if (!outcome || error === undefined || isPossiblyWritten(error)) {
 				uncertainKeys.add(task.key);
-				uncertain.push(taskFailure(task, messageOf(outcome.error)));
+				const reason = error
+					? messageOf(error)
+					: 'Sage Intacct created this task, but returned no key';
+				uncertain.push(taskFailure(task, reason));
 				continue;
 			}
-			failures.push(
-				taskFailure(task, outcome && 'error' in outcome ? messageOf(outcome.error) : 'No key'),
-			);
+			failures.push(taskFailure(task, messageOf(error)));
 		}
 	}
 	for (const task of unordered) {
+		const reference = loopReference(task, unordered, keys);
 		failures.push(
-			taskFailure(task, 'The node did not create this task, because its references form a loop'),
+			taskFailure(
+				task,
+				reference
+					? `The node did not create this task, because its parent or predecessor task (template key ${reference}) is in a reference loop or below one`
+					: 'The node did not create this task, because its references form a loop',
+			),
 		);
 	}
 	return { failures, uncertain };
