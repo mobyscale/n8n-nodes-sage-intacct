@@ -40,3 +40,4 @@
 
 - Sage Intacct Trigger: a polling trigger for created, or created or updated, records of one object. It uses the REST query service or the XML `query` function, and keeps a timestamp mark from Sage Intacct.
 - The REST object list of the trigger shows only objects with the audit timestamp field of the event. The catalog lists these fields for each object. Any Object (Enter Path) stays for other objects.
+- The trigger skips records with an empty timestamp in the first poll and in manual mode. Any Object (Enter Path) is the last entry of the Module list. The object path uses the same check as the REST resources.

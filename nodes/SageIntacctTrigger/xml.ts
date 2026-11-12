@@ -101,7 +101,7 @@ export function createXmlSource(
 					op: request.since.after ? 'greaterthan' : 'greaterthanorequalto',
 					value: request.since.mark,
 				}
-			: undefined;
+			: { field: timestampField, op: 'isnotnull' };
 		let fn: string;
 		try {
 			fn = query({

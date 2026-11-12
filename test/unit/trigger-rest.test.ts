@@ -19,6 +19,7 @@ import { createPollContext, outputJson, poll } from './trigger-context';
 const CUSTOMER = 'accounts-receivable/customer';
 const MODIFIED = 'audit.modifiedDateTime';
 const CREATED = 'audit.createdDateTime';
+const FLOOR_FILTER = { $gte: { [MODIFIED]: '1970-01-01T00:00:00Z' } };
 
 const params = (extra: IDataObject = {}): IDataObject => ({
 	authentication: 'oAuth2',
@@ -33,7 +34,8 @@ const customer = (key: string, modified: string, extra: IDataObject = {}): IData
 	key,
 	id: `C-000${key}`,
 	name: 'Example Customer',
-	audit: { modifiedDateTime: modified, createdDateTime: modified },
+	[MODIFIED]: modified,
+	[CREATED]: modified,
 	...extra,
 });
 
@@ -97,7 +99,7 @@ describe('REST trigger object list', () => {
 	it('keeps Any Object in the module list', () => {
 		const module = description.properties.find((property) => property.name === 'module');
 		const values = (module?.options ?? []).map((option) => (option as IDataObject).value);
-		expect(values[0]).toBe('anyObject');
+		expect(values[values.length - 1]).toBe('anyObject');
 		expect(values).toContain(module?.default);
 	});
 
@@ -113,9 +115,9 @@ describe('REST trigger: first poll', () => {
 	it('stores the newest timestamp and all keys at it, and emits nothing', async () => {
 		const { ctx, staticData, requests } = createPollContext(params(), [
 			page([
-				{ key: '12', audit: { modifiedDateTime: '2026-04-30T10:00:05Z' } },
-				{ key: '11', audit: { modifiedDateTime: '2026-04-30T10:00:05Z' } },
-				{ key: '10', audit: { modifiedDateTime: '2026-04-30T10:00:00Z' } },
+				{ key: '12', [MODIFIED]: '2026-04-30T10:00:05Z' },
+				{ key: '11', [MODIFIED]: '2026-04-30T10:00:05Z' },
+				{ key: '10', [MODIFIED]: '2026-04-30T10:00:00Z' },
 			]),
 		]);
 
@@ -127,6 +129,7 @@ describe('REST trigger: first poll', () => {
 		expect(bodyOf(requests[0])).toEqual({
 			object: CUSTOMER,
 			fields: ['key', MODIFIED],
+			filters: [FLOOR_FILTER],
 			orderBy: [{ [MODIFIED]: 'desc' }, { key: 'desc' }],
 			start: 1,
 			size: 1000,
@@ -166,7 +169,7 @@ describe('REST trigger: first poll', () => {
 		);
 		const output = outputJson(await poll(ctx));
 		expect(output?.map((record) => record.key)).toEqual(['1', '2']);
-		expect(bodyOf(requests[0]).filters).toBeUndefined();
+		expect(bodyOf(requests[0]).filters).toEqual([FLOOR_FILTER]);
 		expect(staticData).toEqual(state('2026-04-30T10:00:01Z', ['2']));
 	});
 
@@ -309,6 +312,16 @@ describe('REST trigger: later polls', () => {
 		expect(bodyOf(requests[0]).fields).toEqual(['key', MODIFIED, 'id']);
 	});
 
+	it('normalizes the object path and accepts nested audit values', async () => {
+		const { ctx, staticData, requests } = createPollContext(
+			params({ module: 'anyObject', objectPath: '/objects/accounts-receivable/customer/' }),
+			[page([{ key: '1', audit: { modifiedDateTime: '2026-04-30T10:00:00Z' } }])],
+		);
+		expect(await poll(ctx)).toBeNull();
+		expect(bodyOf(requests[0]).object).toBe(CUSTOMER);
+		expect(staticData).toEqual(state('2026-04-30T10:00:00Z', ['1']));
+	});
+
 	it('rejects an object path that is not valid', async () => {
 		for (const objectPath of ['', 'customer', 'a/../b', 'a/b c']) {
 			const { ctx } = createPollContext(params({ module: 'anyObject', objectPath }), []);
@@ -347,8 +360,8 @@ describe('REST trigger: Filter (JSON)', () => {
 		);
 		await poll(ctx);
 		expect(bodyOf(requests[0])).toMatchObject({
-			filters: [{ $eq: { status: 'active' } }, { $eq: { status: 'inactive' } }],
-			filterExpression: '1 or 2',
+			filters: [FLOOR_FILTER, { $eq: { status: 'active' } }, { $eq: { status: 'inactive' } }],
+			filterExpression: '1 and (2 or 3)',
 			filterParameters: { includePrivate: true },
 		});
 	});
@@ -403,6 +416,7 @@ describe('REST trigger: manual mode', () => {
 		expect(output?.map((record) => record.key)).toEqual(['9']);
 		expect(staticData).toEqual(before);
 		expect(bodyOf(requests[0])).toMatchObject({
+			filters: [FLOOR_FILTER],
 			orderBy: [{ [MODIFIED]: 'desc' }, { key: 'desc' }],
 			start: 1,
 			size: 1,

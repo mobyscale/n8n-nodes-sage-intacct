@@ -48,6 +48,7 @@ const page = (records: string[], numremaining = 0) =>
 	);
 
 const bodyOf = (request: { body?: unknown }) => String(request.body);
+const NOT_NULL_FILTER = '<filter><isnotnull><field>WHENMODIFIED</field></isnotnull></filter>';
 
 describe('XML trigger: first poll', () => {
 	it('stores the newest timestamp and all keys at it, and emits nothing', async () => {
@@ -64,7 +65,7 @@ describe('XML trigger: first poll', () => {
 		expect(requests).toHaveLength(1);
 		const body = bodyOf(requests[0]);
 		expect(body).toContain('<select><field>RECORDNO</field><field>WHENMODIFIED</field></select>');
-		expect(body).not.toContain('<filter>');
+		expect(body).toContain(NOT_NULL_FILTER);
 		expect(body).toContain(
 			'<orderby><order><field>WHENMODIFIED</field><descending/></order><order><field>RECORDNO</field><descending/></order></orderby>',
 		);
@@ -106,7 +107,7 @@ describe('XML trigger: first poll', () => {
 		);
 		const output = outputJson(await poll(ctx));
 		expect(output?.map((record) => record.RECORDNO)).toEqual(['1', '2']);
-		expect(bodyOf(requests[0])).not.toContain('<filter>');
+		expect(bodyOf(requests[0])).toContain(NOT_NULL_FILTER);
 		expect(staticData).toEqual(state('04/30/2026 10:00:01', ['2']));
 	});
 });
@@ -235,7 +236,7 @@ describe('XML trigger: later polls', () => {
 		);
 		await poll(ctx);
 		expect(bodyOf(requests[0])).toContain(
-			'<filter><equalto><field>STATUS</field><value>active</value></equalto></filter>',
+			'<filter><and><isnotnull><field>WHENMODIFIED</field></isnotnull><equalto><field>STATUS</field><value>active</value></equalto></and></filter>',
 		);
 	});
 

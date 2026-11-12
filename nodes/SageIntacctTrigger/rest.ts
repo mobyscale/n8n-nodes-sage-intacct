@@ -7,6 +7,7 @@ import type {
 import { NodeOperationError } from 'n8n-workflow';
 
 import { getModules, getObject, getObjects } from '../SageIntacct/catalog';
+import { ANY_OBJECT_RESOURCE, normalizeObjectPath } from '../SageIntacct/shared/restObject';
 import { restRequest } from '../SageIntacct/transport/rest';
 import type { PageRequest, TriggerSource } from './poll';
 import { toFieldList } from './poll';
@@ -22,7 +23,8 @@ export const REST_TIMESTAMP_FIELDS: Record<TriggerEvent, string> = {
 	createdOrUpdated: 'audit.modifiedDateTime',
 };
 
-const OBJECT_PATH = /^[A-Za-z0-9_-]+(\/[A-Za-z0-9_:-]+)+$/;
+/** The query service has no not-null operator. A floor date removes records with an empty timestamp. */
+const TIMESTAMP_FLOOR = '1970-01-01T00:00:00Z';
 
 const showRest = { authentication: ['oAuth2'] };
 
@@ -42,12 +44,12 @@ const watchableModules = getModules().filter((module) =>
 );
 
 const moduleOptions: INodePropertyOptions[] = [
+	...watchableModules.map((module) => ({ name: module.name, value: module.key })),
 	{
 		name: 'Any Object (Enter Path)',
 		value: ANY_OBJECT,
 		description: 'An object that is not in the list, for example a custom object',
 	},
-	...watchableModules.map((module) => ({ name: module.name, value: module.key })),
 ];
 
 function objectProperty(
@@ -191,17 +193,13 @@ export function mergeRestFilters(
 
 function getObjectPath(ctx: IPollFunctions): string {
 	const module = ctx.getNodeParameter('module') as string;
-	const path = String(
-		(module === ANY_OBJECT
-			? ctx.getNodeParameter('objectPath', '')
-			: ctx.getNodeParameter('restObject', '')) ?? '',
-	)
-		.trim()
-		.replace(/^\/+|\/+$/g, '');
-	if (!OBJECT_PATH.test(path)) {
+	const value = ctx.getNodeParameter(module === ANY_OBJECT ? 'objectPath' : 'restObject', '');
+	const path = normalizeObjectPath(ANY_OBJECT_RESOURCE, value);
+	if (!path) {
+		const text = String(value ?? '').trim();
 		throw new NodeOperationError(
 			ctx.getNode(),
-			path ? `Not a valid object path: "${path.slice(0, 80)}"` : 'Select an object',
+			text ? `Not a valid object path: "${text.slice(0, 80)}"` : 'Select an object',
 		);
 	}
 	return path;
@@ -229,7 +227,7 @@ export function createRestSource(
 		const direction = request.descending ? 'desc' : 'asc';
 		const timestampFilter = request.since
 			? { [request.since.after ? '$gt' : '$gte']: { [timestampField]: request.since.mark } }
-			: undefined;
+			: { $gte: { [timestampField]: TIMESTAMP_FLOOR } };
 		const body: IDataObject = {
 			object,
 			fields: request.keysOnly ? [REST_KEY_FIELD, timestampField] : fields,
