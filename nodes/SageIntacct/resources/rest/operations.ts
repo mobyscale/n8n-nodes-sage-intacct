@@ -12,7 +12,7 @@ import {
 	runQuery,
 } from '../../shared/restQuery';
 import { readMappedBody } from '../../shared/restValues';
-import { toFieldList, toIsoDate } from '../../shared/values';
+import { locatorMode, locatorValue, toFieldList, toIsoDate } from '../../shared/values';
 import { readLimit } from '../../shared/xmlRead';
 import { restRequest } from '../../transport/rest';
 import type { OperationContext, OperationResult } from '../types';
@@ -40,10 +40,26 @@ export function objectPath(path: string, key?: string): string {
 	return key === undefined ? `/objects/${path}` : `/objects/${path}/${encodeKey(key)}`;
 }
 
+/** The record locator of an item: the key, or the ID in the "By ID" mode of Get. */
+export function readRecord(
+	ctx: IExecuteFunctions,
+	itemIndex: number,
+): { by: 'key' | 'id'; value: string } {
+	const raw = ctx.getNodeParameter('key', itemIndex, '');
+	const by = locatorMode(raw) === 'id' ? 'id' : 'key';
+	const value = locatorValue(raw);
+	if (!value) {
+		throw new NodeOperationError(
+			ctx.getNode(),
+			by === 'id' ? 'Set the ID of the record' : 'Set the key of the record',
+			{ itemIndex },
+		);
+	}
+	return { by, value };
+}
+
 export function readKey(ctx: IExecuteFunctions, itemIndex: number): string {
-	const key = String(ctx.getNodeParameter('key', itemIndex, '') ?? '').trim();
-	if (!key) throw new NodeOperationError(ctx.getNode(), 'Set the key of the record', { itemIndex });
-	return key;
+	return readRecord(ctx, itemIndex).value;
 }
 
 export function resultOf(response: IDataObject): IDataObject {
@@ -130,17 +146,16 @@ export async function get(
 	const target = getRestTarget(this, itemIndex);
 	assertOperationSupported(this, target, 'get', itemIndex);
 	const options = readRestOptions(this, itemIndex);
-	const byId = this.getNodeParameter('restGetBy', itemIndex, 'key') === 'id';
+	const record = readRecord(this, itemIndex);
 
-	if (!byId) {
-		const key = readKey(this, itemIndex);
+	if (record.by === 'key') {
+		const key = record.value;
 		if (options.returnAllFields) return await getByKey(this, target.path, key, itemIndex);
 		const fields = await selectFields(this, target, options, itemIndex);
 		return await findOne(this, target, 'key', key, fields, itemIndex);
 	}
 
-	const id = String(this.getNodeParameter('recordId', itemIndex, '') ?? '').trim();
-	if (!id) throw new NodeOperationError(this.getNode(), 'Set the ID of the record', { itemIndex });
+	const id = record.value;
 	if (target.catalog && !target.catalog.idField) {
 		throw new NodeOperationError(
 			this.getNode(),

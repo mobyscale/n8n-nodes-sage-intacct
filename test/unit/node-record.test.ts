@@ -46,7 +46,7 @@ async function run(ctx: IExecuteFunctions) {
 describe('Record: Get', () => {
 	it('reads by record number and converts types', async () => {
 		const { ctx, bodies } = createExecuteContext(
-			[params('get', { getBy: 'recordNo', recordNo: '1' })],
+			[params('get', { record: { __rl: true, mode: 'list', value: '1' } })],
 			[
 				page(
 					'read',
@@ -78,8 +78,7 @@ describe('Record: Get', () => {
 		const { ctx, bodies } = createExecuteContext(
 			[
 				params('get', {
-					getBy: 'name',
-					recordName: 'C-0001',
+					record: { __rl: true, mode: 'name', value: 'C-0001' },
 					recordOptions: { convertTypes: false, selectFields: ['CUSTOMERID', 'NAME'] },
 				}),
 			],
@@ -96,7 +95,7 @@ describe('Record: Get', () => {
 
 	it('fails when no record is found', async () => {
 		const { ctx } = createExecuteContext(
-			[params('get', { recordNo: '99', recordOptions: { convertTypes: false } })],
+			[params('get', { record: '99', recordOptions: { convertTypes: false } })],
 			[page('read', '', 'count="0"')],
 			true,
 		);
@@ -106,7 +105,7 @@ describe('Record: Get', () => {
 
 	it('rejects an object name that is not valid', async () => {
 		const { ctx } = createExecuteContext(
-			[params('get', { recordNo: '1', xmlObject: { mode: 'name', value: 'CUSTOMER<' } })],
+			[params('get', { record: '1', xmlObject: { mode: 'name', value: 'CUSTOMER<' } })],
 			[],
 			true,
 		);
@@ -474,7 +473,10 @@ describe('Record: Create and Update in batches', () => {
 describe('Record: Delete', () => {
 	it('deletes the record numbers of each item', async () => {
 		const { ctx, bodies } = createExecuteContext(
-			[params('delete', { recordNumbers: '10, 11' }), params('delete', { recordNumbers: '' })],
+			[
+				params('delete', { recordNumbers: { __rl: true, mode: 'recordNo', value: '10, 11' } }),
+				params('delete', { recordNumbers: '' }),
+			],
 			[response(result('delete', 'item-0'))],
 			true,
 		);

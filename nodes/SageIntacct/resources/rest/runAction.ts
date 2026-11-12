@@ -6,7 +6,7 @@ import { readMappedBody } from '../../shared/restValues';
 import { locatorValue } from '../../shared/values';
 import { restRequest } from '../../transport/rest';
 import type { OperationContext, OperationResult } from '../types';
-import { resultOf } from './operations';
+import { readKey, resultOf } from './operations';
 
 const ACTION_NAME = /^[A-Za-z0-9_][A-Za-z0-9_-]*$/;
 
@@ -35,7 +35,11 @@ export async function runAction(
 			},
 		);
 	}
-	const body = readMappedBody(this, itemIndex, 'actionFields');
+	// Additional Fields (JSON) can still replace the key of the Record parameter.
+	const body = {
+		key: readKey(this, itemIndex),
+		...readMappedBody(this, itemIndex, 'actionFields'),
+	};
 	const response = await restRequest.call(this, {
 		method: 'POST',
 		path: `/workflows/${target.path}/${name}`,

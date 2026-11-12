@@ -116,7 +116,10 @@ export function toActionMapperType(field: CatalogActionField): FieldType {
 	}
 }
 
-/** Request fields of the selected workflow action from the catalog. It does not call the API. */
+/**
+ * Request fields of the selected workflow action from the catalog. It does not call the API. The
+ * `key` field is not in the list, because the Record parameter sets it.
+ */
 export async function getRestActionFields(
 	this: ILoadOptionsFunctions,
 ): Promise<ResourceMapperFields> {
@@ -125,13 +128,16 @@ export async function getRestActionFields(
 	const action = path
 		? getObject(path)?.actions.find((entry) => entry.name === actionName)
 		: undefined;
-	if (!action) {
+	const actionFields = (action?.fields ?? []).filter((field) => field.name !== 'key');
+	if (actionFields.length === 0) {
 		return {
 			fields: [],
-			emptyFieldsNotice: 'The catalog has no fields for this action. Use Additional Fields (JSON).',
+			emptyFieldsNotice: action
+				? 'This action needs only the record. Use Additional Fields (JSON) for more fields.'
+				: 'The catalog has no fields for this action. Use Additional Fields (JSON).',
 		};
 	}
-	const fields: ResourceMapperField[] = action.fields.map((field) => ({
+	const fields: ResourceMapperField[] = actionFields.map((field) => ({
 		id: field.name,
 		displayName: field.name,
 		defaultMatch: false,

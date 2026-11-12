@@ -59,7 +59,7 @@ function credentialText(value: unknown): string {
  * Objects and fields depend on the company and the entity. A user can change both in the credential
  * and keep the credential ID.
  */
-async function cacheScope(ctx: XmlContext): Promise<string> {
+export async function cacheScope(ctx: XmlContext): Promise<string> {
 	const credentialId = getCredentialId(ctx, XML_CREDENTIAL_TYPE);
 	const credentials = await ctx.getCredentials(XML_CREDENTIAL_TYPE);
 	const { entityType } = credentials;

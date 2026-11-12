@@ -15,6 +15,7 @@ import {
 	searchRestObjects,
 } from './methods/restListSearch';
 import { getRestFieldOptions } from './methods/restLoadOptions';
+import { searchRestRecords } from './methods/restRecordSearch';
 import {
 	getRestActionFields,
 	getRestRecordFields,
@@ -23,6 +24,7 @@ import {
 } from './methods/restResourceMapping';
 import { searchXmlObjects } from './methods/xmlListSearch';
 import { getXmlFieldOptions } from './methods/xmlLoadOptions';
+import { searchXmlRecords } from './methods/xmlRecordSearch';
 import { getXmlRecordFields } from './methods/xmlResourceMapping';
 import { resources } from './resources';
 import type { Authentication } from './resources/types';
@@ -115,7 +117,9 @@ export class SageIntacct implements INodeType {
 			searchRestActions,
 			searchRestCustomObjects,
 			searchRestObjects,
+			searchRestRecords,
 			searchXmlObjects,
+			searchXmlRecords,
 		},
 		loadOptions: { getRestFieldOptions, getXmlFieldOptions },
 		resourceMapping: {
