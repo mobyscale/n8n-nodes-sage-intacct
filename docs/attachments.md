@@ -83,6 +83,8 @@ If the record update of step 6 fails, the attachment already exists. The item fa
 
 When a step before step 6 fails, the node does not change the record. A folder that step 4 created stays.
 
+When step 5 fails with a gateway error or a lost connection, Sage Intacct possibly created the attachment. The message then is `Sage Intacct possibly created the attachment with ID <ID>`. Look for the attachment before you run the item again. When step 6 fails in this way, the message says that the node possibly linked the attachment. Check `attachment.id` of the record. See [Possibly written data](common-concepts.md#possibly-written-data).
+
 ## Download Attachment Files
 
 Reads an attachment and gives one output item for each file, with the file in a binary field.

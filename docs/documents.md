@@ -115,7 +115,7 @@ The checks are for objects with debit and credit lines: `general-ledger/journal-
 - **One Item per Document**: one item for each document with the result of the create request, for example `key` and `href`. Its `pairedItem` lists all rows of the document.
 - **One Item per Row**: one item for each row with the result of its document.
 
-**Continue On Fail** applies to each document. When a check or the create request of a document fails, each row of the document gives an error item with its own `pairedItem`. The other documents continue. Without Continue On Fail, the node stops with the first error in the order of the rows, but other documents of the same run can already be created.
+**Continue On Fail** applies to each document. When a check or the create request of a document fails, each row of the document gives an error item with its own `pairedItem`. The other documents continue. Without Continue On Fail, the node stops with the first error in the order of the rows, but other documents of the same run can already be created. When Sage Intacct possibly created a document, each of its rows gives `possiblyWritten: true`. See [Possibly written data](common-concepts.md#possibly-written-data).
 
 The node sends the documents in composite requests, as Create of the module resources does. A failed document does not stop the others, and the node sends the skipped documents again. See [Bulk writes with composite requests](rest-api.md#bulk-writes-with-composite-requests).
 
@@ -147,6 +147,8 @@ The new document does not get the `state` of the original, because a state such 
 The node does steps 1 to 4 before the reverse. If one of them fails, the original does not change.
 
 If the create fails after the reverse, the original is already reversed. The item fails with the message `The original document (key <key>) is already reversed, but the node could not create the new document`, and the error description gives the key of the original. Do not run the item again, because the original is already reversed. Fix the cause, then create the new document with the **Create** operation of the module resource or with **Create From Rows**.
+
+If the create fails with a gateway error or a lost connection, Sage Intacct possibly created the new document. The message then is `The original document (key <key>) is already reversed, and Sage Intacct possibly created the new document`. Look for the new document in Sage Intacct before you create it. When the reverse request fails in this way, the original is possibly reversed. Check the original before you run the item again. See [Possibly written data](common-concepts.md#possibly-written-data).
 
 ## API transactions
 
