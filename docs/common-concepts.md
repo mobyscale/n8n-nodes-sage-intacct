@@ -30,12 +30,12 @@ When Sage Intacct throttles a request (HTTP 429), the node waits and tries again
 
 The node also tries again after a gateway error (HTTP 502, 503 or 504) or a network error, but only when a second try cannot write the data two times:
 
-| Request                                                                | HTTP 429, refused connection, DNS error | HTTP 502, 503, 504 | Connection reset, timeout, broken connection |
-| ---------------------------------------------------------------------- | --------------------------------------- | ------------------ | -------------------------------------------- |
-| REST read, query service, DELETE                                       | Retry                                   | Retry              | Retry                                        |
-| REST POST or PATCH write, or a composite request with a write          | Retry                                   | No retry           | No retry                                     |
-| XML read, for example Get, Get Many, Query                             | Retry                                   | Retry              | Retry                                        |
-| XML write: Create, Update, Delete, Custom XML with **Write Operation** | Retry                                   | No retry           | No retry                                     |
+| Request                                                                                  | HTTP 429, refused connection, DNS error | HTTP 502, 503, 504 | Connection reset, timeout, broken connection |
+| ---------------------------------------------------------------------------------------- | --------------------------------------- | ------------------ | -------------------------------------------- |
+| REST read, query service, DELETE                                                         | Retry                                   | Retry              | Retry                                        |
+| REST POST or PATCH write, or a composite request with a write                            | Retry                                   | No retry           | No retry                                     |
+| XML read, for example Get, Get Many, Query                                               | Retry                                   | Retry              | Retry                                        |
+| XML write: Create, Update, Create or Update, Delete, Custom XML with **Write Operation** | Retry                                   | No retry           | No retry                                     |
 
 After HTTP 429, a refused connection or a DNS error, Sage Intacct surely did not get the request. After a gateway error, a connection reset or a timeout, Sage Intacct possibly wrote the data, so a write fails at once. Before you run the item again, make sure that the record does not exist yet.
 
@@ -44,7 +44,7 @@ After HTTP 429, a refused connection or a DNS error, Sage Intacct surely did not
 
 ### Retry On Fail
 
-The n8n node setting **Retry On Fail** runs the full node again for all input items. Do not use it with Create, Update, Delete, Run Action, write services or Custom XML with **Write Operation**. The items that the first run wrote go to Sage Intacct again, and the second run can create duplicates. The node already tries throttled requests again by itself. Use **Continue On Fail** and handle the failed items in the workflow instead.
+The n8n node setting **Retry On Fail** runs the full node again for all input items. Do not use it with Create, Update, Create or Update, Delete, Run Action, write services or Custom XML with **Write Operation**. The items that the first run wrote go to Sage Intacct again, and the second run can create duplicates. The node already tries throttled requests again by itself. Use **Continue On Fail** and handle the failed items in the workflow instead.
 
 ## Custom fields and objects
 

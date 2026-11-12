@@ -116,13 +116,46 @@ The **Additional Fields (JSON)** option is an object with more fields. Its value
 
 The output of each item is the record that Sage Intacct returns, usually with the `RECORDNO` of the record.
 
+### Create or Update
+
+Creates a record, or updates the record that has the same values in the match fields (upsert).
+
+**Fields** is a field mapper with the fields of Create from `lookup`. Select one or more **Fields to Match On** in the mapper. The default is the ID field of the object, for example `CUSTOMERID`. Set a value for each match field in each item. **Additional Fields (JSON)** and **Document Type** work as in Create.
+
+For each batch of input items (**Batch Size**, default 50, maximum 100), the node:
+
+1. Runs one `query` function that finds the records of all items of the batch. With one match field, the filter is one `in` condition with the values of all items. With more match fields, the filter is an `or` of one `and` group for each item. The query selects `RECORDNO` and the match fields. A page has up to 2000 records. Only a query that finds more records needs more pages.
+2. Compares the found records with the values of each item. Text values must be the same, also in case. A number value compares as a number, so `100` matches `100.00`.
+3. Sends the `create` and `update` functions of the batch in one XML request. See [Bulk and Batch Size](#bulk-and-batch-size). The request has no transaction and `uniqueid=true`. The node maps each result to its item by the control ID.
+
+| Records that match | Function                                                             |
+| ------------------ | -------------------------------------------------------------------- |
+| None               | `create` with all fields                                             |
+| One                | `update` with the `RECORDNO` of the record, without the match fields |
+| More than one      | See **If Several Records Match**                                     |
+
+When an item has only match fields, the node does not send an update. The output of the item is the found record with `operation` set to `unchanged`.
+
+The **If Several Records Match** option sets what to do when more than one record matches:
+
+- **Fail the Item** (default): the item fails. The node does not write a record for it.
+- **Update All**: the node sends one `update` for each record that matches. The control IDs are `item-<n>-1`, `item-<n>-2` and so on. The item gives one output item for each record. If some updates fail, the item fails, and the error tells how many records the node updated.
+
+The output is the record that Sage Intacct returns, usually with the `RECORDNO`, and the field `operation`: `created` or `updated`.
+
+When two items in the same batch have the same match values, the second item goes to the next batch. Its query then finds the record that the first item created, and the second item updates it.
+
+A batch needs 2 API calls: one request with the `query` function and one request with the write functions. Sage Intacct counts one API transaction for each function in a request. More than 100 functions, for example with **Update All**, need more requests.
+
+The node does not lock the records. Another process can create a record with the same match values after the query and before the create. Then two records exist, or the create fails when Sage Intacct does not allow a second record with this value. Use match fields that have unique values in Sage Intacct, for example the ID field of the object.
+
 ### Delete
 
 **Records** sets the records to delete. Pick one record from the list, or enter the `RECORDNO` of each record in **By Record Numbers** mode. Separate more than one with commas (maximum 100 for each item).
 
 ### Bulk and Batch Size
 
-Create, Update and Delete send many input items in one XML request. The **Batch Size** option sets the number of items in one request (default 50, maximum 100). Each request is one API transaction for each function in it.
+Create, Update, Create or Update and Delete send many input items in one XML request. The **Batch Size** option sets the number of items in one request (default 50, maximum 100). Each request is one API transaction for each function in it.
 
 - The request has no transaction (`transaction="false"`). Each function has its own result. A failed item does not stop the other items of the batch.
 - The node sends `uniqueid=true` and keeps the control ID on each try, so Sage Intacct rejects a second copy of the same request. The node sends a write again only after HTTP 429, a refused connection or a DNS error. After a gateway error, a connection reset or a timeout, the items of the request fail, because Sage Intacct possibly wrote the data.

@@ -49,6 +49,7 @@
 - A file name in Content-Disposition with a bad percent encoding stays as the server sent it. Before, the item failed.
 - REST writes (POST and PATCH) send an `Idempotency-Key` header with one key for all tries. Each write sub-request of a composite request has its own key, and a skipped item keeps its key when the node sends it again.
 - REST writes go again only after HTTP 429, a refused connection or a DNS error. After a gateway error, a connection reset or a timeout, the item fails, because Sage Intacct possibly wrote the data.
+- Create or Update (upsert): the field mapper uses the upsert mode, and you select the fields to match on (default `id`). For each batch, one query finds the records that match. Then the node sends the creates and the updates in composite requests. The **If Several Records Match** option fails the item or updates all records. The output has `operation` set to `created`, `updated` or `unchanged`.
 
 ### XML Web Services API
 
@@ -59,6 +60,7 @@
 - The record of Record Get is a resource locator with **From List**, **By Record Number** and **By Name or ID**. It replaces the Get By parameter. The records of Delete are a resource locator with **From List** and **By Record Numbers**, which still takes more than one number. The list searches the ID and name fields from `lookup` with the `query` function. Each page is one API transaction, and the node keeps it for 2 minutes.
 - The field of a filter condition and of a sort rule is a resource locator: the fields from `lookup`, or a field name that you type. The value of a filter condition can come from the valid values of the field. Get and Get Many have a **Field Names (Comma-Separated)** option next to the field list.
 - Create, Update and Delete send many input items in one XML request. The Batch Size option sets the number.
+- Record Create or Update (upsert): the field mapper uses the upsert mode with the fields from `lookup`, and the ID field of the object is the default match field. For each batch, one `query` function finds the records that match. Then the node sends the `create` and `update` functions in one XML request. The options and the output are the same as in the REST API.
 - Query resource: run the `query` function with a filter tree, or `readByQuery` with a query string that you write.
 - Any authentication failure of a request with the session gets one more try with the login block. The node then uses the login block for that credential for 30 minutes, not until a restart.
 - When the response shows that no function ran (throttled, or a failed session), the next try has a new control ID, so `uniqueid=true` does not reject it.

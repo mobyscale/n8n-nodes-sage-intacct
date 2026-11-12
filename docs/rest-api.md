@@ -44,7 +44,7 @@ Each field picker lets you pick a field from the list or type a field name:
 
 Each model request is an API transaction. The node keeps the model in memory for 10 minutes for each credential and object. A change to the fields of an object in Sage Intacct can take up to 10 minutes to show in n8n. A restart of n8n clears the memory.
 
-These features read the model: the field pickers, the value lists of the filters, the Create and Update field mapper, **Return All Fields** of Get Many, the record picker and the default fields of objects that are not in the catalog.
+These features read the model: the field pickers, the value lists of the filters, the field mapper of Create, Update and Create or Update, **Return All Fields** of Get Many, the record picker and the default fields of objects that are not in the catalog.
 
 ## Default fields
 
@@ -158,6 +158,41 @@ With the **Load Reference Values** option, the field mapper shows a dropdown for
 - Each query and the dimension list are one API transaction. The node keeps the results in memory for 10 minutes for each credential and object.
 - Turn off **Load Reference Values** to save these transactions. The option changes only the field mapper. The node sends the same request.
 
+## Create or Update
+
+Creates a record, or updates the record that has the same values in the match fields (upsert).
+
+**Fields** is a field mapper with the fields of Create. Select one or more **Fields to Match On** in the mapper. The default is `id`. You can match on each field with one value, for example `id`, `name` or a reference field such as `customer.id`. Set a value for each match field in each item. The other features of the Create mapper also apply, for example **Additional Fields (JSON)** and **Load Reference Values**.
+
+For each batch of input items (**Batch Size**, default and maximum 10), the node:
+
+1. Sends one query to the query service, `POST /services/core/query`, that finds the records of all items of the batch. With one match field, the filter is one `$in` condition with the values of all items. With more match fields, the filter has one group of `$eq` conditions for each item, for example `(1 and 2) or (3 and 4)`. A query page has up to 4000 records. Only a query that finds more records needs more pages.
+2. Compares the found records with the values of each item. Text values must be the same, also in case. Numbers compare as numbers.
+3. Sends the creates and the updates of the batch together in composite requests. See [Bulk writes with composite requests](#bulk-writes-with-composite-requests). Each write has its own `Idempotency-Key`.
+
+| Records that match | Request                                                                     |
+| ------------------ | --------------------------------------------------------------------------- |
+| None               | `POST /objects/<path>` with all fields                                      |
+| One                | `PATCH /objects/<path>/<key>` with the fields, but without the match fields |
+| More than one      | See **If Several Records Match**                                            |
+
+The update does not send the match fields, because the record already has these values. Some match fields, for example `id`, cannot change after create. When an item has only match fields, the node does not send an update. The output of the item is the found record with `operation` set to `unchanged`.
+
+The **If Several Records Match** option sets what to do when more than one record matches:
+
+- **Fail the Item** (default): the item fails. The node does not write a record for it.
+- **Update All**: the node updates each record that matches. The item gives one output item for each record. If some updates fail, the item fails, and the error tells how many records the node updated.
+
+The output is the reference that the API returns (`key`, `id` and `href`) with the field `operation`: `created` or `updated`. With **Return Full Record**, the node reads the full record after the write and adds `operation`.
+
+When two items in the same batch have the same match values, the second item goes to the next batch. Its query then finds the record that the first item created, and the second item updates it.
+
+### API calls and conditions
+
+A batch of 10 items needs 2 API transactions: one query and one composite request. **Update All**, a failed sub-request and **Return Full Record** can add composite requests.
+
+The node does not lock the records. Another process can create a record with the same match values after the query and before the create. Then two records exist, or the create fails when Sage Intacct does not allow a second record with this value. Use match fields that have unique values in Sage Intacct, for example the ID field of the object.
+
 ## Delete
 
 Deletes the **Record**: pick it from the list or enter its key (**By Key**). It sends `DELETE /objects/<path>/<key>`. The output is `{ "deleted": true, "key": "<key>" }`.
@@ -175,7 +210,7 @@ The output is the result that the API returns.
 
 ## Bulk writes with composite requests
 
-Create, Update and Delete send the input items in composite requests, `POST /services/core/composite`. The **Batch Size** option sets the number of items in one composite request. The default and the maximum is 10, because the composite service takes from 2 to 10 sub-requests. A batch of one item goes as a normal request. Set Batch Size to 1 to send one request for each item.
+Create, Update, Create or Update and Delete send the input items in composite requests, `POST /services/core/composite`. The **Batch Size** option sets the number of items in one composite request. The default and the maximum is 10, because the composite service takes from 2 to 10 sub-requests. A batch of one item goes as a normal request. Set Batch Size to 1 to send one request for each item.
 
 The composite service runs the sub-requests in order. It stops at the first failed sub-request and skips the others. It does not roll back the sub-requests that were done before. The node gives the error to the failed item and sends the skipped items again in the next composite request. Each item has its own output with `pairedItem`. With **Continue On Fail**, a failed item gives an error item and the other items continue. Without Continue On Fail, the node stops with the first error in input order, but the other items in the same run can already be written.
 
@@ -227,12 +262,12 @@ The wait time before a retry grows with each try. The node uses the `Retry-After
 
 The node sends a request again only when a second try cannot write the data two times:
 
-| Request                                                                                 | HTTP 429 | Connection refused or DNS error | Gateway error (502, 503, 504) or other network error |
-| --------------------------------------------------------------------------------------- | -------- | ------------------------------- | ---------------------------------------------------- |
-| GET, for example Get, the model service and the report status                           | Retry    | Retry                           | Retry                                                |
-| DELETE                                                                                  | Retry    | Retry                           | Retry                                                |
-| POST of the query service, and a composite request with only GET and DELETE             | Retry    | Retry                           | Retry                                                |
-| POST and PATCH writes: Create, Update, Run Action, composite requests and POST services | Retry    | Retry                           | No retry, the item fails                             |
+| Request                                                                                                   | HTTP 429 | Connection refused or DNS error | Gateway error (502, 503, 504) or other network error |
+| --------------------------------------------------------------------------------------------------------- | -------- | ------------------------------- | ---------------------------------------------------- |
+| GET, for example Get, the model service and the report status                                             | Retry    | Retry                           | Retry                                                |
+| DELETE                                                                                                    | Retry    | Retry                           | Retry                                                |
+| POST of the query service, and a composite request with only GET and DELETE                               | Retry    | Retry                           | Retry                                                |
+| POST and PATCH writes: Create, Update, Create or Update, Run Action, composite requests and POST services | Retry    | Retry                           | No retry, the item fails                             |
 
 A write fails at once after a gateway error, a connection reset or a timeout. In these cases Sage Intacct possibly got the request and wrote the data. Before you run the item again, make sure that the record does not exist yet. After HTTP 429, a refused connection or a DNS error, Sage Intacct surely did not get the request, so the node sends it again.
 
@@ -254,6 +289,7 @@ Rules of the Sage Intacct REST API for the header:
 | Get                             | 1. Get by ID with Return All Fields: 2            |
 | Get Many                        | 1 for each page                                   |
 | Create, Update, Delete          | 1 for each composite request or single request    |
+| Create or Update                | 1 query and 1 composite request for each batch    |
 | Return Full Record              | 1 more for each composite request or record       |
 | Run Action                      | 1                                                 |
 | Model of an object              | 1 for each credential and object every 10 minutes |
