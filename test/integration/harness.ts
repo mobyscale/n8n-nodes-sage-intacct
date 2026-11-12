@@ -32,6 +32,8 @@ export interface IntegrationConfig {
 	runWriteTests: boolean;
 	/** `__n8n-test-<timestamp>`, with the timestamp in base 36. A CLASS ID has at most 20 characters. */
 	testPrefix: string;
+	/** INTACCT_MAX_CALLS, default 20. The harness refuses a call above this number. */
+	maxCalls: number;
 }
 
 declare module 'vitest' {
@@ -100,6 +102,9 @@ function parseBody(text: string, json: boolean | undefined): unknown {
 
 // The error text has only the status code. A response body can hold company data.
 async function rawRequest(options: IHttpRequestOptions): Promise<IN8nHttpFullResponse> {
+	if (callCount >= config.maxCalls) {
+		throw new Error(`The run reached the limit of ${config.maxCalls} API calls (INTACCT_MAX_CALLS)`);
+	}
 	callCount++;
 	const response = await fetch(toUrl(options), {
 		method: options.method ?? 'GET',

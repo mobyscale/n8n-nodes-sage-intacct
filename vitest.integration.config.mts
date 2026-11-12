@@ -36,12 +36,13 @@ const integration = {
 	rest,
 	runWriteTests: env('RUN_WRITE_TESTS') === 'true',
 	testPrefix: `__n8n-test-${Date.now().toString(36)}`,
+	// Each call is a billed Intacct API transaction. The harness refuses calls above this number.
+	maxCalls: Number(env('INTACCT_MAX_CALLS')) || 20,
 };
 
 export default defineConfig({
 	test: {
 		include: ['test/integration/**/*.test.ts'],
-		setupFiles: ['test/integration/setup.ts'],
 		testTimeout: 120_000,
 		hookTimeout: 120_000,
 		fileParallelism: false,

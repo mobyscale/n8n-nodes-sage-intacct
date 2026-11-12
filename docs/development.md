@@ -47,7 +47,7 @@ A group of tests runs only when its values are present. Without a `.env` file, a
 - Write tests run only with `RUN_WRITE_TESTS=true`. They create, change, read and delete one `CLASS` record. The ID and the name of the record start with `__n8n-test-<timestamp>`. The timestamp is in base 36, because a `CLASS` ID has at most 20 characters. `afterAll` deletes the record, also when a test fails. The write tests add about 5 calls.
 - Never read, change or delete other records.
 - The tests check the structure of the results (types, keys, arrays). They never check or print values.
-- The harness (`test/integration/harness.ts`) builds a fake n8n context and sends each request with `fetch`. It uses the real credential class for the XML session and the XML placeholders. The test setup prints the number of HTTP calls after each file. The last number is the total of the run.
+- The harness (`test/integration/harness.ts`) builds a fake n8n context and sends each request with `fetch`. It uses the real credential class for the XML session and the XML placeholders. The harness counts the HTTP calls. It refuses a call above `INTACCT_MAX_CALLS` (default 20), so a fault cannot make many billed calls.
 - The lint rules do not allow `process` or `fs` in test files. So `vitest.integration.config.mts` reads `.env` and passes the values to the tests with `provide`.
 
 ## Forbidden-term guard
