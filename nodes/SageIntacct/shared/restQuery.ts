@@ -4,7 +4,7 @@ import { NodeOperationError } from 'n8n-workflow';
 import { restRequest } from '../transport/rest';
 import { QUERY_PATH } from './constants';
 import type { NodeContext } from './values';
-import { isPlainObject, parseJsonValue } from './values';
+import { isPlainObject, locatorValue, parseJsonValue, unwrapLocator } from './values';
 
 export const MAX_QUERY_SIZE = 4000;
 
@@ -38,10 +38,11 @@ const LIST_OPERATORS = new Set(['$in', '$notIn']);
 const RANGE_OPERATORS = new Set(['$between', '$notBetween']);
 const BOOLEAN_OPERATORS = new Set(['$eq', '$ne']);
 
+/** A row of the Filters. The field and the value can be resource locator objects. */
 export interface FilterCondition {
-	field?: string;
+	field?: unknown;
 	operator?: string;
-	value?: string | number | boolean;
+	value?: unknown;
 }
 
 export interface QueryFilter {
@@ -86,13 +87,13 @@ function toConditionValue(operator: string, value: unknown): unknown {
 /** Builds the `filters` array from the Filters conditions. Throws an Error for a wrong condition. */
 export function buildConditionFilters(conditions: FilterCondition[]): IDataObject[] {
 	return conditions.map((condition, index) => {
-		const field = String(condition.field ?? '').trim();
+		const field = locatorValue(condition.field);
 		const operator = String(condition.operator ?? '$eq');
 		if (!field) throw new Error(`Set the field of filter condition ${index + 1}`);
 		if (!OPERATORS.has(operator)) {
 			throw new Error(`The operator "${operator}" of filter condition ${index + 1} is not valid`);
 		}
-		const value = toConditionValue(operator, condition.value);
+		const value = toConditionValue(operator, unwrapLocator(condition.value));
 		if (RANGE_OPERATORS.has(operator) && (value as unknown[]).length !== 2) {
 			throw new Error(
 				`Filter condition ${index + 1} needs two values separated by a comma, for example 1,100`,
@@ -159,11 +160,11 @@ export function buildQueryFilter(
 		: { filters };
 }
 
-export function buildOrderBy(rules: Array<{ field?: string; direction?: string }>): IDataObject[] {
+export function buildOrderBy(rules: Array<{ field?: unknown; direction?: string }>): IDataObject[] {
 	return rules
-		.filter((rule) => String(rule.field ?? '').trim())
+		.filter((rule) => locatorValue(rule.field))
 		.map((rule) => ({
-			[String(rule.field).trim()]: rule.direction === 'desc' ? 'desc' : 'asc',
+			[locatorValue(rule.field)]: rule.direction === 'desc' ? 'desc' : 'asc',
 		}));
 }
 

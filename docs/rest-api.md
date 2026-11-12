@@ -35,11 +35,16 @@ The node writes the fields as dotted paths:
 
 Lists of owned objects, for example the lines of an invoice, are not in the field pickers. Use **Additional Fields (JSON)** for them.
 
+Each field picker lets you pick a field from the list or type a field name:
+
+- The **Field** of a filter condition and of a sort rule has two modes: **From List** (the fields of the model, searchable) and **By Name** (any field name, for example a field that the model does not show).
+- **Additional Field Names or IDs** is a list. **Additional Field Names (Comma-Separated)** takes more field names as text. The node uses the fields of both options.
+
 ### API transaction cost of the model
 
 Each model request is an API transaction. The node keeps the model in memory for 10 minutes for each credential and object. A change to the fields of an object in Sage Intacct can take up to 10 minutes to show in n8n. A restart of n8n clears the memory.
 
-These features read the model: the field pickers, the Create and Update field mapper, **Return All Fields** of Get Many, and the default fields of objects that are not in the catalog.
+These features read the model: the field pickers, the value lists of the filters, the Create and Update field mapper, **Return All Fields** of Get Many, the record picker and the default fields of objects that are not in the catalog.
 
 ## Default fields
 
@@ -49,7 +54,7 @@ For an object that is not in the catalog, the default set is `key`, `id`, `name`
 
 Use the options to change the fields:
 
-- **Additional Field Names or IDs** adds fields to the default set. You can also use an expression with a comma-separated list, for example `creditLimit, customer.id`.
+- **Additional Field Names or IDs** adds fields to the default set. **Additional Field Names (Comma-Separated)** adds more fields as text, for example `creditLimit, customer.id`.
 - **Return All Fields** returns all fields. Get reads the full record by key. Get Many reads the model and asks for all its fields.
 
 The query service returns the fields of groups and references with dotted names, for example `"audit.modifiedDateTime": "..."`. A full record from Get by key has nested objects, for example `"audit": { "modifiedDateTime": "..." }`.
@@ -94,6 +99,8 @@ Reads records with the query service, `POST /services/core/query`. Use **Return 
 | Ends With, Does Not End With        | `$endsWith`, `$notEndsWith`     | One value. Not for date fields              |
 | Has                                 | `$has`                          | One value of an array field                 |
 
+The **Value** of a condition has two modes. **Value** takes the text that you type. **From List** shows the valid values of the field of the same condition: the values of a field with a list of values in the model, for example `status`, or `true` and `false` for a boolean field. For other fields the list is empty. The list uses the model that the node keeps in memory.
+
 Write dates as `YYYY-MM-DD`. Date filters also accept the relative values of the spec, for example `today`, `currentMonth` or `priorYear`. The **As Of Date** option sets the date for these values.
 
 The **Filter (JSON)** option replaces the Filters. Use the format of the query service:
@@ -127,6 +134,7 @@ An array of filter conditions without `filterExpression` is also valid. The serv
 - Read-only fields are not in the list. For Update, fields that cannot change after create are also not in the list, for example `id`.
 - Required fields come from the catalog, because the model service does not tell them. A required reference, for example `customer`, marks its `id` field.
 - Fields with a list of values show a dropdown.
+- With the **Load Reference Values** option (default on), the ID field of a dimension reference shows a dropdown with the values of the dimension, for example `department.id`. See [Reference values](#reference-values).
 - Date fields show a date picker. The node sends them as `YYYY-MM-DD`. Date and time fields are text fields.
 - Dotted field names become nested objects. `customer.id` with the value `C-0001` becomes `{ "customer": { "id": "C-0001" } }`.
 - Empty values are not sent.
@@ -140,6 +148,15 @@ An array of filter conditions without `filterExpression` is also valid. The serv
 Update needs the **Record**: pick it from the list or enter its key (**By Key**). It sends `PATCH /objects/<path>/<key>`. Create sends `POST /objects/<path>`.
 
 The output is the reference that the API returns: `key`, `id` and `href`. The **Return Full Record** option reads the full record after the write. This is one more API transaction for each record.
+
+### Reference values
+
+With the **Load Reference Values** option, the field mapper shows a dropdown for the ID field of a reference to a dimension, for example `department.id` or `dimensions.location.id`:
+
+- The dimensions are department, location and class, and the dimensions that `GET /services/company-config/dimensions/list` returns, also user-defined dimensions. The node reads this list only when the object has a reference that is not a department, location or class.
+- The node reads up to 200 records of each dimension object with one query. A dimension with more records stays a text field. The dropdown shows the name and the ID of each record.
+- Each query and the dimension list are one API transaction. The node keeps the results in memory for 10 minutes for each credential and object.
+- Turn off **Load Reference Values** to save these transactions. The option changes only the field mapper. The node sends the same request.
 
 ## Delete
 
@@ -243,6 +260,9 @@ Rules of the Sage Intacct REST API for the header:
 | Object picker of a module       | 0. It uses the catalog                            |
 | Custom object list              | 1 for each credential every 10 minutes            |
 | Record picker (From List)       | 1 for each page and search text every 2 minutes   |
+| Field and value lists           | 0 more. They use the model                        |
+| Reference values of the mapper  | 1 for each dimension object every 10 minutes      |
+| Dimension list of the mapper    | 1 for each credential every 10 minutes            |
 | Action picker and action fields | 0. They use the catalog                           |
 | Service call                    | 1                                                 |
 | Wait for Completion             | 1 for each status check, 1 for the download       |

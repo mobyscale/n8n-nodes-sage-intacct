@@ -21,6 +21,7 @@ import type { OperationContext, OperationResult } from '../types';
 const FALLBACK_DEFAULT_FIELDS = ['key', 'id', 'name', 'description', 'status'];
 
 export interface RestOptions {
+	additionalFieldNames?: string;
 	additionalFields?: string[] | string;
 	asOfDate?: string;
 	caseSensitive?: boolean;
@@ -95,6 +96,7 @@ export async function selectFields(
 	return toFieldList([
 		...(await defaultFields(ctx, target, itemIndex)),
 		...toFieldList(options.additionalFields),
+		...toFieldList(options.additionalFieldNames),
 	]);
 }
 
@@ -184,7 +186,7 @@ export async function buildQueryBody(
 	const rules =
 		(
 			ctx.getNodeParameter('restSort', itemIndex, {}) as {
-				rules?: Array<{ field?: string; direction?: string }>;
+				rules?: Array<{ field?: unknown; direction?: string }>;
 			}
 		).rules ?? [];
 

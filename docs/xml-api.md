@@ -13,7 +13,8 @@ These resources use the **Web Services (XML)** authentication and the **Sage Int
 The node does not contain a list of objects or fields for the XML API. It reads them from your company at run time:
 
 - The **Object** picker runs the `inspect` function for all objects (`*`). The list shows standard objects and custom objects. You can also enter an object name in **By Name** mode, for example `CUSTOMER` or `SODOCUMENT`.
-- Field pickers, filter fields, sort fields and the Create and Update field mapper run the `lookup` function for the selected object. The result includes custom fields.
+- Field pickers, filter fields, sort fields, the value lists of the filters and the Create and Update field mapper run the `lookup` function for the selected object. The result includes custom fields.
+- The **Field** of a filter condition and of a sort rule has two modes: **From List** (the fields from `lookup`, searchable) and **By Name** (any field name). **Field Names or IDs** is a list, and **Field Names (Comma-Separated)** takes more field names as text. The node uses the fields of both options.
 - Field IDs with a dot, for example `DISPLAYCONTACT.EMAIL1`, are nested fields. The node writes them as nested XML elements, for example `<DISPLAYCONTACT><EMAIL1>...</EMAIL1></DISPLAYCONTACT>`.
 
 ### API transaction cost
@@ -64,6 +65,8 @@ Reads many records. Use **Return All** or **Limit** (default 50). Each page is o
 | Between                             | **Value** and **To Value**      |
 | Is Empty, Is Not Empty              | No value                        |
 
+The **Value** of a condition has two modes. **Value** takes the text that you type. **From List** shows the valid values of the field of the same condition from `lookup`, for example the values of `STATUS`, or `true` and `false` for a boolean field. For other fields the list is empty.
+
 Write dates as `YYYY-MM-DD` or `MM/DD/YYYY`. The node converts ISO dates to the Sage Intacct format `MM/DD/YYYY` (and `MM/DD/YYYY HH:MM:SS` for date and time fields). There is no time zone conversion.
 
 The **Filter (JSON)** option takes a filter tree for complex conditions. A record must match the Filters and the Filter (JSON). The tree has these nodes:
@@ -105,6 +108,7 @@ Some objects do not support the `query` function, or do not support all of their
 
 - Required fields of the object are required in Create.
 - Update adds `RECORDNO`. The node identifies the record to update by `RECORDNO`, so this field is required.
+- Fields with valid values from `lookup` show a dropdown. Reference fields, for example `DEPARTMENTID`, are text fields. The node does not load the records of related objects for the XML API.
 - Empty mapper values are not sent. To clear a field, set it to an empty string in **Additional Fields (JSON)**.
 - Dates from the date picker are written as `MM/DD/YYYY`, without a time zone conversion. Date and time (`TIMESTAMP`) fields are text fields in the mapper. Write them in the Sage Intacct format.
 

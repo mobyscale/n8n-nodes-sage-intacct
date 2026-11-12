@@ -251,14 +251,28 @@ describe('Get Many', () => {
 					limit: 50,
 					restFilters: {
 						conditions: [
-							{ field: 'status', operator: '$eq', value: 'active' },
-							{ field: 'totalDue', operator: '$between', value: '1, 1000' },
+							{
+								field: { __rl: true, mode: 'list', value: 'status' },
+								operator: '$eq',
+								value: { __rl: true, mode: 'list', value: 'active' },
+							},
+							{
+								field: { __rl: true, mode: 'name', value: 'totalDue' },
+								operator: '$between',
+								value: { __rl: true, mode: 'value', value: '1, 1000' },
+							},
 							{ field: 'onHold', operator: '$eq', value: 'false' },
 						],
 					},
 					restFilterMatch: 'or',
-					restSort: { rules: [{ field: 'name', direction: 'desc' }] },
+					restSort: {
+						rules: [
+							{ field: { __rl: true, mode: 'list', value: 'name' }, direction: 'desc' },
+							{ field: { __rl: true, mode: 'list', value: '' }, direction: 'asc' },
+						],
+					},
 					restOptions: {
+						additionalFieldNames: 'creditLimit, name',
 						caseSensitive: false,
 						includePrivate: true,
 						asOfDate: '2026-03-31T00:00:00',
@@ -269,7 +283,7 @@ describe('Get Many', () => {
 		);
 		expect(requests[0].body).toEqual({
 			object: 'accounts-receivable/customer',
-			fields: customerDefaults,
+			fields: [...new Set([...customerDefaults, 'creditLimit', 'name'])],
 			filters: [
 				{ $eq: { status: 'active' } },
 				{ $between: { totalDue: ['1', '1000'] } },

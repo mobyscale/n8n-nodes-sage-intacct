@@ -78,6 +78,23 @@ const selectFieldsOption = (hint: string): INodeProperties => ({
 	hint,
 });
 
+const selectFieldNamesOption: INodeProperties = {
+	displayName: 'Field Names (Comma-Separated)',
+	name: 'selectFieldNames',
+	type: 'string',
+	default: '',
+	placeholder: 'e.g. CUSTOMERID, NAME, DISPLAYCONTACT.EMAIL1',
+	description:
+		'More fields to return, separated by commas. Use it for fields that the list does not show. The node adds them to the Field Names or IDs.',
+};
+
+function selectedFields(options: RecordOptions): string[] {
+	return toFieldList([
+		...toFieldList(options.selectFields),
+		...toFieldList(options.selectFieldNames),
+	]);
+}
+
 const description: INodeProperties[] = [
 	{
 		displayName: 'Operation',
@@ -179,6 +196,7 @@ const description: INodeProperties[] = [
 		options: [
 			convertTypesOption,
 			docparidOption,
+			selectFieldNamesOption,
 			selectFieldsOption('The fields to return. Empty returns all fields.'),
 		],
 	},
@@ -224,6 +242,7 @@ const description: INodeProperties[] = [
 			},
 			convertTypesOption,
 			docparidOption,
+			selectFieldNamesOption,
 			selectFieldsOption(
 				'The fields to return. Empty returns all fields of the object. The Query function then reads the field list of the object.',
 			),
@@ -360,6 +379,7 @@ interface RecordOptions {
 	filterJson?: unknown;
 	includeRelationships?: boolean;
 	pageSize?: number;
+	selectFieldNames?: string;
 	selectFields?: string[] | string;
 	showPrivate?: boolean;
 }
@@ -387,7 +407,7 @@ async function get(
 	const object = getXmlObject(this, itemIndex);
 	const options = readOptions(this, itemIndex);
 	const docparid = docparidOf(options);
-	const fields = toFieldList(options.selectFields);
+	const fields = selectedFields(options);
 	const select = fields.length > 0 ? fields : ['*'];
 	const record = this.getNodeParameter('record', itemIndex, '');
 	const byName = locatorMode(record) === 'name';
@@ -429,7 +449,7 @@ async function getAll(
 	const docparid = docparidOf(options);
 	const apiFunction = options.apiFunction ?? 'query';
 	const convert = options.convertTypes !== false;
-	const fields = toFieldList(options.selectFields);
+	const fields = selectedFields(options);
 	const sort = readSort(this.getNodeParameter('sort', itemIndex, {}));
 	if (apiFunction === 'readByQuery' && sort.length > 0) {
 		throw new NodeOperationError(this.getNode(), 'Only the Query function supports a sort', {

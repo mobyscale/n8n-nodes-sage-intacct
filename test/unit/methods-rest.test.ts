@@ -13,9 +13,11 @@ import {
 import {
 	searchRestActions,
 	searchRestCustomObjects,
+	searchRestFields,
+	searchRestFilterValues,
 	searchRestObjects,
 } from '../../nodes/SageIntacct/methods/restListSearch';
-import { createRestLoadOptionsContext, ok } from './rest-context';
+import { createRestLoadOptionsContext, customerModel, ok } from './rest-context';
 
 beforeEach(() => clearRestDiscoveryCache());
 
@@ -105,5 +107,75 @@ describe('REST action list', () => {
 			const { ctx } = createRestLoadOptionsContext({ resource: 'accounts-receivable', object }, []);
 			expect((await searchRestActions.call(ctx)).results).toEqual([]);
 		}
+	});
+});
+
+describe('REST field and value lists', () => {
+	const customer = {
+		resource: 'accounts-receivable',
+		object: { __rl: true, mode: 'list', value: 'accounts-receivable/customer' },
+	};
+
+	/** A context in which the field of the same filter row has the given value. */
+	function rowContext(
+		field: unknown,
+		responses: Parameters<typeof createRestLoadOptionsContext>[1],
+	) {
+		const created = createRestLoadOptionsContext(customer, responses);
+		Object.assign(created.ctx, {
+			getCurrentNodeParameter: (name: string) => {
+				if (name !== '&field') throw new Error(`Unexpected parameter ${name}`);
+				return field;
+			},
+		});
+		return created;
+	}
+
+	it('lists and searches the model fields', async () => {
+		const { ctx, requests } = createRestLoadOptionsContext(customer, [ok(customerModel)]);
+		const all = await searchRestFields.call(ctx);
+		expect(all.results[0]).toEqual({
+			name: 'activationDate',
+			value: 'activationDate',
+			description: 'string, date',
+		});
+		const audit = await searchRestFields.call(ctx, 'AUDIT.');
+		expect(audit.results.map((entry) => entry.value)).toEqual([
+			'audit.createdDateTime',
+			'audit.modifiedDateTime',
+		]);
+		expect(requests).toHaveLength(1);
+	});
+
+	it('lists the enum values of the field in the same row', async () => {
+		const { ctx } = rowContext({ __rl: true, mode: 'list', value: 'status' }, [ok(customerModel)]);
+		expect((await searchRestFilterValues.call(ctx)).results).toEqual([
+			{ name: 'active', value: 'active' },
+			{ name: 'inactive', value: 'inactive' },
+		]);
+		expect((await searchRestFilterValues.call(ctx, 'IN')).results).toEqual([
+			{ name: 'inactive', value: 'inactive' },
+		]);
+	});
+
+	it('lists true and false for a boolean field and nothing for a text field', async () => {
+		const { ctx } = rowContext('onHold', [ok(customerModel)]);
+		expect((await searchRestFilterValues.call(ctx)).results.map((entry) => entry.value)).toEqual([
+			'true',
+			'false',
+		]);
+		const text = rowContext('name', []);
+		expect((await searchRestFilterValues.call(text.ctx)).results).toEqual([]);
+	});
+
+	it('returns no values when n8n cannot resolve the row field', async () => {
+		const { ctx, requests } = createRestLoadOptionsContext(customer, []);
+		Object.assign(ctx, {
+			getCurrentNodeParameter: () => {
+				throw new TypeError('No path');
+			},
+		});
+		expect((await searchRestFilterValues.call(ctx)).results).toEqual([]);
+		expect(requests).toHaveLength(0);
 	});
 });

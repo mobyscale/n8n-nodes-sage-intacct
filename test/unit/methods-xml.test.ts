@@ -6,7 +6,11 @@ vi.mock('n8n-workflow', async (importOriginal) => ({
 }));
 
 import { clearDiscoveryCache } from '../../nodes/SageIntacct/discovery/xml';
-import { searchXmlObjects } from '../../nodes/SageIntacct/methods/xmlListSearch';
+import {
+	searchXmlFields,
+	searchXmlFilterValues,
+	searchXmlObjects,
+} from '../../nodes/SageIntacct/methods/xmlListSearch';
 import { getXmlFieldOptions } from '../../nodes/SageIntacct/methods/xmlLoadOptions';
 import {
 	getXmlRecordFields,
@@ -90,6 +94,49 @@ describe('getXmlFieldOptions', () => {
 	it('returns nothing without an object', async () => {
 		const { ctx, bodies } = createLoadOptionsContext({ xmlObject: locator('') }, []);
 		expect(await getXmlFieldOptions.call(ctx)).toEqual([]);
+		expect(bodies).toHaveLength(0);
+	});
+});
+
+describe('XML field and value lists', () => {
+	function rowContext(field: unknown) {
+		const created = createLoadOptionsContext({ xmlObject: locator('CUSTOMER') }, [customerLookup]);
+		Object.assign(created.ctx, { getCurrentNodeParameter: () => field });
+		return created;
+	}
+
+	it('searches the fields by ID and label', async () => {
+		const { ctx } = createLoadOptionsContext({ xmlObject: locator('CUSTOMER') }, [customerLookup]);
+		const page = await searchXmlFields.call(ctx, 'email');
+		expect(page.results).toEqual([
+			{
+				name: 'Primary email address (DISPLAYCONTACT.EMAIL1)',
+				value: 'DISPLAYCONTACT.EMAIL1',
+				description: 'Primary email address',
+			},
+		]);
+	});
+
+	it('lists the valid values of the field in the same row', async () => {
+		const { ctx } = rowContext({ __rl: true, mode: 'name', value: 'status' });
+		expect((await searchXmlFilterValues.call(ctx)).results).toEqual([
+			{ name: 'active', value: 'active' },
+			{ name: 'inactive', value: 'inactive' },
+		]);
+	});
+
+	it('lists true and false for a boolean field and nothing for a text field', async () => {
+		expect(
+			(await searchXmlFilterValues.call(rowContext('ONHOLD').ctx)).results.map(
+				(entry) => entry.value,
+			),
+		).toEqual(['true', 'false']);
+		expect((await searchXmlFilterValues.call(rowContext('NAME').ctx)).results).toEqual([]);
+	});
+
+	it('returns no values without a row field', async () => {
+		const { ctx, bodies } = rowContext('');
+		expect((await searchXmlFilterValues.call(ctx)).results).toEqual([]);
 		expect(bodies).toHaveLength(0);
 	});
 });
