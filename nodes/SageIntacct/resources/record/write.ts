@@ -3,53 +3,17 @@ import { NodeOperationError } from 'n8n-workflow';
 
 import { RECORD_KEY_FIELD } from '../../methods/xmlResourceMapping';
 import { chunk } from '../../shared/bulk';
+import type { Values } from '../../shared/values';
+import { deepMerge, parseJsonObject, setPath } from '../../shared/values';
 import { getXmlObject } from '../../shared/xmlObject';
 import { getResult, xmlRequest } from '../../transport/xml';
 import { toIntacctDate } from '../../xml/convert';
 import type { IntacctResult } from '../../xml/response';
 import { create, deleteRecords, MAX_KEYS, update } from '../../xml/functions';
-import { XmlBuildError } from '../../xml/writer';
 import type { BulkItemOutcome, BulkOperationContext, OperationResult } from '../types';
 
 export const MAX_BATCH_SIZE = 100;
 export const DEFAULT_BATCH_SIZE = 50;
-
-const UNSAFE_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
-
-type Values = Record<string, unknown>;
-
-function isPlainObject(value: unknown): value is Values {
-	if (typeof value !== 'object' || value === null || Array.isArray(value)) return false;
-	const proto = Object.getPrototypeOf(value);
-	return proto === Object.prototype || proto === null;
-}
-
-/** Sets a dotted field ID, for example `DISPLAYCONTACT.EMAIL1`, as a nested value. */
-export function setPath(target: Values, path: string, value: unknown): void {
-	const parts = path.split('.');
-	if (parts.some((part) => part === '' || UNSAFE_KEYS.has(part))) {
-		throw new XmlBuildError(`Invalid field ID: "${path.slice(0, 60)}"`);
-	}
-	let node = target;
-	for (const part of parts.slice(0, -1)) {
-		if (!isPlainObject(node[part])) node[part] = {};
-		node = node[part] as Values;
-	}
-	node[parts[parts.length - 1]] = value;
-}
-
-/** Merges `over` into `base`. Nested objects merge. Arrays and other values replace. */
-export function deepMerge(base: Values, over: Values): Values {
-	const out: Values = { ...base };
-	for (const [key, value] of Object.entries(over)) {
-		if (UNSAFE_KEYS.has(key)) continue;
-		out[key] =
-			isPlainObject(value) && isPlainObject(out[key])
-				? deepMerge(out[key] as Values, value)
-				: value;
-	}
-	return out;
-}
 
 function toIsoText(value: unknown): string {
 	if (typeof value === 'string') return value;
@@ -57,32 +21,6 @@ function toIsoText(value: unknown): string {
 	const candidate = value as { toISO?: () => string } | null;
 	if (candidate && typeof candidate.toISO === 'function') return candidate.toISO();
 	return String(value);
-}
-
-function parseJsonObject(
-	ctx: IExecuteFunctions,
-	raw: unknown,
-	itemIndex: number,
-	parameter: string,
-): Values {
-	let parsed = raw;
-	if (typeof raw === 'string') {
-		if (!raw.trim()) return {};
-		try {
-			parsed = JSON.parse(raw);
-		} catch {
-			throw new NodeOperationError(ctx.getNode(), `The "${parameter}" value is not valid JSON`, {
-				itemIndex,
-			});
-		}
-	}
-	if (parsed === undefined || parsed === null) return {};
-	if (!isPlainObject(parsed)) {
-		throw new NodeOperationError(ctx.getNode(), `The "${parameter}" value must be an object`, {
-			itemIndex,
-		});
-	}
-	return parsed;
 }
 
 /**

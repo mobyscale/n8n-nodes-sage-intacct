@@ -8,11 +8,11 @@ import type { FilterCondition, QueryBody } from '../../shared/restQuery';
 import {
 	buildOrderBy,
 	buildQueryFilter,
-	parseFilterJson,
+	parseRestFilterJson,
 	runQuery,
-	toFieldList,
 } from '../../shared/restQuery';
 import { readMappedBody, toRestDate } from '../../shared/restValues';
+import { toFieldList } from '../../shared/values';
 import { readLimit } from '../../shared/xmlRead';
 import { restRequest } from '../../transport/rest';
 import type { OperationContext, OperationResult } from '../types';
@@ -173,7 +173,7 @@ export async function buildQueryBody(
 			}
 		).rules ?? [];
 
-	const json = parseFilterJson(ctx, options.filterJson, itemIndex);
+	const json = parseRestFilterJson(ctx, options.filterJson, itemIndex);
 	let filter;
 	try {
 		filter = buildQueryFilter(conditions, match, options.filterExpression, json);
@@ -190,7 +190,7 @@ export async function buildQueryBody(
 		if (filter.filterExpression) body.filterExpression = filter.filterExpression;
 	}
 
-	const parameters: IDataObject = {};
+	const parameters: IDataObject = { ...json?.filterParameters };
 	if (options.caseSensitive === false) parameters.caseSensitiveComparison = false;
 	if (options.includePrivate) parameters.includePrivate = true;
 	if (options.includeHierarchyFields) parameters.includeHierarchyFields = true;

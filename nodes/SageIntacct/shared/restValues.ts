@@ -1,9 +1,8 @@
 import type { IDataObject, IExecuteFunctions, ResourceMapperField } from 'n8n-workflow';
 import { NodeOperationError } from 'n8n-workflow';
 
-import { deepMerge, setPath } from '../resources/record/write';
-
-type Values = Record<string, unknown>;
+import type { Values } from './values';
+import { deepMerge, isPlainObject, parseJsonObject, setPath } from './values';
 
 interface MapperValue {
 	mappingMode?: string;
@@ -12,12 +11,6 @@ interface MapperValue {
 }
 
 const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})/;
-
-export function isPlainObject(value: unknown): value is Values {
-	if (typeof value !== 'object' || value === null || Array.isArray(value)) return false;
-	const proto = Object.getPrototypeOf(value);
-	return proto === Object.prototype || proto === null;
-}
 
 /** Converts a date picker value to the YYYY-MM-DD form of the REST API. */
 export function toRestDate(value: unknown): string | undefined {
@@ -51,39 +44,6 @@ export function flattenDotted(values: Values, prefix = ''): Values {
 		}
 	}
 	return out;
-}
-
-export function parseJsonValue(
-	ctx: IExecuteFunctions,
-	raw: unknown,
-	itemIndex: number,
-	parameter: string,
-): unknown {
-	if (typeof raw !== 'string') return raw;
-	if (!raw.trim()) return undefined;
-	try {
-		return JSON.parse(raw) as unknown;
-	} catch {
-		throw new NodeOperationError(ctx.getNode(), `The "${parameter}" value is not valid JSON`, {
-			itemIndex,
-		});
-	}
-}
-
-export function parseJsonObject(
-	ctx: IExecuteFunctions,
-	raw: unknown,
-	itemIndex: number,
-	parameter: string,
-): Values {
-	const parsed = parseJsonValue(ctx, raw, itemIndex, parameter);
-	if (parsed === undefined || parsed === null) return {};
-	if (!isPlainObject(parsed)) {
-		throw new NodeOperationError(ctx.getNode(), `The "${parameter}" value must be an object`, {
-			itemIndex,
-		});
-	}
-	return parsed;
 }
 
 /**

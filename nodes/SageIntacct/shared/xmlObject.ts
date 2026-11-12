@@ -6,6 +6,8 @@ import type {
 } from 'n8n-workflow';
 import { NodeOperationError } from 'n8n-workflow';
 
+import type { NodeContext } from './values';
+
 export const XML_OBJECT_PARAMETER = 'xmlObject';
 
 /** Standard and custom object integration names, for example CUSTOMER or SODOCUMENT. */
@@ -48,11 +50,9 @@ export function isValidObjectName(value: string): boolean {
 	return OBJECT_NAME.test(value);
 }
 
-/** The object name of the item. Throws a NodeOperationError when it is empty or not valid. */
-export function getXmlObject(ctx: IExecuteFunctions, itemIndex: number): string {
-	const value = String(
-		ctx.getNodeParameter(XML_OBJECT_PARAMETER, itemIndex, '', { extractValue: true }) ?? '',
-	).trim();
+/** Checks the value of the object picker. Throws a NodeOperationError when it is empty or not valid. */
+export function toXmlObjectName(ctx: NodeContext, raw: unknown, itemIndex?: number): string {
+	const value = String(raw ?? '').trim();
 	if (!isValidObjectName(value)) {
 		throw new NodeOperationError(
 			ctx.getNode(),
@@ -61,6 +61,12 @@ export function getXmlObject(ctx: IExecuteFunctions, itemIndex: number): string 
 		);
 	}
 	return value;
+}
+
+/** The object name of the item. Throws a NodeOperationError when it is empty or not valid. */
+export function getXmlObject(ctx: IExecuteFunctions, itemIndex: number): string {
+	const raw = ctx.getNodeParameter(XML_OBJECT_PARAMETER, itemIndex, '', { extractValue: true });
+	return toXmlObjectName(ctx, raw, itemIndex);
 }
 
 /** The selected object in a picker method, or undefined when none is selected yet. */

@@ -9,7 +9,8 @@ vi.mock('n8n-workflow', async (importOriginal) => ({
 
 import { clearDiscoveryCache } from '../../nodes/SageIntacct/discovery/xml';
 import { resetStaleSessions } from '../../nodes/SageIntacct/transport/xml';
-import { mergeXmlFilters, parseXmlFilter } from '../../nodes/SageIntacctTrigger/xml';
+import { parseXmlFilterJson } from '../../nodes/SageIntacct/shared/xmlRead';
+import { mergeXmlFilters } from '../../nodes/SageIntacctTrigger/xml';
 import { createPollContext, outputJson, poll } from './trigger-context';
 import { customerLookup, failure, locator, response, result } from './xml-context';
 
@@ -297,14 +298,14 @@ describe('XML filter helpers', () => {
 	const ctx = { getNode: () => ({ name: 'Sage Intacct Trigger' }) } as unknown as IPollFunctions;
 
 	it('parses a filter tree', () => {
-		expect(parseXmlFilter(ctx, '')).toBeUndefined();
-		expect(parseXmlFilter(ctx, '{}')).toBeUndefined();
-		expect(parseXmlFilter(ctx, '{ "field": "STATUS", "op": "isnull" }')).toEqual({
+		expect(parseXmlFilterJson(ctx, '')).toBeUndefined();
+		expect(parseXmlFilterJson(ctx, '{}')).toBeUndefined();
+		expect(parseXmlFilterJson(ctx, '{ "field": "STATUS", "op": "isnull" }')).toEqual({
 			field: 'STATUS',
 			op: 'isnull',
 		});
-		expect(() => parseXmlFilter(ctx, '{')).toThrow(NodeOperationError);
-		expect(() => parseXmlFilter(ctx, '[]')).toThrow(NodeOperationError);
+		expect(() => parseXmlFilterJson(ctx, '{')).toThrow(NodeOperationError);
+		expect(() => parseXmlFilterJson(ctx, '[]')).toThrow(NodeOperationError);
 	});
 
 	it('joins the timestamp filter and the user filter', () => {

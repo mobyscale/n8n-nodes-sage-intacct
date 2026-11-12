@@ -4,7 +4,7 @@ import { NodeOperationError } from 'n8n-workflow';
 import { getObjectFields } from '../../discovery/xml';
 import {
 	DEFAULT_PAGE_SIZE,
-	parseFilterJson,
+	parseXmlFilterJson,
 	queryRecords,
 	readByQueryRecords,
 	readLimit,
@@ -12,8 +12,8 @@ import {
 	readSort,
 	returnAllProperties,
 	sortProperty,
-	toFieldList,
 } from '../../shared/xmlRead';
+import { toFieldList } from '../../shared/values';
 import { getXmlObject, xmlObjectRLC } from '../../shared/xmlObject';
 import { MAX_PAGE_SIZE } from '../../xml/functions';
 import type { OperationContext, OperationResult, ResourceModule } from '../types';
@@ -169,7 +169,7 @@ async function run(
 		);
 	}
 
-	const filter = parseFilterJson(
+	const filter = parseXmlFilterJson(
 		this,
 		this.getNodeParameter('queryFilter', itemIndex, ''),
 		itemIndex,

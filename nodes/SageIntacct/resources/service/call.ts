@@ -8,12 +8,8 @@ import { NodeOperationError, sleep } from 'n8n-workflow';
 
 import type { CatalogService } from '../../catalog';
 import { getService } from '../../catalog';
-import {
-	isPlainObject,
-	parseJsonValue,
-	readMappedBody,
-	readMapperValues,
-} from '../../shared/restValues';
+import { readMappedBody, readMapperValues } from '../../shared/restValues';
+import { isPlainObject, parseJsonValue } from '../../shared/values';
 import { restRequestFull } from '../../transport/rest';
 import type { OperationContext, OperationResult } from '../types';
 import { DEFAULT_MAX_WAIT_MINUTES, isReportService } from './description';

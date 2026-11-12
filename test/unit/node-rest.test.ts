@@ -307,6 +307,28 @@ describe('Get Many', () => {
 		});
 	});
 
+	it('merges the filterParameters of Filter (JSON) under the options', async () => {
+		const { requests } = await run(
+			[
+				{
+					...customer,
+					operation: 'getMany',
+					limit: 10,
+					restOptions: {
+						includePrivate: true,
+						filterJson:
+							'{"filters": [{"$eq": {"status": "active"}}], "filterParameters": {"includePrivate": false, "asOfDate": "2026-01-31"}}',
+					},
+				},
+			],
+			[queryPage([])],
+		);
+		expect(requests[0].body).toMatchObject({
+			filters: [{ $eq: { status: 'active' } }],
+			filterParameters: { includePrivate: true, asOfDate: '2026-01-31' },
+		});
+	});
+
 	it('returns all model fields with Return All Fields', async () => {
 		const { requests } = await run(
 			[{ ...customer, operation: 'getMany', limit: 5, restOptions: { returnAllFields: true } }],
