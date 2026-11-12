@@ -21,6 +21,12 @@ const operationProperty: INodeProperties = {
 	displayOptions: { show: { resource: [DOCUMENT_RESOURCE] } },
 	options: [
 		{
+			name: 'Correct',
+			value: 'correct',
+			description: 'Reverse a posted document and create a corrected copy',
+			action: 'Correct a posted document',
+		},
+		{
 			name: 'Create From Rows',
 			value: 'createFromRows',
 			description: 'Create documents from input rows, one line for each row',
@@ -278,6 +284,37 @@ const createProperties: INodeProperties[] = [
 	},
 ];
 
+const correctProperties: INodeProperties[] = [
+	documentRecordLocator('The posted document to reverse and copy', ['correct']),
+	{
+		displayName: 'Reversal Date',
+		name: 'reversalDate',
+		type: 'dateTime',
+		default: '',
+		description:
+			'The date of the reversal. Most objects require it, for example the reversedDate of an invoice.',
+		displayOptions: show(['correct']),
+	},
+	{
+		displayName: 'Options',
+		name: 'restOptions',
+		type: 'collection',
+		placeholder: 'Add Option',
+		default: {},
+		displayOptions: show(['correct']),
+		options: [
+			{
+				displayName: 'Additional Fields (JSON)',
+				name: 'additionalFieldsJson',
+				type: 'json',
+				default: '{}',
+				description:
+					'Changes for the new document as a JSON object. They merge over the copy of the original. Nested objects merge, and arrays such as the lines replace.',
+			},
+		],
+	},
+];
+
 export function documentDescription(): INodeProperties[] {
 	return [
 		operationProperty,
@@ -285,5 +322,6 @@ export function documentDescription(): INodeProperties[] {
 		documentRecordLocator('The document to read', ['get']),
 		...getManyProperties(),
 		...createProperties,
+		...correctProperties,
 	];
 }
