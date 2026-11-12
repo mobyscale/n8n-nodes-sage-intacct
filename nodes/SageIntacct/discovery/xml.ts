@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { IDataObject } from 'n8n-workflow';
 
+import { isStandardXmlObject } from '../catalog';
 import type { XmlContext } from '../transport/xml';
 import { getResult, XML_CREDENTIAL_TYPE, xmlRequest } from '../transport/xml';
 import type { FieldType } from '../xml/convert';
@@ -208,9 +209,12 @@ export function parseInspectRecords(records: IDataObject[]): XmlObjectSummary[] 
 }
 
 /** Sorts objects A-Z by label, then by name. */
+/** Standard objects from the public object map come first, then the other objects of the company. */
 export function sortObjects(objects: XmlObjectSummary[]): XmlObjectSummary[] {
+	const rank = (object: XmlObjectSummary) => (isStandardXmlObject(object.name) ? 0 : 1);
 	return [...objects].sort(
-		(a, b) => a.label.localeCompare(b.label) || a.name.localeCompare(b.name),
+		(a, b) =>
+			rank(a) - rank(b) || a.label.localeCompare(b.label) || a.name.localeCompare(b.name),
 	);
 }
 

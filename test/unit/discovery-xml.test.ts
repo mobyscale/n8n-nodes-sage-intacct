@@ -151,14 +151,14 @@ describe('parseInspectRecords', () => {
 });
 
 describe('sortObjects', () => {
-	it('sorts by label, then by name', () => {
+	it('puts standard objects first, then sorts by label and name', () => {
 		expect(
 			sortObjects([
 				{ name: 'VENDOR', label: 'Vendor' },
 				{ name: 'B', label: 'Account' },
 				{ name: 'A', label: 'Account' },
 			]).map((object) => object.name),
-		).toEqual(['A', 'B', 'VENDOR']);
+		).toEqual(['VENDOR', 'A', 'B']);
 	});
 });
 
