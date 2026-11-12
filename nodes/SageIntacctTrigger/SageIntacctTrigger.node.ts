@@ -7,12 +7,15 @@ import type {
 } from 'n8n-workflow';
 import { NodeConnectionTypes } from 'n8n-workflow';
 
+import { searchXmlObjects } from '../SageIntacct/methods/xmlListSearch';
 import { toNodeError } from '../SageIntacct/shared/errors';
 import { DEFAULT_MAX_RECORDS, pollSource, readMaxRecords } from './poll';
 import { createRestSource, restProperties } from './rest';
 import type { TriggerEvent } from './state';
+import { createXmlSource, xmlProperties } from './xml';
 
 const showRest = { '/authentication': ['oAuth2'] };
+const showXml = { '/authentication': ['webServices'] };
 
 export class SageIntacctTrigger implements INodeType {
 	description: INodeTypeDescription = {
@@ -34,13 +37,21 @@ export class SageIntacctTrigger implements INodeType {
 				required: true,
 				displayOptions: { show: { authentication: ['oAuth2'] } },
 			},
+			{
+				name: 'sageIntacctApi',
+				required: true,
+				displayOptions: { show: { authentication: ['webServices'] } },
+			},
 		],
 		properties: [
 			{
 				displayName: 'Authentication',
 				name: 'authentication',
 				type: 'options',
-				options: [{ name: 'OAuth2 (REST)', value: 'oAuth2' }],
+				options: [
+					{ name: 'OAuth2 (REST)', value: 'oAuth2' },
+					{ name: 'Web Services (XML)', value: 'webServices' },
+				],
 				default: 'oAuth2',
 			},
 			{
@@ -63,6 +74,7 @@ export class SageIntacctTrigger implements INodeType {
 				default: 'createdOrUpdated',
 			},
 			...restProperties,
+			...xmlProperties,
 			{
 				displayName: 'Options',
 				name: 'options',
@@ -76,9 +88,37 @@ export class SageIntacctTrigger implements INodeType {
 						type: 'string',
 						displayOptions: { show: showRest },
 						default: '',
-						placeholder: 'e.g. contacts.default.email1, totalDue',
+						placeholder: 'e.g. creditLimit, contacts.default.email1',
 						description:
 							'More fields to return, separated by commas. The node always returns the key, the timestamp field and the default fields of the object.',
+					},
+					{
+						displayName: 'Convert Types',
+						name: 'convertTypes',
+						type: 'boolean',
+						displayOptions: { show: showXml },
+						default: true,
+						description:
+							'Whether to convert numbers, booleans and dates with the field types from lookup. When off, all values stay text.',
+					},
+					{
+						displayName: 'Document Type',
+						name: 'docparid',
+						type: 'string',
+						displayOptions: { show: showXml },
+						default: '',
+						placeholder: 'e.g. Sales Invoice',
+						description: 'The transaction definition (docparid) of a transaction object',
+					},
+					{
+						displayName: 'Fields',
+						name: 'fields',
+						type: 'string',
+						displayOptions: { show: showXml },
+						default: '',
+						placeholder: 'e.g. CUSTOMERID, NAME, STATUS',
+						description:
+							'The fields to return, separated by commas. Empty returns all fields from lookup. The node always adds RECORDNO and the timestamp field.',
 					},
 					{
 						displayName: 'Filter (JSON)',
@@ -89,6 +129,16 @@ export class SageIntacctTrigger implements INodeType {
 						placeholder: '[{ "$eq": { "status": "active" } }]',
 						description:
 							'More conditions for the query service. An array of filters, or an object with "filters", "filterExpression" and "filterParameters". A record must match these filters too.',
+					},
+					{
+						displayName: 'Filter (JSON)',
+						name: 'xmlFilter',
+						type: 'json',
+						displayOptions: { show: showXml },
+						default: '',
+						placeholder: '{ "field": "STATUS", "op": "equalto", "value": "active" }',
+						description:
+							'More conditions as a filter tree, as in the Query resource. A record must match this filter too.',
 					},
 					{
 						displayName: 'Max Records per Poll',
@@ -104,11 +154,17 @@ export class SageIntacctTrigger implements INodeType {
 		],
 	};
 
+	methods = { listSearch: { searchXmlObjects } };
+
 	async poll(this: IPollFunctions): Promise<INodeExecutionData[][] | null> {
 		try {
+			const authentication = this.getNodeParameter('authentication', 'oAuth2') as string;
 			const event = this.getNodeParameter('event') as TriggerEvent;
 			const options = this.getNodeParameter('options', {}) as IDataObject;
-			const source = createRestSource(this, event, options);
+			const source =
+				authentication === 'webServices'
+					? createXmlSource(this, event, options)
+					: createRestSource(this, event, options);
 			return await pollSource(this, source, readMaxRecords(options.maxRecords));
 		} catch (error) {
 			throw toNodeError(this.getNode(), error, 0);

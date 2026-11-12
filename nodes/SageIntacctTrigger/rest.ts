@@ -9,6 +9,7 @@ import { NodeOperationError } from 'n8n-workflow';
 import { getModules, getObject, getObjects } from '../SageIntacct/catalog';
 import { restRequest } from '../SageIntacct/transport/rest';
 import type { PageRequest, TriggerSource } from './poll';
+import { toFieldList } from './poll';
 import type { TriggerEvent } from './state';
 import { compareRestTimestamps } from './state';
 
@@ -158,13 +159,6 @@ export function mergeRestFilters(
 			: expression.replace(/\d+/g, (number) => String(Number(number) + 1));
 	body.filterExpression = `1 and (${inner})`;
 	return body;
-}
-
-export function toFieldList(value: unknown): string[] {
-	return String(value ?? '')
-		.split(',')
-		.map((field) => field.trim())
-		.filter(Boolean);
 }
 
 function getObjectPath(ctx: IPollFunctions): string {
