@@ -152,6 +152,34 @@ export function createRequiredFields(spec, operation) {
 	return [...new Set(required)].filter((name) => !containsForbidden(name)).sort();
 }
 
+function enumOf(spec, schema) {
+	const values = resolveRef(spec, schema)?.enum;
+	if (!Array.isArray(values)) return undefined;
+	const strings = values.filter((value) => typeof value === 'string' && value !== '');
+	return strings.length > 0 ? strings : undefined;
+}
+
+function toCatalogField(spec, name, schema, required, withEnum, text) {
+	const field = { name, type: fieldType(spec, schema), required };
+	const description = firstSentence(text || resolveRef(spec, schema)?.description);
+	if (description) field.description = description;
+	const values = withEnum ? enumOf(spec, schema) : undefined;
+	if (values) field.enum = values;
+	return field;
+}
+
+// A body with oneOf or anyOf gets the properties of all variants. None of them is required.
+export function flattenBodySchema(spec, node) {
+	const flat = flattenSchema(spec, node);
+	const resolved = resolveRef(spec, node);
+	for (const variant of [...(resolved?.oneOf ?? []), ...(resolved?.anyOf ?? [])]) {
+		for (const [name, schema] of Object.entries(flattenSchema(spec, variant).properties)) {
+			if (!(name in flat.properties)) flat.properties[name] = schema;
+		}
+	}
+	return flat;
+}
+
 function buildActions(spec, path) {
 	const actions = [];
 	for (const [workflowPath, item] of Object.entries(spec.paths)) {
@@ -159,16 +187,9 @@ function buildActions(spec, path) {
 		if (!match || match[1] !== path || !item.post) continue;
 		const body = item.post.requestBody?.content?.['application/json']?.schema;
 		const { properties, required } = flattenSchema(spec, body);
-		const fields = Object.keys(properties).map((name) => {
-			const field = {
-				name,
-				type: fieldType(spec, properties[name]),
-				required: required.includes(name),
-			};
-			const description = firstSentence(resolveRef(spec, properties[name])?.description);
-			if (description) field.description = description;
-			return field;
-		});
+		const fields = Object.keys(properties).map((name) =>
+			toCatalogField(spec, name, properties[name], required.includes(name), false),
+		);
 		actions.push({
 			name: match[2],
 			path: workflowPath.replace(/^\/workflows\//, ''),
@@ -177,6 +198,38 @@ function buildActions(spec, path) {
 		});
 	}
 	return actions.sort((a, b) => a.name.localeCompare(b.name));
+}
+
+export function buildService(spec, servicePath, method, item) {
+	const operation = item[method];
+	const parameters = [...(item.parameters ?? []), ...(operation.parameters ?? [])]
+		.map((parameter) => resolveRef(spec, parameter))
+		.filter((parameter) => parameter?.in === 'query' && !containsForbidden(parameter.name));
+	const queryParameters = parameters.map((parameter) =>
+		toCatalogField(
+			spec,
+			parameter.name,
+			parameter.schema,
+			parameter.required === true,
+			true,
+			parameter.description,
+		),
+	);
+	const body = operation.requestBody?.content?.['application/json']?.schema;
+	const { properties, required } = body
+		? flattenBodySchema(spec, body)
+		: { properties: {}, required: [] };
+	const fields = Object.keys(properties)
+		.filter((name) => !containsForbidden(name))
+		.map((name) => toCatalogField(spec, name, properties[name], required.includes(name), true));
+	return {
+		path: servicePath.slice(1),
+		method: method.toUpperCase(),
+		summary: stripMarkdown(operation.summary),
+		description: firstSentence(operation.description ?? operation.summary),
+		queryParameters,
+		fields,
+	};
 }
 
 export function buildCatalog(spec, objectMapMarkdown, sourceInfo = {}) {
@@ -253,11 +306,7 @@ export function buildCatalog(spec, objectMapMarkdown, sourceInfo = {}) {
 		if (!servicePath.startsWith('/services/') || containsForbidden(servicePath)) continue;
 		for (const method of ['get', 'post']) {
 			if (!item[method]) continue;
-			services.push({
-				path: servicePath.slice(1),
-				method: method.toUpperCase(),
-				summary: stripMarkdown(item[method].summary),
-			});
+			services.push(buildService(spec, servicePath, method, item));
 		}
 	}
 	services.sort((a, b) => a.path.localeCompare(b.path) || a.method.localeCompare(b.method));

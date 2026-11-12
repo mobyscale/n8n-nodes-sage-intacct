@@ -5,14 +5,18 @@ import {
 	getModules,
 	getObject,
 	getObjects,
+	getService,
 	getServices,
 	isStandardXmlObject,
+	serviceId,
 } from '../../nodes/SageIntacct/catalog';
 import {
 	buildCatalog,
+	buildService,
 	containsForbidden,
 	createRequiredFields,
 	firstSentence,
+	flattenBodySchema,
 	parseObjectMap,
 	pickDefaultFields,
 	serializeCatalog,
@@ -88,6 +92,38 @@ describe('generated catalog', () => {
 		expect(getServices()).toContainEqual(
 			expect.objectContaining({ path: 'services/core/query', method: 'POST' }),
 		);
+	});
+
+	it('lists the query parameters and body fields of each service', () => {
+		const status = getService('GET services/reports/status');
+		expect(status?.description).toBe('Retrieve status for a specified report job.');
+		expect(
+			status?.queryParameters.map((parameter) => [parameter.name, parameter.required]),
+		).toEqual([
+			['reportId', true],
+			['outputType', true],
+			['outputLocation', true],
+		]);
+		expect(status?.queryParameters[2].enum).toEqual(['intacct', 'cloud']);
+		expect(status?.fields).toEqual([]);
+
+		const trialBalance = getService('POST services/reports/general-ledger/trial-balance');
+		expect(trialBalance?.queryParameters).toEqual([]);
+		expect(trialBalance?.fields.find((field) => field.name === 'reportName')?.required).toBe(true);
+		expect(trialBalance?.fields.find((field) => field.name === 'parameters')?.type).toBe('object');
+		expect(trialBalance?.fields.find((field) => field.name === 'outputType')?.enum).toContain(
+			'pdf',
+		);
+		expect(getService('POST services/core/composite')?.fields).toEqual([]);
+		expect(serviceId({ method: 'GET', path: 'services/core/model' })).toBe(
+			'GET services/core/model',
+		);
+		expect(getService('GET services/not-a-service')).toBeUndefined();
+	});
+
+	it('sorts the services by path and method', () => {
+		const keys = getServices().map((service) => `${service.path} ${service.method}`);
+		expect(keys).toEqual([...keys].sort((a, b) => a.localeCompare(b)));
 	});
 });
 
@@ -177,7 +213,10 @@ describe('catalog helpers', () => {
 				content: {
 					'application/json': {
 						schema: {
-							allOf: [{ $ref: '#/components/schemas/base' }, { $ref: '#/components/schemas/required' }],
+							allOf: [
+								{ $ref: '#/components/schemas/base' },
+								{ $ref: '#/components/schemas/required' },
+							],
 						},
 					},
 				},
@@ -185,6 +224,71 @@ describe('catalog helpers', () => {
 		};
 		expect(createRequiredFields(spec, operation)).toEqual(['customer', 'name']);
 		expect(createRequiredFields(spec, undefined)).toEqual([]);
+	});
+
+	it('builds a service with query parameters and resolved body fields', () => {
+		const spec = {
+			components: {
+				schemas: {
+					outputType: { type: 'string', enum: ['pdf', 'csv'], description: 'Output format. More.' },
+					body: {
+						required: ['reportName'],
+						properties: {
+							reportName: { type: 'string', description: 'Name of the report.' },
+							outputType: { $ref: '#/components/schemas/outputType' },
+							parameters: { properties: { asOfDate: { type: 'string' } } },
+						},
+					},
+				},
+				parameters: {
+					reportId: { name: 'reportId', in: 'query', required: true, schema: { type: 'string' } },
+				},
+			},
+		};
+		const item = {
+			post: {
+				summary: 'Run a report',
+				description: 'Run the report. It runs later.',
+				parameters: [
+					{ $ref: '#/components/parameters/reportId' },
+					{ name: 'x-header', in: 'header', schema: { type: 'string' } },
+				],
+				requestBody: {
+					content: { 'application/json': { schema: { $ref: '#/components/schemas/body' } } },
+				},
+			},
+		};
+		expect(buildService(spec, '/services/reports/example', 'post', item)).toEqual({
+			path: 'services/reports/example',
+			method: 'POST',
+			summary: 'Run a report',
+			description: 'Run the report.',
+			queryParameters: [{ name: 'reportId', type: 'string', required: true }],
+			fields: [
+				{ name: 'reportName', type: 'string', required: true, description: 'Name of the report.' },
+				{
+					name: 'outputType',
+					type: 'string',
+					required: false,
+					description: 'Output format.',
+					enum: ['pdf', 'csv'],
+				},
+				{ name: 'parameters', type: 'object', required: false },
+			],
+		});
+	});
+
+	it('merges the properties of oneOf variants into the body fields', () => {
+		const schema = {
+			oneOf: [
+				{ required: ['key'], properties: { key: { type: 'string' } } },
+				{ required: ['id'], properties: { id: { type: 'string' } } },
+			],
+			properties: { fiscalYear: { type: 'integer' } },
+		};
+		const flat = flattenBodySchema({}, schema);
+		expect(Object.keys(flat.properties)).toEqual(['fiscalYear', 'key', 'id']);
+		expect(flat.required).toEqual([]);
 	});
 
 	it('builds a catalog from a small spec and skips custom objects', () => {
@@ -253,7 +357,14 @@ describe('catalog helpers', () => {
 			fields: [{ name: 'key', required: true }],
 		});
 		expect(catalog.services).toEqual([
-			{ path: 'services/core/query', method: 'POST', summary: 'Query an object' },
+			{
+				path: 'services/core/query',
+				method: 'POST',
+				summary: 'Query an object',
+				description: 'Query an object',
+				queryParameters: [],
+				fields: [],
+			},
 		]);
 		expect(serializeCatalog(catalog)).toBe(serializeCatalog(JSON.parse(JSON.stringify(catalog))));
 		expect(() => JSON.parse(serializeCatalog(catalog))).not.toThrow();

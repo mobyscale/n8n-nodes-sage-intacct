@@ -33,7 +33,17 @@ export type CatalogObject = {
 	actions: CatalogAction[];
 };
 
-export type CatalogService = { path: string; method: 'GET' | 'POST'; summary: string };
+export type CatalogServiceField = CatalogActionField & { enum?: string[] };
+
+export type CatalogService = {
+	path: string;
+	method: 'GET' | 'POST';
+	summary: string;
+	description: string;
+	queryParameters: CatalogServiceField[];
+	/** Top-level fields of the JSON request body. */
+	fields: CatalogServiceField[];
+};
 
 type CatalogFile = {
 	source: {
@@ -79,4 +89,15 @@ export function isStandardXmlObject(name: string): boolean {
 
 export function getServices(): CatalogService[] {
 	return catalog.services;
+}
+
+const servicesById = new Map(catalog.services.map((service) => [serviceId(service), service]));
+
+/** The ID of a service in the Service picker, for example `POST services/core/query`. */
+export function serviceId(service: Pick<CatalogService, 'method' | 'path'>): string {
+	return `${service.method} ${service.path}`;
+}
+
+export function getService(id: string): CatalogService | undefined {
+	return servicesById.get(id);
 }

@@ -103,7 +103,7 @@ The catalog has these parts:
 
 - `modules`: the module key (first path segment) and the display name from the spec tag groups.
 - `objects`: path, name, description, XML object name, operations, key and ID fields, default fields, required create fields and workflow actions with their request fields.
-- `services`: each `/services/...` path.
+- `services`: each `/services/...` path and method with the summary, the first sentence of the description, the query parameters and the top-level fields of the JSON request body. A field has its name, type, required flag, description and list of values. The script resolves `$ref`, `allOf`, `oneOf` and `anyOf`.
 
 `nodes/SageIntacct/catalog/index.ts` has the typed accessors.
 
