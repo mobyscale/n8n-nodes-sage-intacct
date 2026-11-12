@@ -7,6 +7,7 @@ These resources use the **OAuth2** authentication and the **Sage Intacct OAuth2 
 | Resource      | Use                                                                           |
 | ------------- | ----------------------------------------------------------------------------- |
 | A module      | One resource for each module of the REST API, for example Accounts Receivable |
+| Attachment    | Attach files to records and download them. See [Attachments](attachments.md)  |
 | Custom Object | A custom object of the Platform Services                                      |
 | Document      | A standard object with lines. See [Documents](documents.md)                   |
 | Payment       | Receive a customer payment or pay vendor bills. See [Payments](payments.md)   |

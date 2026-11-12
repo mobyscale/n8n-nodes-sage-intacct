@@ -49,14 +49,15 @@ describe('REST description', () => {
 		expect(node.description.credentials?.[0]).toMatchObject({ name: 'sageIntacctOAuth2Api' });
 	});
 
-	it('lists one resource for each module plus Custom Object, Document, Payment and Service', () => {
+	it('lists one resource for each module plus Attachment, Custom Object, Document, Payment and Service', () => {
 		const resource = properties.find(
 			(property) =>
 				property.name === 'resource' &&
 				property.displayOptions?.show?.authentication?.includes('oAuth2'),
 		);
 		const values = (resource?.options ?? []).map((option) => (option as { value: string }).value);
-		expect(values).toHaveLength(getModules().length + 4);
+		expect(values).toHaveLength(getModules().length + 5);
+		expect(values).toContain('attachment');
 		expect(values).toContain('customObject');
 		expect(values).toContain('document');
 		expect(values).toContain('service');
@@ -70,7 +71,8 @@ describe('REST description', () => {
 		const objectProperties = properties.filter(
 			(property) =>
 				property.name === 'object' &&
-				!property.displayOptions?.show?.resource?.includes('document'),
+				!property.displayOptions?.show?.resource?.includes('document') &&
+				!property.displayOptions?.show?.resource?.includes('attachment'),
 		);
 		expect(objectProperties).toHaveLength(2);
 		const [modules, custom] = objectProperties as INodeProperties[];
