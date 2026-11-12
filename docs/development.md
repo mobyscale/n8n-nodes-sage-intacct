@@ -12,7 +12,7 @@ npm run test:integration   # not run in CI
 
 ## Build
 
-`npm run build` runs `n8n-node build` and then `scripts/bundle.mjs`. The script uses esbuild to bundle each node and each credential entry point into one CommonJS file. The credentials are entry points too, because they import the shared XML code. `n8n-workflow` is the only external module.
+`npm run build` runs `n8n-node build` and then `scripts/bundle.mjs`. The script uses esbuild to bundle each node and each credential entry point into one CommonJS file. The credentials are entry points too, because they import the shared XML code. `n8n-workflow` is the only external module. The script then deletes all other files in `dist`. The package keeps only the bundles, their source maps (without the source code), the `.node.json` codex files and the SVG icons.
 
 ## n8n Cloud rules
 
