@@ -60,7 +60,7 @@ REST API: an array of query service filters, or an object with `filters`, `filte
 
 The timestamp filter is filter number 1. The trigger moves the numbers in your `filterExpression` up by one. The example above becomes `1 and (2 or 3)`.
 
-XML API: a filter tree, as in the [Query resource](xml-api.md#get-many):
+XML API: a filter tree, as in the Filter (JSON) option of [Record Get Many](xml-api.md#get-many) and in the [Query resource](xml-api.md#query):
 
 ```json
 { "field": "STATUS", "op": "equalto", "value": "active" }

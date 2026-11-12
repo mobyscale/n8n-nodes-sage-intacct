@@ -6,7 +6,7 @@ These rules apply to all operations of the **Sage Intacct** node.
 
 The node uses the REST API first. It uses the XML Web Services API for what the REST API does not cover, for example any object, queries and custom XML functions. Each operation states which API it uses.
 
-Details follow in a later release.
+The **Authentication** parameter selects the API. **OAuth2** shows the REST resources. See [REST API](rest-api.md). **Web Services (XML)** shows the Record, Query and Custom XML Function resources. See [XML Web Services API](xml-api.md). The trigger supports both APIs. See [Trigger](trigger.md).
 
 ## API transactions and cost
 
@@ -20,27 +20,44 @@ Sage Intacct limits the number of requests for each company. The credential has 
 
 The node counts the requests in one n8n process. Each n8n process, for example each worker in queue mode, has its own count. The REST API and the XML API have different counts. XML credentials of the same company share one count. The lowest **Max Concurrent Requests** of these credentials applies.
 
-When Sage Intacct throttles a request, the node waits and tries again. The wait time grows with each try. After the last try, the node returns the error.
+When Sage Intacct throttles a request (HTTP 429), the node waits and tries again. The wait time grows with each try. The node uses the `Retry-After` header when Sage Intacct sends it. After 5 retries, the node returns the error.
 
 The node also tries again after a gateway error (HTTP 502, 503 or 504) or a network error, but only when a second try cannot write the data two times:
 
-- REST API: reads, queries and deletes are safe. A POST or PATCH write goes again only after HTTP 429, a refused connection or a DNS error, because then Sage Intacct surely did not get it. After a gateway error, a connection reset or a timeout, the item fails, because Sage Intacct possibly wrote the data. Each write has an `Idempotency-Key` header with one key for all tries of the request. See [REST API](rest-api.md#retries-and-idempotency-key).
-- XML API: the node does not send a write again after a network error. Writes use `uniqueid=true` and a stable control ID, so Sage Intacct rejects a second copy of the same request. See [XML Web Services API](xml-api.md).
+| Request                                                                | HTTP 429, refused connection, DNS error | HTTP 502, 503, 504 | Connection reset, timeout, broken connection |
+| ---------------------------------------------------------------------- | --------------------------------------- | ------------------ | -------------------------------------------- |
+| REST read, query service, DELETE                                       | Retry                                   | Retry              | Retry                                        |
+| REST POST or PATCH write, or a composite request with a write          | Retry                                   | No retry           | No retry                                     |
+| XML read, for example Get, Get Many, Query                             | Retry                                   | Retry              | Retry                                        |
+| XML write: Create, Update, Delete, Custom XML with **Write Operation** | Retry                                   | No retry           | No retry                                     |
+
+After HTTP 429, a refused connection or a DNS error, Sage Intacct surely did not get the request. After a gateway error, a connection reset or a timeout, Sage Intacct possibly wrote the data, so a write fails at once. Before you run the item again, make sure that the record does not exist yet.
+
+- REST API: each POST or PATCH write has an `Idempotency-Key` header with one key for all tries of the request. Each write sub-request of a composite request has its own key. See [REST API](rest-api.md#retries-and-idempotency-key).
+- XML API: a write request has `uniqueid=true` and keeps its control ID on each try, so Sage Intacct rejects a second copy of the same request. When the response shows that no function ran (Sage Intacct throttled the request, or the session failed), the next try has a new control ID. See [XML Web Services API](xml-api.md#bulk-and-batch-size).
+
+### Retry On Fail
+
+The n8n node setting **Retry On Fail** runs the full node again for all input items. Do not use it with Create, Update, Delete, Run Action, write services or Custom XML with **Write Operation**. The items that the first run wrote go to Sage Intacct again, and the second run can create duplicates. The node already tries throttled requests again by itself. Use **Continue On Fail** and handle the failed items in the workflow instead.
 
 ## Custom fields and objects
 
 Custom fields and objects are different in each company. The node finds them at run time. This package contains no custom names. Use the field and object pickers, or enter the name.
 
-Details follow in a later release.
+- REST API: the **Custom Object** resource takes the path of a custom object. The field pickers and the field mappers read the object model from `services/core/model`. The model includes custom fields. See [REST API](rest-api.md#fields-and-custom-fields).
+- XML API: the object picker runs `inspect`, and the field pickers and the field mapper run `lookup`. Both include custom objects and custom fields. See [XML Web Services API](xml-api.md#objects-fields-and-custom-data).
 
 ## Dates and numbers
 
 n8n uses ISO dates, for example `2026-04-30`. The XML Web Services API uses the format `MM/DD/YYYY`. The node converts the dates for you where the API needs a different format.
 
-Details follow in a later release.
+- REST API: date fields of the field mappers and the **As Of Date** option send `YYYY-MM-DD`. Date and time fields are text.
+- XML API: date fields of the field mapper send `MM/DD/YYYY`. In the Filters of Record Get Many, values in `YYYY-MM-DD` become `MM/DD/YYYY`. The Query resource sends its filter as you write it. With **Convert Types**, the node returns numbers, booleans and ISO dates. See [Convert Types](xml-api.md#convert-types).
+- A date from a date picker or a JS Date gives the date that n8n shows. The node does not move it to UTC.
 
 ## Paging
 
 Get Many operations have the options **Return All** and **Limit**. The Limit must be a whole number of 1 or more. With **Return All**, the node reads all pages. Each page is one API transaction.
 
-Details follow in a later release.
+- REST API: the query service returns up to 4000 records in one page. See [Get Many](rest-api.md#get-many).
+- XML API: the **Page Size** option sets the records in one page, up to 2000. See [Get Many](xml-api.md#get-many).

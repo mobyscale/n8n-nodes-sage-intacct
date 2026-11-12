@@ -16,6 +16,7 @@
 - The catalog lists the query parameters and body fields of each service. The REST object reference page lists the services.
 - The catalog also lists the required create fields of each object.
 - Docs: a script builds the REST object reference page from the catalog.
+- Docs: Common concepts has a retry table for both APIs that matches the code, and a warning about the n8n **Retry On Fail** setting with write operations. The open "later release" notes are replaced with the details and links. Other fixes: the Entity Type names Location ID and Client ID, the escape example of Read By Query, the **Field Names or IDs** option name of Record Get and Get Many, and the link to the Query resource in the trigger page.
 - Get Many of the REST API and the XML API: the Limit must be a whole number of 1 or more. Other values give an error before the node sends a request.
 - A JS Date value in a date field (field mappers and As Of Date) gives its local date. Before, the node used the UTC date, so a date could move one day.
 - A record with a field named `json` stays a record in the output. Before, the node read it as an n8n item.

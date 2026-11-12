@@ -61,7 +61,7 @@ const description: INodeProperties[] = [
 				type: 'boolean',
 				default: false,
 				description:
-					'Whether the function creates, changes or deletes data. If true, Sage Intacct rejects a duplicate of the request, and n8n does not send the request again after a network error.',
+					'Whether the function creates, changes or deletes data. If true, Sage Intacct rejects a duplicate of the request, and the node sends the request again only when Sage Intacct surely did not get it.',
 			},
 		],
 	},
