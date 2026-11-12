@@ -165,6 +165,15 @@ describe('applyFieldTypes', () => {
 		});
 	});
 
+	it('keeps numbers with a leading zero as strings', () => {
+		for (const value of ['0042', '00', '-01', '007.5']) {
+			expect(applyFieldTypes({ AMOUNT: value }, types)).toEqual({ AMOUNT: value });
+		}
+		expect(applyFieldTypes({ AMOUNT: '0' }, types)).toEqual({ AMOUNT: 0 });
+		expect(applyFieldTypes({ AMOUNT: '0.25' }, types)).toEqual({ AMOUNT: 0.25 });
+		expect(applyFieldTypes({ AMOUNT: '-0.5' }, types)).toEqual({ AMOUNT: -0.5 });
+	});
+
 	it('accepts a leap day', () => {
 		expect(applyFieldTypes({ WHENCREATED: '02/29/2024' }, types)).toEqual({
 			WHENCREATED: '2024-02-29',

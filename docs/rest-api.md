@@ -90,7 +90,7 @@ The **Filter (JSON)** option replaces the Filters. Use the format of the query s
 }
 ```
 
-An array of filter conditions without `filterExpression` is also valid. The service then uses `and`.
+An array of filter conditions without `filterExpression` is also valid. The service then uses `and`. The object can also have `filterParameters`. The options in the next table replace the same parameters of the JSON.
 
 ### Sort and options
 

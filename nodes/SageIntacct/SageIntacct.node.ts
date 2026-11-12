@@ -22,6 +22,7 @@ import { getXmlRecordFields } from './methods/xmlResourceMapping';
 import { resources } from './resources';
 import type { Authentication } from './resources/types';
 import { executeBulk } from './shared/bulk';
+import { REST_CREDENTIAL_TYPE, XML_CREDENTIAL_TYPE } from './shared/constants';
 import { toErrorJson, toNodeError } from './shared/errors';
 import { toExecutionData } from './shared/utils';
 
@@ -32,8 +33,8 @@ const AUTHENTICATIONS: Array<{
 	name: string;
 	credential: string;
 }> = [
-	{ value: 'oAuth2', name: 'OAuth2', credential: 'sageIntacctOAuth2Api' },
-	{ value: 'webServices', name: 'Web Services (XML)', credential: 'sageIntacctApi' },
+	{ value: 'oAuth2', name: 'OAuth2', credential: REST_CREDENTIAL_TYPE },
+	{ value: 'webServices', name: 'Web Services (XML)', credential: XML_CREDENTIAL_TYPE },
 ];
 
 const availableAuthentications = AUTHENTICATIONS.filter((authentication) =>

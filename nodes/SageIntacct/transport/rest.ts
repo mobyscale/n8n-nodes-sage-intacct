@@ -11,21 +11,21 @@ import type {
 } from 'n8n-workflow';
 import { NodeApiError, NodeOperationError, sleep } from 'n8n-workflow';
 import { randomUUID } from 'node:crypto';
+import { REST_BASE_URL, REST_CREDENTIAL_TYPE } from '../shared/constants';
 import { toSafeNetworkError } from '../shared/networkError';
 import {
+	getCredentialId,
 	getRetryDelayMs,
 	isRetryableNetworkError,
 	isRetryableStatus,
 	MAX_RETRIES,
+	toConcurrencyLimit,
 	withConcurrency,
 } from './common';
 
 export type RestContext =
 	IExecuteFunctions | ILoadOptionsFunctions | IPollFunctions | IHookFunctions;
 
-export const REST_BASE_URL = 'https://api.intacct.com/ia/api/v1';
-export const REST_CREDENTIAL_TYPE = 'sageIntacctOAuth2Api';
-export const DEFAULT_MAX_CONCURRENT_REQUESTS = 2;
 export const IDEMPOTENCY_KEY_HEADER = 'Idempotency-Key';
 
 const LIMIT_CACHE_TTL_MS = 60_000;
@@ -89,19 +89,18 @@ function isIdempotent(options: RestRequestOptions): boolean {
 }
 
 async function getConcurrencySettings(ctx: RestContext): Promise<{ key: string; limit: number }> {
-	const key = ctx.getNode().credentials?.[REST_CREDENTIAL_TYPE]?.id ?? 'default';
+	const key = getCredentialId(ctx, REST_CREDENTIAL_TYPE);
 	const cached = limitCache.get(key);
 	if (cached && cached.expiresAt > Date.now()) return { key, limit: cached.limit };
 
-	let limit = DEFAULT_MAX_CONCURRENT_REQUESTS;
+	let limit: number;
 	try {
 		const credentials = await ctx.getCredentials<{ maxConcurrentRequests?: number }>(
 			REST_CREDENTIAL_TYPE,
 		);
-		const configured = Number(credentials.maxConcurrentRequests);
-		if (Number.isFinite(configured) && configured >= 1) limit = Math.floor(configured);
+		limit = toConcurrencyLimit(credentials.maxConcurrentRequests);
 	} catch {
-		limit = DEFAULT_MAX_CONCURRENT_REQUESTS;
+		limit = toConcurrencyLimit(undefined);
 	}
 	limitCache.set(key, { limit, expiresAt: Date.now() + LIMIT_CACHE_TTL_MS });
 	return { key, limit };

@@ -8,11 +8,11 @@ import type { FilterCondition, QueryBody } from '../../shared/restQuery';
 import {
 	buildOrderBy,
 	buildQueryFilter,
-	parseFilterJson,
+	parseRestFilterJson,
 	runQuery,
-	toFieldList,
 } from '../../shared/restQuery';
-import { readMappedBody, toRestDate } from '../../shared/restValues';
+import { readMappedBody } from '../../shared/restValues';
+import { toFieldList, toIsoDate } from '../../shared/values';
 import { readLimit } from '../../shared/xmlRead';
 import { restRequest } from '../../transport/rest';
 import type { OperationContext, OperationResult } from '../types';
@@ -173,7 +173,7 @@ export async function buildQueryBody(
 			}
 		).rules ?? [];
 
-	const json = parseFilterJson(ctx, options.filterJson, itemIndex);
+	const json = parseRestFilterJson(ctx, options.filterJson, itemIndex);
 	let filter;
 	try {
 		filter = buildQueryFilter(conditions, match, options.filterExpression, json);
@@ -190,12 +190,12 @@ export async function buildQueryBody(
 		if (filter.filterExpression) body.filterExpression = filter.filterExpression;
 	}
 
-	const parameters: IDataObject = {};
+	const parameters: IDataObject = { ...json?.filterParameters };
 	if (options.caseSensitive === false) parameters.caseSensitiveComparison = false;
 	if (options.includePrivate) parameters.includePrivate = true;
 	if (options.includeHierarchyFields) parameters.includeHierarchyFields = true;
 	if (options.asOfDate) {
-		const date = toRestDate(options.asOfDate);
+		const date = toIsoDate(options.asOfDate);
 		if (!date) {
 			throw new NodeOperationError(ctx.getNode(), 'The "As Of Date" value is not a valid date', {
 				itemIndex,
@@ -230,60 +230,4 @@ export function readWriteBody(
 		throw new NodeOperationError(ctx.getNode(), 'Set at least one field', { itemIndex });
 	}
 	return body;
-}
-
-async function withFullRecord(
-	ctx: IExecuteFunctions,
-	path: string,
-	reference: IDataObject,
-	itemIndex: number,
-): Promise<IDataObject> {
-	if (!readRestOptions(ctx, itemIndex).returnFullRecord) return reference;
-	const key = reference.key;
-	if (key === undefined || key === null || key === '') return reference;
-	return await getByKey(ctx, path, String(key), itemIndex);
-}
-
-export async function create(
-	this: IExecuteFunctions,
-	{ itemIndex }: OperationContext,
-): Promise<OperationResult> {
-	const target = getRestTarget(this, itemIndex);
-	assertOperationSupported(this, target, 'create', itemIndex);
-	const body = readWriteBody(this, itemIndex, 'restFields');
-	const response = await restRequest.call(this, {
-		method: 'POST',
-		path: objectPath(target.path),
-		body,
-		itemIndex,
-	});
-	return await withFullRecord(this, target.path, resultOf(response), itemIndex);
-}
-
-export async function update(
-	this: IExecuteFunctions,
-	{ itemIndex }: OperationContext,
-): Promise<OperationResult> {
-	const target = getRestTarget(this, itemIndex);
-	assertOperationSupported(this, target, 'update', itemIndex);
-	const key = readKey(this, itemIndex);
-	const body = readWriteBody(this, itemIndex, 'restFields');
-	const response = await restRequest.call(this, {
-		method: 'PATCH',
-		path: objectPath(target.path, key),
-		body,
-		itemIndex,
-	});
-	return await withFullRecord(this, target.path, resultOf(response), itemIndex);
-}
-
-export async function deleteRecord(
-	this: IExecuteFunctions,
-	{ itemIndex }: OperationContext,
-): Promise<OperationResult> {
-	const target = getRestTarget(this, itemIndex);
-	assertOperationSupported(this, target, 'delete', itemIndex);
-	const key = readKey(this, itemIndex);
-	await restRequest.call(this, { method: 'DELETE', path: objectPath(target.path, key), itemIndex });
-	return { deleted: true, key };
 }

@@ -3,17 +3,18 @@ import type { IDataObject, INodeProperties, IPollFunctions } from 'n8n-workflow'
 import { NodeOperationError } from 'n8n-workflow';
 
 import { getObjectFields, toFieldTypes } from '../SageIntacct/discovery/xml';
+import { toFieldList } from '../SageIntacct/shared/values';
 import {
-	isValidObjectName,
+	toXmlObjectName,
 	XML_OBJECT_PARAMETER,
 	xmlObjectRLC,
 } from '../SageIntacct/shared/xmlObject';
+import { parseXmlFilterJson } from '../SageIntacct/shared/xmlRead';
 import { getResult, xmlRequest } from '../SageIntacct/transport/xml';
 import { applyFieldTypes } from '../SageIntacct/xml/convert';
 import type { QueryFilter } from '../SageIntacct/xml/functions';
 import { MAX_PAGE_SIZE, query } from '../SageIntacct/xml/functions';
 import type { PageRequest, TriggerSource } from './poll';
-import { toFieldList } from './poll';
 import type { TriggerEvent } from './state';
 import { compareXmlTimestamps } from './state';
 
@@ -28,37 +29,6 @@ export const xmlProperties: INodeProperties[] = [
 	{ ...xmlObjectRLC, displayOptions: { show: { authentication: ['webServices'] } } },
 ];
 
-function getObjectName(ctx: IPollFunctions): string {
-	const value = String(
-		ctx.getNodeParameter(XML_OBJECT_PARAMETER, '', { extractValue: true }) ?? '',
-	).trim();
-	if (!isValidObjectName(value)) {
-		throw new NodeOperationError(
-			ctx.getNode(),
-			value ? `Not a valid object name: "${value.slice(0, 60)}"` : 'Select an object',
-		);
-	}
-	return value;
-}
-
-/** Reads the Filter (JSON) option: a filter tree as in the Query resource. */
-export function parseXmlFilter(ctx: IPollFunctions, value: unknown): QueryFilter | undefined {
-	let parsed = value;
-	if (typeof value === 'string') {
-		if (!value.trim()) return undefined;
-		try {
-			parsed = JSON.parse(value);
-		} catch {
-			throw new NodeOperationError(ctx.getNode(), 'The "Filter (JSON)" value is not valid JSON');
-		}
-	}
-	if (parsed === undefined || parsed === null) return undefined;
-	if (typeof parsed !== 'object' || Array.isArray(parsed)) {
-		throw new NodeOperationError(ctx.getNode(), 'The "Filter (JSON)" value must be an object');
-	}
-	return Object.keys(parsed).length === 0 ? undefined : (parsed as QueryFilter);
-}
-
 export function mergeXmlFilters(
 	timestampFilter: QueryFilter | undefined,
 	user: QueryFilter | undefined,
@@ -72,11 +42,14 @@ export function createXmlSource(
 	event: TriggerEvent,
 	options: IDataObject,
 ): TriggerSource {
-	const object = getObjectName(ctx);
+	const object = toXmlObjectName(
+		ctx,
+		ctx.getNodeParameter(XML_OBJECT_PARAMETER, '', { extractValue: true }),
+	);
 	const docparid = String(options.docparid ?? '').trim() || undefined;
 	const timestampField = XML_TIMESTAMP_FIELDS[event];
 	const userFields = toFieldList(options.fields);
-	const userFilter = parseXmlFilter(ctx, options.xmlFilter);
+	const userFilter = parseXmlFilterJson(ctx, options.xmlFilter);
 	const convert = options.convertTypes !== false;
 
 	const allFields = async () => {

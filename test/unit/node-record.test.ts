@@ -386,6 +386,22 @@ describe('Record: Create and Update in batches', () => {
 		]);
 	});
 
+	it('writes the local date of a JS Date value', async () => {
+		const items = [
+			params('create', {
+				xmlObject: locator('GLBATCH'),
+				recordFields: mapper({ JOURNAL: 'GJ', BATCH_DATE: new Date(2026, 3, 30, 23, 30) }, [
+					'BATCH_DATE',
+				]),
+			}),
+		];
+		const { ctx, bodies } = createExecuteContext(items, [
+			response(result('create', 'item-0', '<data listtype="objects" count="0"></data>')),
+		]);
+		await run(ctx);
+		expect(bodies[0]).toContain('<BATCH_DATE>04/30/2026</BATCH_DATE>');
+	});
+
 	it('throws the item error without Continue On Fail', async () => {
 		const { ctx } = createExecuteContext(
 			[params('create', { recordFields: mapper({ CUSTOMERID: 'C-0001' }) })],

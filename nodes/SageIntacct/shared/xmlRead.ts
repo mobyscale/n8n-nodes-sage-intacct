@@ -2,11 +2,11 @@ import { randomUUID } from 'node:crypto';
 import type { IDataObject, IExecuteFunctions, INodeProperties } from 'n8n-workflow';
 import { NodeOperationError } from 'n8n-workflow';
 
-import { getObjectFields, toFieldTypes } from '../discovery/xml';
 import { getResult, xmlRequest } from '../transport/xml';
-import { applyFieldTypes } from '../xml/convert';
 import type { QueryFilter, QueryOptions } from '../xml/functions';
 import { MAX_PAGE_SIZE, query, readByQuery, readMore } from '../xml/functions';
+import type { NodeContext } from './values';
+import { parseJsonObject } from './values';
 
 export const DEFAULT_PAGE_SIZE = 1000;
 
@@ -85,50 +85,14 @@ export async function readByQueryRecords(
 	return records;
 }
 
-/** Converts the values of records to numbers, booleans and ISO dates with the types from `lookup`. */
-export async function convertRecords(
-	ctx: IExecuteFunctions,
-	object: string,
-	docparid: string | undefined,
-	records: IDataObject[],
-): Promise<IDataObject[]> {
-	if (records.length === 0) return records;
-	const { fields } = await getObjectFields(ctx, object, docparid);
-	const types = toFieldTypes(fields);
-	return records.map((record) => applyFieldTypes(record, types));
-}
-
-/** A field list from a multi-select or from an expression with a comma-separated list. */
-export function toFieldList(value: unknown): string[] {
-	const entries = Array.isArray(value) ? value : String(value ?? '').split(',');
-	return [...new Set(entries.map((entry) => String(entry).trim()).filter(Boolean))];
-}
-
-export function parseFilterJson(
-	ctx: IExecuteFunctions,
+/** Reads a Filter (JSON) value of the XML `query` function. An empty object gives undefined. */
+export function parseXmlFilterJson(
+	ctx: NodeContext,
 	value: unknown,
-	itemIndex: number,
-	parameter = 'Filter (JSON)',
+	itemIndex?: number,
 ): QueryFilter | undefined {
-	let parsed = value;
-	if (typeof value === 'string') {
-		if (!value.trim()) return undefined;
-		try {
-			parsed = JSON.parse(value);
-		} catch {
-			throw new NodeOperationError(ctx.getNode(), `The "${parameter}" value is not valid JSON`, {
-				itemIndex,
-			});
-		}
-	}
-	if (parsed === undefined || parsed === null) return undefined;
-	if (typeof parsed !== 'object' || Array.isArray(parsed)) {
-		throw new NodeOperationError(ctx.getNode(), `The "${parameter}" value must be an object`, {
-			itemIndex,
-		});
-	}
-	if (Object.keys(parsed).length === 0) return undefined;
-	return parsed as QueryFilter;
+	const parsed = parseJsonObject(ctx, value, itemIndex, 'Filter (JSON)');
+	return Object.keys(parsed).length === 0 ? undefined : (parsed as QueryFilter);
 }
 
 interface SortRule {

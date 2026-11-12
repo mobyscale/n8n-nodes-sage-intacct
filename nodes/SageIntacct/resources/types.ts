@@ -1,10 +1,11 @@
 import type {
 	IDataObject,
 	IExecuteFunctions,
-	INodeExecutionData,
 	INodeProperties,
 	INodePropertyOptions,
 } from 'n8n-workflow';
+
+import type { ExecutionItems } from '../shared/utils';
 
 export type Authentication = 'oAuth2' | 'webServices';
 
@@ -13,7 +14,7 @@ export interface OperationContext {
 	authentication: Authentication;
 }
 
-export type OperationResult = IDataObject | IDataObject[] | INodeExecutionData[];
+export type OperationResult = IDataObject | IDataObject[] | ExecutionItems;
 
 export type OperationHandler = (
 	this: IExecuteFunctions,

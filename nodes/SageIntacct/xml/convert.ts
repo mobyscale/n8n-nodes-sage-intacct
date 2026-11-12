@@ -93,6 +93,8 @@ function convertDateTime(value: string): string | undefined {
 
 function convertNumber(value: string): number | undefined {
 	if (!DECIMAL.test(value)) return undefined;
+	// A leading zero, as in an ID such as 0042, is part of the value. Only "0" and "0.x" are numbers.
+	if (/^-?0\d/.test(value)) return undefined;
 	// More than 15 digits can lose precision as a double.
 	if (value.replace(/[-.]/g, '').replace(/^0+/, '').length > 15) return undefined;
 	return Number(value);

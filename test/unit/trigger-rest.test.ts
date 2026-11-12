@@ -8,11 +8,8 @@ vi.mock('n8n-workflow', async (importOriginal) => ({
 }));
 
 import { getObject } from '../../nodes/SageIntacct/catalog';
-import {
-	mergeRestFilters,
-	parseRestFilter,
-	watchableObjects,
-} from '../../nodes/SageIntacctTrigger/rest';
+import { parseRestFilterJson } from '../../nodes/SageIntacct/shared/restQuery';
+import { mergeRestFilters, watchableObjects } from '../../nodes/SageIntacctTrigger/rest';
 import { SageIntacctTrigger } from '../../nodes/SageIntacctTrigger/SageIntacctTrigger.node';
 import { createPollContext, outputJson, poll } from './trigger-context';
 
@@ -389,18 +386,28 @@ describe('REST trigger: Filter (JSON)', () => {
 
 	it('rejects a filter that is not valid', () => {
 		const ctx = { getNode: () => ({ name: 'Sage Intacct Trigger' }) } as unknown as IPollFunctions;
-		expect(parseRestFilter(ctx, '')).toBeUndefined();
-		expect(parseRestFilter(ctx, '{}')).toBeUndefined();
-		expect(() => parseRestFilter(ctx, '{')).toThrow(NodeOperationError);
-		expect(() => parseRestFilter(ctx, '"text"')).toThrow(NodeOperationError);
-		expect(() => parseRestFilter(ctx, '[1]')).toThrow(NodeOperationError);
-		expect(() => parseRestFilter(ctx, '{ "filters": {} }')).toThrow(NodeOperationError);
-		expect(() => parseRestFilter(ctx, '{ "filters": [], "filterExpression": 1 }')).toThrow(
+		expect(parseRestFilterJson(ctx, '')).toBeUndefined();
+		expect(parseRestFilterJson(ctx, '{}')).toBeUndefined();
+		expect(() => parseRestFilterJson(ctx, '{')).toThrow(NodeOperationError);
+		expect(() => parseRestFilterJson(ctx, '"text"')).toThrow(NodeOperationError);
+		expect(() => parseRestFilterJson(ctx, '[1]')).toThrow(NodeOperationError);
+		expect(() => parseRestFilterJson(ctx, '{ "filters": {} }')).toThrow(NodeOperationError);
+		expect(() => parseRestFilterJson(ctx, '{ "filters": [], "filterExpression": 1 }')).toThrow(
 			NodeOperationError,
 		);
-		expect(() => parseRestFilter(ctx, '{ "filters": [], "filterParameters": [] }')).toThrow(
+		expect(() => parseRestFilterJson(ctx, '{ "filters": [], "filterParameters": [] }')).toThrow(
 			NodeOperationError,
 		);
+		expect(() => parseRestFilterJson(ctx, '{ "filter": [] }')).toThrow(NodeOperationError);
+	});
+
+	it('keeps filterParameters without filters', () => {
+		const ctx = { getNode: () => ({ name: 'Sage Intacct Trigger' }) } as unknown as IPollFunctions;
+		expect(parseRestFilterJson(ctx, '{ "filterParameters": { "includePrivate": true } }')).toEqual({
+			filters: [],
+			filterParameters: { includePrivate: true },
+		});
+		expect(parseRestFilterJson(ctx, '[]')).toBeUndefined();
 	});
 });
 

@@ -7,16 +7,18 @@ import type {
 import { NodeOperationError } from 'n8n-workflow';
 
 import { getModules, getObject, getObjects } from '../SageIntacct/catalog';
+import { QUERY_PATH } from '../SageIntacct/shared/constants';
+import type { RestFilterJson } from '../SageIntacct/shared/restQuery';
+import { parseRestFilterJson } from '../SageIntacct/shared/restQuery';
 import { ANY_OBJECT_RESOURCE, normalizeObjectPath } from '../SageIntacct/shared/restObject';
+import { toFieldList } from '../SageIntacct/shared/values';
 import { restRequest } from '../SageIntacct/transport/rest';
 import type { PageRequest, TriggerSource } from './poll';
-import { toFieldList } from './poll';
 import type { TriggerEvent } from './state';
 import { compareRestTimestamps } from './state';
 
 export const REST_KEY_FIELD = 'key';
 export const REST_MAX_PAGE_SIZE = 4000;
-export const ANY_OBJECT = 'anyObject';
 
 export const REST_TIMESTAMP_FIELDS: Record<TriggerEvent, string> = {
 	created: 'audit.createdDateTime',
@@ -47,7 +49,7 @@ const moduleOptions: INodePropertyOptions[] = [
 	...watchableModules.map((module) => ({ name: module.name, value: module.key })),
 	{
 		name: 'Any Object (Enter Path)',
-		value: ANY_OBJECT,
+		value: ANY_OBJECT_RESOURCE,
 		description: 'An object that is not in the list, for example a custom object',
 	},
 ];
@@ -99,7 +101,7 @@ export const restProperties: INodeProperties[] = [
 		name: 'objectPath',
 		type: 'string',
 		required: true,
-		displayOptions: { show: { ...showRest, module: [ANY_OBJECT] } },
+		displayOptions: { show: { ...showRest, module: [ANY_OBJECT_RESOURCE] } },
 		default: '',
 		placeholder: 'e.g. accounts-receivable/customer',
 		description:
@@ -107,68 +109,13 @@ export const restProperties: INodeProperties[] = [
 	},
 ];
 
-export interface RestFilter {
-	filters: IDataObject[];
-	filterExpression?: string;
-	filterParameters?: IDataObject;
-}
-
-/** Reads the Filter (JSON) option: an array of filters, or an object with `filters`. */
-export function parseRestFilter(ctx: IPollFunctions, value: unknown): RestFilter | undefined {
-	let parsed = value;
-	if (typeof value === 'string') {
-		if (!value.trim()) return undefined;
-		try {
-			parsed = JSON.parse(value);
-		} catch {
-			throw new NodeOperationError(ctx.getNode(), 'The "Filter (JSON)" value is not valid JSON');
-		}
-	}
-	if (parsed === undefined || parsed === null) return undefined;
-	const invalid = () =>
-		new NodeOperationError(
-			ctx.getNode(),
-			'The "Filter (JSON)" value must be an array of filters or an object with "filters"',
-		);
-	if (Array.isArray(parsed)) parsed = { filters: parsed };
-	if (typeof parsed !== 'object') throw invalid();
-	const object = parsed as IDataObject;
-	if (Object.keys(object).length === 0) return undefined;
-	const filters = object.filters ?? [];
-	if (
-		!Array.isArray(filters) ||
-		!filters.every(
-			(filter) => typeof filter === 'object' && filter !== null && !Array.isArray(filter),
-		)
-	) {
-		throw invalid();
-	}
-	if (object.filterExpression !== undefined && typeof object.filterExpression !== 'string') {
-		throw invalid();
-	}
-	const filterParameters = object.filterParameters;
-	if (
-		filterParameters !== undefined &&
-		(typeof filterParameters !== 'object' ||
-			filterParameters === null ||
-			Array.isArray(filterParameters))
-	) {
-		throw invalid();
-	}
-	return {
-		filters: filters as IDataObject[],
-		filterExpression: object.filterExpression as string | undefined,
-		filterParameters: filterParameters as IDataObject | undefined,
-	};
-}
-
 /**
  * Puts the timestamp filter first and joins it with AND to the filters of the user. The numbers in
  * the filter expression of the user move up by one, because the timestamp filter is number 1.
  */
 export function mergeRestFilters(
 	timestampFilter: IDataObject | undefined,
-	user: RestFilter | undefined,
+	user: RestFilterJson | undefined,
 ): IDataObject {
 	const body: IDataObject = {};
 	if (user?.filterParameters) body.filterParameters = user.filterParameters;
@@ -193,7 +140,10 @@ export function mergeRestFilters(
 
 function getObjectPath(ctx: IPollFunctions): string {
 	const module = ctx.getNodeParameter('module') as string;
-	const value = ctx.getNodeParameter(module === ANY_OBJECT ? 'objectPath' : 'restObject', '');
+	const value = ctx.getNodeParameter(
+		module === ANY_OBJECT_RESOURCE ? 'objectPath' : 'restObject',
+		'',
+	);
 	const path = normalizeObjectPath(ANY_OBJECT_RESOURCE, value);
 	if (!path) {
 		const text = String(value ?? '').trim();
@@ -212,7 +162,7 @@ export function createRestSource(
 ): TriggerSource {
 	const object = getObjectPath(ctx);
 	const timestampField = REST_TIMESTAMP_FIELDS[event];
-	const userFilter = parseRestFilter(ctx, options.restFilter);
+	const userFilter = parseRestFilterJson(ctx, options.restFilter);
 	const catalogFields = getObject(object)?.defaultFields ?? [];
 	const fields = [
 		...new Set([
@@ -238,7 +188,7 @@ export function createRestSource(
 		};
 		const response = await restRequest.call(ctx, {
 			method: 'POST',
-			path: '/services/core/query',
+			path: QUERY_PATH,
 			body,
 			idempotent: true,
 		});

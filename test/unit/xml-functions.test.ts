@@ -4,7 +4,6 @@ import {
 	create,
 	deleteRecords,
 	getApiSession,
-	getDimensions,
 	inspect,
 	lookup,
 	query,
@@ -259,15 +258,12 @@ describe('metadata and session functions', () => {
 		);
 	});
 
-	it('builds getAPISession and getDimensions', () => {
+	it('builds getAPISession', () => {
 		expect(getApiSession(undefined, 'f1')).toBe(
 			'<function controlid="f1"><getAPISession></getAPISession></function>',
 		);
 		expect(getApiSession('LOC-1', 'f1')).toBe(
 			'<function controlid="f1"><getAPISession><locationid>LOC-1</locationid></getAPISession></function>',
-		);
-		expect(getDimensions('f1')).toBe(
-			'<function controlid="f1"><getDimensions></getDimensions></function>',
 		);
 	});
 });

@@ -15,7 +15,8 @@ import {
 	buildQueryFilter,
 	FILTER_OPERATORS,
 } from '../../nodes/SageIntacct/shared/restQuery';
-import { expandDotted, toRestDate } from '../../nodes/SageIntacct/shared/restValues';
+import { expandDotted } from '../../nodes/SageIntacct/shared/restValues';
+import { toIsoDate } from '../../nodes/SageIntacct/shared/values';
 import { apiError, createRestExecuteContext, customerModel, ok, queryPage } from './rest-context';
 
 beforeEach(() => clearRestDiscoveryCache());
@@ -307,6 +308,28 @@ describe('Get Many', () => {
 		});
 	});
 
+	it('merges the filterParameters of Filter (JSON) under the options', async () => {
+		const { requests } = await run(
+			[
+				{
+					...customer,
+					operation: 'getMany',
+					limit: 10,
+					restOptions: {
+						includePrivate: true,
+						filterJson:
+							'{"filters": [{"$eq": {"status": "active"}}], "filterParameters": {"includePrivate": false, "asOfDate": "2026-01-31"}}',
+					},
+				},
+			],
+			[queryPage([])],
+		);
+		expect(requests[0].body).toMatchObject({
+			filters: [{ $eq: { status: 'active' } }],
+			filterParameters: { includePrivate: true, asOfDate: '2026-01-31' },
+		});
+	});
+
 	it('returns all model fields with Return All Fields', async () => {
 		const { requests } = await run(
 			[{ ...customer, operation: 'getMany', limit: 5, restOptions: { returnAllFields: true } }],
@@ -496,10 +519,12 @@ describe('Create and Update', () => {
 	});
 
 	it('converts date values', () => {
-		expect(toRestDate('2026-02-28T13:00:00.000+01:00')).toBe('2026-02-28');
-		expect(toRestDate(new Date('2026-02-28T00:00:00Z'))).toBe('2026-02-28');
-		expect(toRestDate({ toISODate: () => '2026-02-28' })).toBe('2026-02-28');
-		expect(toRestDate('28/02/2026')).toBeUndefined();
+		expect(toIsoDate('2026-02-28T13:00:00.000+01:00')).toBe('2026-02-28');
+		expect(toIsoDate(new Date(2026, 1, 28))).toBe('2026-02-28');
+		expect(toIsoDate(new Date(2026, 1, 28, 23, 30))).toBe('2026-02-28');
+		expect(toIsoDate(new Date(2026, 1, 28, 0, 30))).toBe('2026-02-28');
+		expect(toIsoDate({ toISODate: () => '2026-02-28' })).toBe('2026-02-28');
+		expect(toIsoDate('28/02/2026')).toBeUndefined();
 		expect(() => expandDotted({ '__proto__.x': 1 })).toThrow();
 	});
 });

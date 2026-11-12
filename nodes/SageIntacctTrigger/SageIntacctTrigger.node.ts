@@ -8,6 +8,7 @@ import type {
 import { NodeConnectionTypes } from 'n8n-workflow';
 
 import { searchXmlObjects } from '../SageIntacct/methods/xmlListSearch';
+import { REST_CREDENTIAL_TYPE, XML_CREDENTIAL_TYPE } from '../SageIntacct/shared/constants';
 import { toNodeError } from '../SageIntacct/shared/errors';
 import { DEFAULT_MAX_RECORDS, pollSource, readMaxRecords } from './poll';
 import { createRestSource, restProperties } from './rest';
@@ -33,12 +34,12 @@ export class SageIntacctTrigger implements INodeType {
 		outputs: [NodeConnectionTypes.Main],
 		credentials: [
 			{
-				name: 'sageIntacctOAuth2Api',
+				name: REST_CREDENTIAL_TYPE,
 				required: true,
 				displayOptions: { show: { authentication: ['oAuth2'] } },
 			},
 			{
-				name: 'sageIntacctApi',
+				name: XML_CREDENTIAL_TYPE,
 				required: true,
 				displayOptions: { show: { authentication: ['webServices'] } },
 			},

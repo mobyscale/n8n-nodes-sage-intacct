@@ -8,12 +8,10 @@ import { NodeOperationError, sleep } from 'n8n-workflow';
 
 import type { CatalogService } from '../../catalog';
 import { getService } from '../../catalog';
-import {
-	isPlainObject,
-	parseJsonValue,
-	readMappedBody,
-	readMapperValues,
-} from '../../shared/restValues';
+import { QUERY_PATH } from '../../shared/constants';
+import { readMappedBody, readMapperValues } from '../../shared/restValues';
+import { ExecutionItems } from '../../shared/utils';
+import { isPlainObject, parseJsonValue } from '../../shared/values';
 import { restRequestFull } from '../../transport/rest';
 import type { OperationContext, OperationResult } from '../types';
 import { DEFAULT_MAX_WAIT_MINUTES, isReportService } from './description';
@@ -32,7 +30,7 @@ const REPORT_DONE = new Set(['completed', 'failed', 'canceled']);
 const FIRST_POLL_DELAY_MS = 2_000;
 const MAX_POLL_DELAY_MS = 30_000;
 // The query service only reads data, so a retry after a gateway error cannot change anything.
-const READ_ONLY_POST_SERVICES = new Set(['services/core/query']);
+const READ_ONLY_POST_SERVICES = new Set([QUERY_PATH.slice(1)]);
 
 const FILE_EXTENSIONS: Record<string, string> = {
 	csv: 'csv',
@@ -113,8 +111,17 @@ export function parseServiceResponse(response: IN8nHttpFullResponse): ParsedResp
 	return {
 		file: buffer,
 		mimeType: contentType.split(';')[0].trim() || 'application/octet-stream',
-		fileName: disposition ? decodeURIComponent(disposition[1]) : undefined,
+		fileName: disposition ? decodeFileName(disposition[1]) : undefined,
 	};
+}
+
+/** A file name with a bad percent encoding stays as the server sent it. */
+function decodeFileName(value: string): string {
+	try {
+		return decodeURIComponent(value);
+	} catch {
+		return value;
+	}
 }
 
 async function toFileItem(
@@ -265,7 +272,7 @@ export async function callService(
 	const parsed = parseServiceResponse(response);
 	if (!('json' in parsed)) {
 		const name = service.path.split('/').pop() ?? 'file';
-		return [await toFileItem(this, parsed, name, {}, options)];
+		return new ExecutionItems([await toFileItem(this, parsed, name, {}, options)]);
 	}
 
 	const items = toServiceItems(parsed.json, options.splitResults !== false);
@@ -280,5 +287,5 @@ export async function callService(
 		report.outputLocation === 'intacct' &&
 		options.downloadReport !== false;
 	if (!downloadable) return report;
-	return [await downloadReport(this, report, options, itemIndex)];
+	return new ExecutionItems([await downloadReport(this, report, options, itemIndex)]);
 }

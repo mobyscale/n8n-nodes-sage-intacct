@@ -1,3 +1,5 @@
+import { isPlainObject } from '../shared/values';
+
 export class XmlBuildError extends Error {
 	constructor(message: string) {
 		super(message);
@@ -88,13 +90,7 @@ export function el(
 
 const MAX_DEPTH = 32;
 
-function isPlainObject(value: unknown): value is Record<string, unknown> {
-	if (typeof value !== 'object' || value === null) return false;
-	const proto = Object.getPrototypeOf(value);
-	return proto === Object.prototype || proto === null;
-}
-
-function isPrimitive(value: unknown): value is XmlPrimitive {
+export function isPrimitive(value: unknown): value is XmlPrimitive {
 	return typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean';
 }
 

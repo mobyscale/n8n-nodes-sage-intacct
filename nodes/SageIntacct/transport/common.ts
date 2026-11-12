@@ -1,3 +1,6 @@
+import type { NodeContext } from '../shared/values';
+import { DEFAULT_MAX_CONCURRENT_REQUESTS } from '../shared/constants';
+
 export const MAX_RETRIES = 5;
 export const MAX_RETRY_DELAY_MS = 60_000;
 
@@ -13,6 +16,19 @@ export interface RetryOptions {
 	 * the request is sent. After a gateway error or a lost connection, the server possibly wrote the data.
 	 */
 	idempotent: boolean;
+}
+
+/** The ID of the credential of the node, or `default` when n8n gives none. */
+export function getCredentialId(ctx: NodeContext, credentialType: string): string {
+	return ctx.getNode().credentials?.[credentialType]?.id ?? 'default';
+}
+
+/** The Max Concurrent Requests of a credential. Values that are not 1 or more give the default. */
+export function toConcurrencyLimit(value: unknown): number {
+	const configured = Math.floor(Number(value));
+	return Number.isFinite(configured) && configured >= 1
+		? configured
+		: DEFAULT_MAX_CONCURRENT_REQUESTS;
 }
 
 interface Limiter {

@@ -17,6 +17,10 @@
 - The catalog also lists the required create fields of each object.
 - Docs: a script builds the REST object reference page from the catalog.
 - Get Many of the REST API and the XML API: the Limit must be a whole number of 1 or more. Other values give an error before the node sends a request.
+- A JS Date value in a date field (field mappers and As Of Date) gives its local date. Before, the node used the UTC date, so a date could move one day.
+- A record with a field named `json` stays a record in the output. Before, the node read it as an n8n item.
+- The node and the trigger share one set of helpers for values, Filter (JSON), caches, concurrency limits, batch sizes and constants. The behavior does not change.
+- Unused code is removed: the REST Create, Update and Delete handlers for one item (these operations always use the bulk path), and helpers that only tests used.
 
 ### REST API
 
@@ -26,10 +30,12 @@
 - Fields come from the model service at run time, also custom fields. The node keeps each model for 10 minutes.
 - Get and Get Many return a default field set for each object. Additional fields and Return All Fields change the set.
 - Get Many uses the query service with paging, filters with all documented operators, a filter expression, Filter (JSON), sort and filter parameters.
+- Get Many and the trigger read Filter (JSON) with the same rules. It can have `filters`, `filterExpression` and `filterParameters`. Other keys give an error. In Get Many, the options replace the same `filterParameters` of the JSON.
 - Create and Update use a field mapper. Dotted names become nested objects, and Additional Fields (JSON) merges over the values.
 - Run Action runs the workflow actions of the catalog with a field mapper for the action fields.
 - Create, Update and Delete send up to 10 items in one composite request. Skipped items go again in the next request.
 - Service resource: Call runs a service of the catalog with field mappers for the query parameters and the body. Report services can wait for completion and download the report.
+- A file name in Content-Disposition with a bad percent encoding stays as the server sent it. Before, the item failed.
 - REST writes (POST and PATCH) send an `Idempotency-Key` header with one key for all tries. Each write sub-request of a composite request has its own key, and a skipped item keeps its key when the node sends it again.
 - REST writes go again only after HTTP 429, a refused connection or a DNS error. After a gateway error, a connection reset or a timeout, the item fails, because Sage Intacct possibly wrote the data.
 
@@ -37,6 +43,7 @@
 
 - Record resource for any object, also custom objects: Get, Get Many, Create, Update, Delete, Get Fields and List Objects.
 - Objects and fields come from `inspect` and `lookup` at run time. The node keeps the results for 10 minutes for each credential, company and entity.
+- Convert Types keeps a number field value with a leading zero, for example `0042`, as text. Only `0` and `0.x` values become numbers.
 - Get Many uses the `query` function with offset paging, or the legacy `readByQuery` function with `readMore`.
 - Create, Update and Delete send many input items in one XML request. The Batch Size option sets the number.
 - Query resource: run the `query` function with a filter tree, or `readByQuery` with a query string that you write.

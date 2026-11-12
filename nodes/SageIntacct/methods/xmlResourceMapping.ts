@@ -6,12 +6,10 @@ import type {
 } from 'n8n-workflow';
 
 import type { XmlFieldDefinition } from '../discovery/xml';
-import { getObjectFields } from '../discovery/xml';
+import { getObjectFields, toFieldType } from '../discovery/xml';
 import { getPickerDocparid, getPickerObject } from '../shared/xmlObject';
 
 export const RECORD_KEY_FIELD = 'RECORDNO';
-
-const NUMBER_TYPES = new Set(['INTEGER', 'DECIMAL', 'CURRENCY', 'PERCENT', 'NUMBER']);
 
 /**
  * TIMESTAMP fields stay strings, so the node writes only DATE fields from the date picker, as
@@ -19,11 +17,9 @@ const NUMBER_TYPES = new Set(['INTEGER', 'DECIMAL', 'CURRENCY', 'PERCENT', 'NUMB
  */
 export function toMapperType(field: XmlFieldDefinition): FieldType {
 	if (field.validValues && field.validValues.length > 0) return 'options';
-	const type = field.dataType.toUpperCase();
-	if (NUMBER_TYPES.has(type)) return 'number';
-	if (type === 'BOOLEAN') return 'boolean';
-	if (type === 'DATE') return 'dateTime';
-	return 'string';
+	const type = toFieldType(field.dataType);
+	if (type === 'number' || type === 'boolean') return type;
+	return type === 'date' ? 'dateTime' : 'string';
 }
 
 function toMapperField(field: XmlFieldDefinition, required: boolean): ResourceMapperField {

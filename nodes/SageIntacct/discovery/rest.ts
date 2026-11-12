@@ -1,7 +1,14 @@
 import type { IDataObject } from 'n8n-workflow';
 
+import { createTtlCache } from '../shared/cache';
+import {
+	DISCOVERY_CACHE_MAX_ENTRIES,
+	DISCOVERY_CACHE_TTL_MS,
+	REST_CREDENTIAL_TYPE,
+} from '../shared/constants';
+import { getCredentialId } from '../transport/common';
 import type { RestContext } from '../transport/rest';
-import { REST_CREDENTIAL_TYPE, restRequest } from '../transport/rest';
+import { restRequest } from '../transport/rest';
 
 export interface RestModelField {
 	/** The dotted path of the field, for example `name`, `audit.createdDateTime` or `customer.id`. */
@@ -31,17 +38,11 @@ export interface RestObjectModel {
 	httpMethods?: string;
 }
 
-const CACHE_TTL_MS = 10 * 60 * 1000;
-const MAX_CACHE_ENTRIES = 200;
+const MODEL_PATH = '/services/core/model';
 const MAX_DEPTH = 8;
 
-interface CacheEntry {
-	expires: number;
-	value: Promise<RestObjectModel>;
-}
-
 // Each model request is an Intacct API transaction, so the models are kept for a short time.
-const cache = new Map<string, CacheEntry>();
+const cache = createTtlCache(DISCOVERY_CACHE_TTL_MS, DISCOVERY_CACHE_MAX_ENTRIES);
 
 export function clearRestDiscoveryCache(): void {
 	cache.clear();
@@ -118,25 +119,14 @@ export async function getObjectModel(
 	path: string,
 	itemIndex?: number,
 ): Promise<RestObjectModel> {
-	const credentialId = ctx.getNode().credentials?.[REST_CREDENTIAL_TYPE]?.id ?? 'default';
-	const key = `${credentialId}|${path}`;
-	const now = Date.now();
-	const entry = cache.get(key);
-	if (entry && entry.expires > now) return await entry.value;
-
-	if (cache.size >= MAX_CACHE_ENTRIES) {
-		for (const [oldKey, oldEntry] of cache) {
-			if (oldEntry.expires <= now) cache.delete(oldKey);
-		}
-		while (cache.size >= MAX_CACHE_ENTRIES) cache.delete(cache.keys().next().value as string);
-	}
-
-	const value = restRequest
-		.call(ctx, { method: 'GET', path: '/services/core/model', qs: { name: path }, itemIndex })
-		.then((response) => flattenModel(path, response['ia::result']));
-	cache.set(key, { expires: now + CACHE_TTL_MS, value });
-	value.catch(() => {
-		if (cache.get(key)?.value === value) cache.delete(key);
+	const key = `${getCredentialId(ctx, REST_CREDENTIAL_TYPE)}|${path}`;
+	return await cache.get(key, async () => {
+		const response = await restRequest.call(ctx, {
+			method: 'GET',
+			path: MODEL_PATH,
+			qs: { name: path },
+			itemIndex,
+		});
+		return flattenModel(path, response['ia::result']);
 	});
-	return await value;
 }

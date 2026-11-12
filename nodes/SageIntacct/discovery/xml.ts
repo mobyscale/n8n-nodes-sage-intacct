@@ -2,8 +2,15 @@ import { randomUUID } from 'node:crypto';
 import type { IDataObject } from 'n8n-workflow';
 
 import { isStandardXmlObject } from '../catalog';
+import { createTtlCache } from '../shared/cache';
+import {
+	DISCOVERY_CACHE_MAX_ENTRIES,
+	DISCOVERY_CACHE_TTL_MS,
+	XML_CREDENTIAL_TYPE,
+} from '../shared/constants';
+import { getCredentialId } from '../transport/common';
 import type { XmlContext } from '../transport/xml';
-import { getResult, XML_CREDENTIAL_TYPE, xmlRequest } from '../transport/xml';
+import { getResult, xmlRequest } from '../transport/xml';
 import type { FieldType } from '../xml/convert';
 import { inspect, lookup } from '../xml/functions';
 
@@ -37,38 +44,11 @@ export interface XmlObjectSummary {
 	label: string;
 }
 
-const CACHE_TTL_MS = 10 * 60 * 1000;
-const MAX_CACHE_ENTRIES = 200;
-
-interface CacheEntry {
-	expires: number;
-	value: Promise<unknown>;
-}
-
 // Each lookup and inspect call is an Intacct API transaction, so the results are kept for a short time.
-const cache = new Map<string, CacheEntry>();
+const cache = createTtlCache(DISCOVERY_CACHE_TTL_MS, DISCOVERY_CACHE_MAX_ENTRIES);
 
 export function clearDiscoveryCache(): void {
 	cache.clear();
-}
-
-async function cached<T>(key: string, load: () => Promise<T>): Promise<T> {
-	const now = Date.now();
-	const entry = cache.get(key);
-	if (entry && entry.expires > now) return (await entry.value) as T;
-	if (cache.size >= MAX_CACHE_ENTRIES) {
-		for (const [oldKey, oldEntry] of cache) {
-			if (oldEntry.expires <= now) cache.delete(oldKey);
-		}
-		// A Map keeps insertion order, so the first key is the oldest entry.
-		while (cache.size >= MAX_CACHE_ENTRIES) cache.delete(cache.keys().next().value as string);
-	}
-	const value = load();
-	cache.set(key, { expires: now + CACHE_TTL_MS, value });
-	value.catch(() => {
-		if (cache.get(key)?.value === value) cache.delete(key);
-	});
-	return await value;
 }
 
 function credentialText(value: unknown): string {
@@ -80,7 +60,7 @@ function credentialText(value: unknown): string {
  * and keep the credential ID.
  */
 async function cacheScope(ctx: XmlContext): Promise<string> {
-	const credentialId = ctx.getNode().credentials?.[XML_CREDENTIAL_TYPE]?.id ?? 'default';
+	const credentialId = getCredentialId(ctx, XML_CREDENTIAL_TYPE);
 	const credentials = await ctx.getCredentials(XML_CREDENTIAL_TYPE);
 	const { entityType } = credentials;
 	let entity = '';
@@ -227,8 +207,7 @@ export function parseInspectRecords(records: IDataObject[]): XmlObjectSummary[] 
 export function sortObjects(objects: XmlObjectSummary[]): XmlObjectSummary[] {
 	const rank = (object: XmlObjectSummary) => (isStandardXmlObject(object.name) ? 0 : 1);
 	return [...objects].sort(
-		(a, b) =>
-			rank(a) - rank(b) || a.label.localeCompare(b.label) || a.name.localeCompare(b.name),
+		(a, b) => rank(a) - rank(b) || a.label.localeCompare(b.label) || a.name.localeCompare(b.name),
 	);
 }
 
@@ -242,7 +221,7 @@ export async function getObjectFields(
 	docparid?: string,
 ): Promise<XmlObjectDefinition> {
 	const key = `lookup|${await cacheScope(ctx)}|${object}|${docparid ?? ''}`;
-	return await cached(key, async () => {
+	return await cache.get(key, async () => {
 		const response = await xmlRequest.call(ctx, {
 			functions: [lookup(object, docparid || undefined, randomUUID())],
 		});
@@ -257,7 +236,7 @@ export async function getObjectFields(
  */
 export async function listObjects(ctx: XmlContext): Promise<XmlObjectSummary[]> {
 	const key = `inspect|${await cacheScope(ctx)}`;
-	return await cached(key, async () => {
+	return await cache.get(key, async () => {
 		const response = await xmlRequest.call(ctx, { functions: [inspect('*', false, randomUUID())] });
 		const result = getResult(ctx, response);
 		return sortObjects(parseInspectRecords(result.data?.records ?? []));

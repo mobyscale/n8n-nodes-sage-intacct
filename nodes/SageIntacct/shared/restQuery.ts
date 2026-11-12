@@ -2,9 +2,10 @@ import type { IDataObject, IExecuteFunctions, INodePropertyOptions } from 'n8n-w
 import { NodeOperationError } from 'n8n-workflow';
 
 import { restRequest } from '../transport/rest';
-import { isPlainObject, parseJsonValue } from './restValues';
+import { QUERY_PATH } from './constants';
+import type { NodeContext } from './values';
+import { isPlainObject, parseJsonValue } from './values';
 
-export const QUERY_PATH = '/services/core/query';
 export const MAX_QUERY_SIZE = 4000;
 
 /** The filter operators of the query service, from the public OpenAPI spec. */
@@ -48,15 +49,13 @@ export interface QueryFilter {
 	filterExpression?: string;
 }
 
+export interface RestFilterJson extends QueryFilter {
+	filterParameters?: IDataObject;
+}
+
 export interface QueryBody extends IDataObject {
 	object: string;
 	fields: string[];
-}
-
-/** Splits a comma-separated text or an array into unique, trimmed names. */
-export function toFieldList(value: unknown): string[] {
-	const entries = Array.isArray(value) ? value : String(value ?? '').split(',');
-	return [...new Set(entries.map((entry) => String(entry).trim()).filter(Boolean))];
 }
 
 function toList(value: unknown): unknown[] {
@@ -103,15 +102,17 @@ export function buildConditionFilters(conditions: FilterCondition[]): IDataObjec
 	});
 }
 
+const FILTER_JSON_KEYS = new Set(['filters', 'filterExpression', 'filterParameters']);
+
 /**
- * Reads the Filter (JSON) option. It can be an array of filter conditions, or an object with
- * `filters` and an optional `filterExpression`.
+ * Reads a Filter (JSON) value of the query service: an array of filter conditions, or an object with
+ * `filters`, `filterExpression` and `filterParameters`. Returns undefined when the value sets nothing.
  */
-export function parseFilterJson(
-	ctx: IExecuteFunctions,
+export function parseRestFilterJson(
+	ctx: NodeContext,
 	raw: unknown,
-	itemIndex: number,
-): QueryFilter | undefined {
+	itemIndex?: number,
+): RestFilterJson | undefined {
 	const parsed = parseJsonValue(ctx, raw, itemIndex, 'Filter (JSON)');
 	if (parsed === undefined || parsed === null) return undefined;
 	const invalid = () =>
@@ -120,20 +121,18 @@ export function parseFilterJson(
 			description:
 				'Use an array such as [{"$eq": {"status": "active"}}] or an object such as {"filters": [...], "filterExpression": "1 or 2"}.',
 		});
-	if (Array.isArray(parsed)) {
-		if (!parsed.every(isPlainObject)) throw invalid();
-		return parsed.length > 0 ? { filters: parsed as IDataObject[] } : undefined;
-	}
-	if (!isPlainObject(parsed) || !Array.isArray(parsed.filters)) throw invalid();
-	if (!parsed.filters.every(isPlainObject)) throw invalid();
-	if (parsed.filterExpression !== undefined && typeof parsed.filterExpression !== 'string') {
-		throw invalid();
-	}
-	if (parsed.filters.length === 0) return undefined;
-	return {
-		filters: parsed.filters as IDataObject[],
-		filterExpression: parsed.filterExpression as string | undefined,
-	};
+	const object = Array.isArray(parsed) ? { filters: parsed } : parsed;
+	if (!isPlainObject(object)) throw invalid();
+	if (Object.keys(object).some((key) => !FILTER_JSON_KEYS.has(key))) throw invalid();
+	const { filters = [], filterExpression, filterParameters } = object;
+	if (!Array.isArray(filters) || !filters.every(isPlainObject)) throw invalid();
+	if (filterExpression !== undefined && typeof filterExpression !== 'string') throw invalid();
+	if (filterParameters !== undefined && !isPlainObject(filterParameters)) throw invalid();
+	if (filters.length === 0 && !filterParameters) return undefined;
+	const result: RestFilterJson = { filters: filters as IDataObject[] };
+	if (filterExpression !== undefined) result.filterExpression = filterExpression;
+	if (filterParameters) result.filterParameters = filterParameters as IDataObject;
+	return result;
 }
 
 /**
@@ -146,7 +145,11 @@ export function buildQueryFilter(
 	customExpression?: string,
 	json?: QueryFilter,
 ): QueryFilter | undefined {
-	if (json) return json;
+	if (json && json.filters.length > 0) {
+		return json.filterExpression
+			? { filters: json.filters, filterExpression: json.filterExpression }
+			: { filters: json.filters };
+	}
 	if (conditions.length === 0) return undefined;
 	const filters = buildConditionFilters(conditions);
 	const expression = customExpression?.trim();

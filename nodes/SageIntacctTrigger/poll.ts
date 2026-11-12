@@ -42,18 +42,6 @@ interface RecordRow extends TriggerRow {
 	record: IDataObject;
 }
 
-/** A field list from a text with fields separated by commas. */
-export function toFieldList(value: unknown): string[] {
-	return [
-		...new Set(
-			String(value ?? '')
-				.split(',')
-				.map((field) => field.trim())
-				.filter(Boolean),
-		),
-	];
-}
-
 export function readMaxRecords(value: unknown): number {
 	const max = Number(value ?? DEFAULT_MAX_RECORDS);
 	return Number.isInteger(max) && max >= 1 ? max : DEFAULT_MAX_RECORDS;

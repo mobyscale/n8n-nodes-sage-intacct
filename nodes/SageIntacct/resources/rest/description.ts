@@ -314,7 +314,7 @@ const getManyProperties: INodeProperties[] = [
 				type: 'json',
 				default: '',
 				description:
-					'An advanced filter that replaces the Filters. Use an array such as [{"$eq": {"status": "active"}}] or an object such as {"filters": [...], "filterExpression": "1 or 2"}.',
+					'An advanced filter that replaces the Filters. Use an array such as [{"$eq": {"status": "active"}}] or an object such as {"filters": [...], "filterExpression": "1 or 2", "filterParameters": {...}}.',
 			},
 			{
 				displayName: 'Filter Expression',
