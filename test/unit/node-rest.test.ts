@@ -48,16 +48,19 @@ describe('REST description', () => {
 		expect(node.description.credentials?.[0]).toMatchObject({ name: 'sageIntacctOAuth2Api' });
 	});
 
-	it('lists one resource for each module plus Custom Object and Any Object', () => {
+	it('lists one resource for each module plus Custom Object, Any Object and Service', () => {
 		const resource = properties.find(
 			(property) =>
 				property.name === 'resource' &&
 				property.displayOptions?.show?.authentication?.includes('oAuth2'),
 		);
 		const values = (resource?.options ?? []).map((option) => (option as { value: string }).value);
-		expect(values).toHaveLength(getModules().length + 2);
+		expect(values).toHaveLength(getModules().length + 3);
 		expect(values).toContain('customObject');
 		expect(values).toContain('anyObject');
+		expect(values).toContain('service');
+		const names = (resource?.options ?? []).map((option) => option.name);
+		expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b)));
 		expect(values).toContain(resource?.default);
 	});
 

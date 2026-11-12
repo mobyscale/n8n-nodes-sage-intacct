@@ -14,11 +14,13 @@ export interface SentRequest {
 	path: string;
 	qs?: IDataObject;
 	body?: unknown;
+	headers?: IDataObject;
+	options: IHttpRequestOptions;
 }
 
-export type RestResponder =
-	| { statusCode?: number; body?: unknown }
-	| ((request: SentRequest) => { statusCode?: number; body?: unknown });
+type Reply = { statusCode?: number; body?: unknown; headers?: IDataObject };
+
+export type RestResponder = Reply | ((request: SentRequest) => Reply);
 
 export const ok = (body: unknown, statusCode = 200) => ({ statusCode, body });
 
@@ -101,12 +103,18 @@ export function createRestHttpMock(responses: RestResponder[]) {
 				path: String(options.url).replace('https://api.intacct.com/ia/api/v1', ''),
 				qs: options.qs as IDataObject | undefined,
 				body: options.body,
+				headers: options.headers,
+				options,
 			};
 			requests.push(request);
 			const next = responses.shift();
 			if (next === undefined) throw new Error(`No more mocked responses for ${request.path}`);
 			const reply = typeof next === 'function' ? next(request) : next;
-			return { statusCode: reply.statusCode ?? 200, body: reply.body ?? '', headers: {} };
+			return {
+				statusCode: reply.statusCode ?? 200,
+				body: reply.body ?? '',
+				headers: reply.headers ?? {},
+			};
 		},
 	);
 	return { requests, httpRequestWithAuthentication };
@@ -126,6 +134,11 @@ export function createRestExecuteContext(
 	options: { continueOnFail?: boolean; inputs?: IDataObject[] } = {},
 ) {
 	const http = createRestHttpMock(responses);
+	const prepareBinaryData = vi.fn(async (data: Buffer, fileName?: string, mimeType?: string) => ({
+		data: data.toString('base64'),
+		fileName,
+		mimeType: mimeType ?? 'application/octet-stream',
+	}));
 	const ctx = {
 		getInputData: () => parameters.map((_, index) => ({ json: options.inputs?.[index] ?? {} })),
 		getNodeParameter: (name: string, itemIndex: number, fallback?: unknown) =>
@@ -133,9 +146,12 @@ export function createRestExecuteContext(
 		getNode: () => node,
 		getCredentials: async () => ({ maxConcurrentRequests: 2 }),
 		continueOnFail: () => options.continueOnFail === true,
-		helpers: { httpRequestWithAuthentication: http.httpRequestWithAuthentication },
+		helpers: {
+			httpRequestWithAuthentication: http.httpRequestWithAuthentication,
+			prepareBinaryData,
+		},
 	} as unknown as IExecuteFunctions;
-	return { ctx, ...http };
+	return { ctx, prepareBinaryData, ...http };
 }
 
 export function createRestLoadOptionsContext(

@@ -5,8 +5,8 @@ import type {
 	ResourceMapperFields,
 } from 'n8n-workflow';
 
-import type { CatalogActionField } from '../catalog';
-import { getObject } from '../catalog';
+import type { CatalogActionField, CatalogServiceField } from '../catalog';
+import { getObject, getService } from '../catalog';
 import type { RestModelField } from '../discovery/rest';
 import { getObjectModel } from '../discovery/rest';
 import { getPickerRestPath } from '../shared/restObject';
@@ -141,4 +141,45 @@ export async function getRestActionFields(
 		removed: !field.required,
 	}));
 	return { fields };
+}
+
+function toServiceMapperField(field: CatalogServiceField): ResourceMapperField {
+	const hasEnum = (field.enum ?? []).length > 0;
+	return {
+		id: field.name,
+		displayName: field.name,
+		defaultMatch: false,
+		canBeUsedToMatch: false,
+		required: field.required,
+		display: true,
+		type: hasEnum ? 'options' : toActionMapperType(field),
+		removed: !field.required,
+		...(hasEnum ? { options: (field.enum ?? []).map((value) => ({ name: value, value })) } : {}),
+	};
+}
+
+/** Request body fields of the selected service from the catalog. It does not call the API. */
+export async function getRestServiceFields(
+	this: ILoadOptionsFunctions,
+): Promise<ResourceMapperFields> {
+	const service = getService(String(this.getNodeParameter('service', '') ?? ''));
+	if (!service || service.fields.length === 0) {
+		return {
+			fields: [],
+			emptyFieldsNotice:
+				'The catalog has no body fields for this service. Use Additional Fields (JSON).',
+		};
+	}
+	return { fields: service.fields.map(toServiceMapperField) };
+}
+
+/** Query parameters of the selected service from the catalog. It does not call the API. */
+export async function getRestServiceQueryParameters(
+	this: ILoadOptionsFunctions,
+): Promise<ResourceMapperFields> {
+	const service = getService(String(this.getNodeParameter('service', '') ?? ''));
+	if (!service || service.queryParameters.length === 0) {
+		return { fields: [], emptyFieldsNotice: 'This service has no query parameters' };
+	}
+	return { fields: service.queryParameters.map(toServiceMapperField) };
 }

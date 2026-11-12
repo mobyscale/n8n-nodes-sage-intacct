@@ -87,15 +87,14 @@ export function parseJsonObject(
 }
 
 /**
- * Reads a field mapper and the Additional Fields (JSON) of an item and returns the request body.
- * Dotted field IDs become nested objects, mapper dates become YYYY-MM-DD and empty mapper values are
- * skipped. The JSON values merge over the mapper values.
+ * Reads the values of a field mapper by field ID. Mapper dates become YYYY-MM-DD and empty values are
+ * skipped.
  */
-export function readMappedBody(
+export function readMapperValues(
 	ctx: IExecuteFunctions,
 	itemIndex: number,
 	mapperParameter: string,
-): IDataObject {
+): Values {
 	const mapper = ctx.getNodeParameter(mapperParameter, itemIndex, {}) as MapperValue;
 	const schema = mapper.schema ?? [];
 	const known = new Set(schema.map((field) => field.id));
@@ -129,7 +128,19 @@ export function readMappedBody(
 		}
 		values[id] = value;
 	}
+	return values;
+}
 
+/**
+ * Reads a field mapper and the Additional Fields (JSON) of an item and returns the request body.
+ * Dotted field IDs become nested objects. The JSON values merge over the mapper values.
+ */
+export function readMappedBody(
+	ctx: IExecuteFunctions,
+	itemIndex: number,
+	mapperParameter: string,
+): IDataObject {
+	const values = readMapperValues(ctx, itemIndex, mapperParameter);
 	let body: Values;
 	try {
 		body = expandDotted(values);

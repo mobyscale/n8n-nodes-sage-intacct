@@ -9,6 +9,7 @@ These resources use the **OAuth2** authentication and the **Sage Intacct OAuth2 
 | A module      | One resource for each module of the REST API, for example Accounts Receivable            |
 | Custom Object | A custom object of the Platform Services. You type its path                              |
 | Any Object    | An object that the module lists do not show, for example a new object. You type its path |
+| Service       | A service of the REST API, for example a report. See [Services](#services)               |
 
 Each module resource has an **Object** picker. The picker lists the standard objects of the module with their descriptions. [REST objects](rest-objects.md) lists all objects with their operations, actions and default fields.
 
@@ -149,6 +150,44 @@ With **Return Full Record**, the node reads the written records in more composit
 
 The Sage Intacct docs do not say whether a composite request counts as one API transaction or as one for each sub-request. Look at the API usage of your company to find out.
 
+## Services
+
+The **Service** resource has one operation, **Call**. It calls a service of the REST API, for example a report, the query service or the composite service. [REST objects](rest-objects.md#services) lists all services with their query parameters and body fields.
+
+- The **Service** picker lists the services of the catalog. The name comes from the path, for example **Reports: General Ledger Trial Balance** for `POST /services/reports/general-ledger/trial-balance`. The picker does not call the API.
+- **Query Parameters** is a field mapper with the query parameters of the service from the catalog. It shows only for services that have query parameters. A GET service sends them in the URL.
+- **Service Fields** is a field mapper with the top-level fields of the request body from the catalog. It shows only for POST services. Fields with a list of values show a dropdown. Fields with a name that ends in `Date` show a date picker, and the node sends them as `YYYY-MM-DD`. Object fields, for example `parameters` of a report, take a JSON object.
+- **Additional Fields (JSON)** merges more body fields over the service fields. Nested objects merge, and arrays and other values replace. For a service that takes a list, for example the composite service, enter a JSON array. A JSON array cannot merge with service fields.
+
+### Output
+
+| Response                           | Output                                                                                                    |
+| ---------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `ia::result` is a list             | One item for each entry. With **Split Results Into Items** off, one item with `ia::result` and `ia::meta` |
+| `ia::result` is an object          | One item with the object                                                                                  |
+| An empty response, for example 204 | One item `{ "success": true }`                                                                            |
+| A file, for example an export      | One item with the file in the binary field of **Put Output File in Field** (default `data`)               |
+
+The node drops `ia::meta` when it splits a list, and for an object result. For an object result, `ia::meta` holds only the counts of the one request. For a list, `ia::meta` holds the total count and the paging values, for example `next`. Turn off **Split Results Into Items** when you need them.
+
+The node sends a POST service request one time when the gateway returns 502, 503 or 504, because the service can change data. The query service only reads data, so the node sends it again after such an error.
+
+### Reports and Wait for Completion
+
+A report service, for example **Reports: General Ledger Trial Balance**, starts a report job. The response has the `reportId` and the status `submitted`. The report runs later. The **Reports: Status** service returns the status, and **Reports: Download** returns the file of a report that Sage Intacct stores.
+
+The **Wait for Completion** option shows for the report services and for **Reports: Stored Reports**. When it is on, the node:
+
+1. Calls `GET /services/reports/status` with the `reportId`, `outputType` and `outputLocation` of the response. The first check is after 2 seconds. The delay doubles after each check, up to 30 seconds.
+2. Stops when the status is `completed`, `failed` or `canceled`.
+3. Downloads a completed report with `outputLocation` `intacct` from `GET /services/reports/download`. The output item has the final status in the JSON and the file in the binary field. Turn off **Download Report** to get only the final status.
+
+A report with the status `failed` or `canceled`, and a report in cloud storage, give the final status. When the **Max Wait Time (Minutes)** (default 5) is over, the item fails. The error message has the report ID, so you can check the status later with the **Reports: Status** service.
+
+Each status check is one API transaction. A report that runs for 5 minutes needs about 13 checks. The download is one more transaction.
+
+The bulk service (`POST /services/bulk/job/create`) has no Wait for Completion option. Its request needs a job file upload, and the node sends only JSON. Use **Bulk: Job Status** to check a bulk job.
+
 ## API transactions
 
 | Action                          | API transactions                                  |
@@ -160,3 +199,6 @@ The Sage Intacct docs do not say whether a composite request counts as one API t
 | Run Action                      | 1                                                 |
 | Model of an object              | 1 for each credential and object every 10 minutes |
 | Action picker and action fields | 0. They use the catalog                           |
+| Service call                    | 1                                                 |
+| Wait for Completion             | 1 for each status check, 1 for the download       |
+| Service picker and mappers      | 0. They use the catalog                           |
