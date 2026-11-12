@@ -48,9 +48,12 @@ describe('Query: Run with the query function', () => {
 					queryFunction: 'query',
 					queryFilter: JSON.stringify(filter),
 					queryFields: '*',
-					sort: { rules: [{ field: 'CUSTOMERID', direction: 'ascending' }] },
 					limit: 2,
-					queryOptions: { docparid: '', showPrivate: true },
+					queryOptions: {
+						docparid: '',
+						showPrivate: true,
+						sort: { rules: [{ field: 'CUSTOMERID', direction: 'ascending' }] },
+					},
 				}),
 			],
 			[

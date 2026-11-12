@@ -84,6 +84,7 @@ export function readMappedBody(
 	ctx: IExecuteFunctions,
 	itemIndex: number,
 	mapperParameter: string,
+	optionsParameter: string,
 ): IDataObject {
 	const values = readMapperValues(ctx, itemIndex, mapperParameter);
 	let body: Values;
@@ -94,9 +95,19 @@ export function readMappedBody(
 	}
 	const additional = parseJsonObject(
 		ctx,
-		ctx.getNodeParameter('additionalFieldsJson', itemIndex, '{}'),
+		readAdditionalFieldsJson(ctx, itemIndex, optionsParameter),
 		itemIndex,
 		'Additional Fields (JSON)',
 	);
 	return deepMerge(body, additional) as IDataObject;
+}
+
+/** The Additional Fields (JSON) option of an options collection. */
+export function readAdditionalFieldsJson(
+	ctx: IExecuteFunctions,
+	itemIndex: number,
+	optionsParameter: string,
+): unknown {
+	const options = ctx.getNodeParameter(optionsParameter, itemIndex, {}) as IDataObject;
+	return options.additionalFieldsJson ?? '{}';
 }

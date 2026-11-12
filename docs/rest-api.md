@@ -85,7 +85,7 @@ Reads records with the query service, `POST /services/core/query`. Use **Return 
 
 ### Filters
 
-**Filters** holds a list of conditions. **Match** sets whether a record must match all conditions (`and`) or any condition (`or`). The **Filter Expression** option replaces Match. It combines the conditions by their position, from 1, for example `(1 and 2) or 3`.
+**Filters** holds a list of conditions. The **Match** option sets whether a record must match all conditions (`and`) or any condition (`or`). The default is all conditions. The **Filter Expression** option replaces Match. It combines the conditions by their position, from 1, for example `(1 and 2) or 3`.
 
 | Operator                            | Spec operator                   | Value                                       |
 | ----------------------------------- | ------------------------------- | ------------------------------------------- |
@@ -116,7 +116,7 @@ An array of filter conditions without `filterExpression` is also valid. The serv
 
 ### Sort and options
 
-**Sort** sets the order with a field and a direction. More rules give a second and third order.
+The **Sort** option sets the order with a field and a direction. More rules give a second and third order. Match, Sort and the options in the next table are in the **Options** of Get Many.
 
 | Option                   | Spec parameter                             | Default |
 | ------------------------ | ------------------------------------------ | ------- |
@@ -139,7 +139,7 @@ An array of filter conditions without `filterExpression` is also valid. The serv
 - Dotted field names become nested objects. `customer.id` with the value `C-0001` becomes `{ "customer": { "id": "C-0001" } }`.
 - Empty values are not sent.
 
-**Additional Fields (JSON)** holds more fields as a JSON object. The values merge over the mapper values. Nested objects merge, and arrays and other values replace. Use it for lines and other lists:
+The **Additional Fields (JSON)** option holds more fields as a JSON object. The values merge over the mapper values. Nested objects merge, and arrays and other values replace. Use it for lines and other lists:
 
 ```json
 { "lines": [{ "glAccount": { "id": "10.100" }, "txnAmount": "10.00" }] }
@@ -169,7 +169,7 @@ Runs a workflow action of an object, for example `submit`, `approve` or `reverse
 - The **Action** picker lists the actions of the object from the catalog. It does not call the API. For an object that is not in the catalog, use **By Name** and type the action name, for example `submit`.
 - **Record** is the record to run the action on. Pick it from the list or enter its key. The node sends it as the `key` field of the request. All actions of the catalog have this field. A `key` in **Additional Fields (JSON)** replaces it.
 - **Action Fields** is a field mapper with the request fields of the action from the catalog. At first it shows only the required fields. Add other fields from the list. The mapper does not show the `key` field. Fields with a name that ends in `Date` show a date picker, and the node sends them as `YYYY-MM-DD`.
-- **Additional Fields (JSON)** merges more request fields over the action fields.
+- The **Additional Fields (JSON)** option merges more request fields over the action fields.
 
 The output is the result that the API returns.
 
@@ -190,7 +190,7 @@ The **Service** resource has one operation, **Call**. It calls a service of the 
 - The **Service** picker lists the services of the catalog. The name comes from the path, for example **Reports: General Ledger Trial Balance** for `POST /services/reports/general-ledger/trial-balance`. The picker does not call the API. The catalog does not have the session service `GET /services/core/session/id`, because its result is a credential.
 - **Query Parameters** is a field mapper with the query parameters of the service from the catalog. It shows only for services that have query parameters. At first it shows only the required parameters. Add other parameters from the list. A GET service sends them in the URL.
 - **Service Fields** is a field mapper with the top-level fields of the request body from the catalog. It shows only for POST services. At first it shows only the required fields. Add other fields from the list. Fields with a list of values show a dropdown. Fields with a name that ends in `Date` show a date picker, and the node sends them as `YYYY-MM-DD`. Object fields, for example `parameters` of a report, take a JSON object.
-- **Additional Fields (JSON)** merges more body fields over the service fields. Nested objects merge, and arrays and other values replace. For a service that takes a list, for example the composite service, enter a JSON array. A JSON array cannot merge with service fields.
+- The **Additional Fields (JSON)** option merges more body fields over the service fields. Nested objects merge, and arrays and other values replace. For a service that takes a list, for example the composite service, enter a JSON array. A JSON array cannot merge with service fields.
 
 ### Output
 

@@ -28,4 +28,17 @@ describe.each([
 			expect(mapper.typeOptions?.resourceMapper?.addAllFields, mapper.name).toBe(false);
 		}
 	});
+
+	it('keeps optional parameters such as Sort, Match and Additional Fields (JSON) in a collection', () => {
+		const optional = /^(additionalFieldsJson|filterMatch|restFilterMatch|restSort|sort)$/;
+		const topLevel = description.properties.map((property) => property.name);
+		expect(topLevel.filter((name) => optional.test(name))).toEqual([]);
+	});
+
+	it('uses resource locators, not loaded dropdowns, for top-level pickers', () => {
+		const pickers = description.properties.filter(
+			(property) => property.typeOptions?.loadOptionsMethod,
+		);
+		expect(pickers.map((property) => `${property.name}:${property.type}`)).toEqual([]);
+	});
 });

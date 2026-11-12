@@ -53,7 +53,7 @@ The **From List** mode of **Record** (Get) and **Records** (Delete) searches the
 
 Reads many records. Use **Return All** or **Limit** (default 50). Each page is one API transaction. The **Page Size** option sets the number of records in one page (default 1000, maximum 2000).
 
-**Filters** holds a list of conditions. **Match** sets whether a record must match all conditions or any condition.
+**Filters** holds a list of conditions. The **Match** option sets whether a record must match all conditions or any condition. The default is all conditions.
 
 | Operator                            | Value                           |
 | ----------------------------------- | ------------------------------- |
@@ -89,7 +89,7 @@ The **Filter (JSON)** option takes a filter tree for complex conditions. A recor
 
 Operators: `equalto`, `notequalto`, `lessthan`, `lessthanorequalto`, `greaterthan`, `greaterthanorequalto`, `like`, `notlike` (with `value`), `in`, `notin`, `between` (with `values`), `isnull`, `isnotnull` (no value). An `and` or `or` node needs at least two children.
 
-**Sort** sets the order of the records. You can add more than one rule.
+The **Sort** option sets the order of the records. You can add more than one rule. Match and Sort are in the **Options** of Get Many.
 
 #### API Function
 
@@ -112,7 +112,7 @@ Some objects do not support the `query` function, or do not support all of their
 - Empty mapper values are not sent. To clear a field, set it to an empty string in **Additional Fields (JSON)**.
 - Dates from the date picker are written as `MM/DD/YYYY`, without a time zone conversion. Date and time (`TIMESTAMP`) fields are text fields in the mapper. Write them in the Sage Intacct format.
 
-**Additional Fields (JSON)** is an object with more fields. Its values replace mapper values with the same name. Nested objects become nested XML elements. An array becomes repeated elements, for example for transaction lines.
+The **Additional Fields (JSON)** option is an object with more fields. Its values replace mapper values with the same name. Nested objects become nested XML elements. An array becomes repeated elements, for example for transaction lines.
 
 The output of each item is the record that Sage Intacct returns, usually with the `RECORDNO` of the record.
 
@@ -161,7 +161,7 @@ The **Run** operation is for advanced users. It sends the filter as you write it
 | --------- | --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
 | Filter    | **Filter (JSON)**: a filter tree (see [Get Many](#get-many)). Empty returns all records | **Query**: the query string exactly as Intacct expects it. Empty returns all records |
 | Fields    | Separated by commas. `*` runs `lookup` and selects all fields of the object             | Separated by commas, or `*` for all fields                                           |
-| Sort      | Supported                                                                               | Not supported                                                                        |
+| Sort      | The **Sort** option                                                                     | Not supported                                                                        |
 | Paging    | `offset`                                                                                | `readMore` with the result ID                                                        |
 
 Both functions use **Return All** or **Limit**, and the **Page Size** option (maximum 2000). Each page is one API transaction. Use the **Document Type** option for transaction objects.

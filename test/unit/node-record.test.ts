@@ -156,13 +156,15 @@ describe('Record: Get Many with query', () => {
 							{ field: 'NAME', operator: 'isnotnull' },
 						],
 					},
-					filterMatch: 'and',
-					sort: {
-						rules: [
-							{ field: { __rl: true, mode: 'list', value: 'NAME' }, direction: 'descending' },
-						],
+					recordOptions: {
+						caseInsensitive: true,
+						filterMatch: 'and',
+						sort: {
+							rules: [
+								{ field: { __rl: true, mode: 'list', value: 'NAME' }, direction: 'descending' },
+							],
+						},
 					},
-					recordOptions: { caseInsensitive: true },
 				}),
 			],
 			[
@@ -208,8 +210,8 @@ describe('Record: Get Many with query', () => {
 							},
 						],
 					},
-					filterMatch: 'or',
 					recordOptions: {
+						filterMatch: 'or',
 						convertTypes: false,
 						selectFields: 'CUSTOMERID',
 						selectFieldNames: 'NAME, CUSTOMERID',
@@ -300,8 +302,11 @@ describe('Record: Get Many with readByQuery', () => {
 		const { ctx } = createExecuteContext(
 			[
 				params('getAll', {
-					sort: { rules: [{ field: 'NAME', direction: 'ascending' }] },
-					recordOptions: { apiFunction: 'readByQuery', convertTypes: false },
+					recordOptions: {
+						apiFunction: 'readByQuery',
+						convertTypes: false,
+						sort: { rules: [{ field: 'NAME', direction: 'ascending' }] },
+					},
 				}),
 			],
 			[],
@@ -334,8 +339,10 @@ describe('Record: Create and Update in batches', () => {
 					'DISPLAYCONTACT.EMAIL1': 'user@example.com',
 					STATUS: '',
 				}),
-				additionalFieldsJson: '{"DISPLAYCONTACT": {"PRINTAS": "Example Customer"}}',
-				recordOptions: { batchSize: 2 },
+				recordOptions: {
+					additionalFieldsJson: '{"DISPLAYCONTACT": {"PRINTAS": "Example Customer"}}',
+					batchSize: 2,
+				},
 			}),
 			params('create', {
 				recordFields: mapper({ CUSTOMERID: 'C-0002', NAME: 'Example Customer' }),
@@ -448,7 +455,7 @@ describe('Record: Create and Update in batches', () => {
 				params('update', { recordFields: mapper({ NAME: 'Example Customer' }) }),
 				params('update', {
 					recordFields: mapper({ RECORDNO: '10', NAME: 'Example Customer' }),
-					additionalFieldsJson: { CREDITLIMIT: 100 },
+					recordOptions: { additionalFieldsJson: { CREDITLIMIT: 100 } },
 				}),
 			],
 			[

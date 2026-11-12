@@ -38,8 +38,7 @@ describe.runIf(hasXml)('XML write operations on a test CLASS record', () => {
 			operation: 'create',
 			xmlObject,
 			recordFields: { mappingMode: 'defineBelow', value: { CLASSID: classId, NAME: classId } },
-			additionalFieldsJson: '{}',
-			recordOptions: {},
+			recordOptions: { additionalFieldsJson: '{}' },
 		});
 		expect(items).toHaveLength(1);
 		const json = items[0].json;
@@ -58,8 +57,7 @@ describe.runIf(hasXml)('XML write operations on a test CLASS record', () => {
 				mappingMode: 'defineBelow',
 				value: { RECORDNO: recordNo, DESCRIPTION: 'Updated by an integration test' },
 			},
-			additionalFieldsJson: '{}',
-			recordOptions: {},
+			recordOptions: { additionalFieldsJson: '{}' },
 		});
 		expect(items).toHaveLength(1);
 	});

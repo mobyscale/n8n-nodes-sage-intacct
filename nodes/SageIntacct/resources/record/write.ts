@@ -43,7 +43,7 @@ export function readRecordValues(ctx: IExecuteFunctions, itemIndex: number): Val
 	}
 	const additional = parseJsonObject(
 		ctx,
-		ctx.getNodeParameter('additionalFieldsJson', itemIndex, '{}'),
+		(ctx.getNodeParameter('recordOptions', itemIndex, {}) as Values).additionalFieldsJson ?? '{}',
 		itemIndex,
 		'Additional Fields (JSON)',
 	);

@@ -11,7 +11,7 @@ import {
 	readPageSize,
 	readSort,
 	returnAllProperties,
-	sortProperty,
+	sortOption,
 } from '../../shared/xmlRead';
 import { toFieldList } from '../../shared/values';
 import { getXmlObject, xmlObjectRLC } from '../../shared/xmlObject';
@@ -90,7 +90,6 @@ const description: INodeProperties[] = [
 			'The fields to return, separated by commas. With "*" the Query function reads the field list of the object first, and Read By Query returns all fields.',
 		displayOptions: show(),
 	},
-	sortProperty(show({ queryFunction: ['query'] })),
 	...returnAllProperties(show()),
 	{
 		displayName: 'Options',
@@ -132,6 +131,7 @@ const description: INodeProperties[] = [
 				description:
 					'Whether to include records that are private to entities. Only for the Query function.',
 			},
+			sortOption({ show: { '/queryFunction': ['query'] } }),
 		],
 	},
 ];
@@ -141,6 +141,7 @@ interface QueryResourceOptions {
 	docparid?: string;
 	pageSize?: number;
 	showPrivate?: boolean;
+	sort?: unknown;
 }
 
 async function run(
@@ -194,7 +195,7 @@ async function run(
 			object,
 			select,
 			filter,
-			orderBy: readSort(this.getNodeParameter('sort', itemIndex, {})),
+			orderBy: readSort(options.sort),
 			options: flags,
 			docparid,
 		},

@@ -8,6 +8,12 @@ The node uses the REST API first. It uses the XML Web Services API for what the 
 
 The **Authentication** parameter selects the API. **OAuth2** shows the REST resources. See [REST API](rest-api.md). **Web Services (XML)** shows the Record, Query and Custom XML Function resources. See [XML Web Services API](xml-api.md). The trigger supports both APIs. See [Trigger](trigger.md).
 
+## Parameters and pickers
+
+The node shows the required parameters of an operation at the top level, and the Filters, Return All and Limit of Get Many. Optional parameters, for example Sort, Match and **Additional Fields (JSON)**, are in the **Options** of the operation.
+
+You can pick each value from a list or type it. Objects, records, actions and the fields of filter and sort rules have a **From List** mode and a mode for the name, path, key or ID. Lists that call Sage Intacct say so in their hint, because each call is an API transaction.
+
 ## API transactions and cost
 
 Each call to Sage Intacct counts as an API transaction for your company. Your Sage Intacct contract can set a limit or a cost for these transactions. Keep the number of calls low.

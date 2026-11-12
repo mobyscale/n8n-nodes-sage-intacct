@@ -224,46 +224,6 @@ const getManyProperties: INodeProperties[] = [
 		],
 	},
 	{
-		displayName: 'Match',
-		name: 'restFilterMatch',
-		type: 'options',
-		options: [
-			{ name: 'All Conditions', value: 'and' },
-			{ name: 'Any Condition', value: 'or' },
-		],
-		default: 'and',
-		displayOptions: show(['getMany']),
-	},
-	{
-		displayName: 'Sort',
-		name: 'restSort',
-		type: 'fixedCollection',
-		typeOptions: { multipleValues: true, sortable: true },
-		placeholder: 'Add Sort Rule',
-		default: {},
-		description: 'The order of the records',
-		displayOptions: show(['getMany']),
-		options: [
-			{
-				displayName: 'Rule',
-				name: 'rules',
-				values: [
-					fieldLocator('searchRestFields', 'e.g. status'),
-					{
-						displayName: 'Direction',
-						name: 'direction',
-						type: 'options',
-						options: [
-							{ name: 'Ascending', value: 'asc' },
-							{ name: 'Descending', value: 'desc' },
-						],
-						default: 'asc',
-					},
-				],
-			},
-		],
-	},
-	{
 		displayName: 'Options',
 		name: 'restOptions',
 		type: 'collection',
@@ -319,7 +279,46 @@ const getManyProperties: INodeProperties[] = [
 				description:
 					'Whether to include records of private entities when you query from the top level of a multi-entity company',
 			},
+			{
+				displayName: 'Match',
+				name: 'filterMatch',
+				type: 'options',
+				options: [
+					{ name: 'All Conditions', value: 'and' },
+					{ name: 'Any Condition', value: 'or' },
+				],
+				default: 'and',
+				description: 'Whether a record must match all conditions of the Filters or at least one',
+			},
 			returnAllFieldsOption,
+			{
+				displayName: 'Sort',
+				name: 'sort',
+				type: 'fixedCollection',
+				typeOptions: { multipleValues: true, sortable: true },
+				placeholder: 'Add Sort Rule',
+				default: {},
+				description: 'The order of the records',
+				options: [
+					{
+						displayName: 'Rule',
+						name: 'rules',
+						values: [
+							fieldLocator('searchRestFields', 'e.g. status'),
+							{
+								displayName: 'Direction',
+								name: 'direction',
+								type: 'options',
+								options: [
+									{ name: 'Ascending', value: 'asc' },
+									{ name: 'Descending', value: 'desc' },
+								],
+								default: 'asc',
+							},
+						],
+					},
+				],
+			},
 		],
 	},
 ];
@@ -347,15 +346,6 @@ const writeProperties: INodeProperties[] = [
 		displayOptions: show(['create', 'update']),
 	},
 	{
-		displayName: 'Additional Fields (JSON)',
-		name: 'additionalFieldsJson',
-		type: 'json',
-		default: '{}',
-		description:
-			'More fields as a JSON object. These values merge over the mapper values. Use nested objects for groups and references, and arrays for lines, for example {"lines": [{"txnAmount": "10.00"}]}.',
-		displayOptions: show(['create', 'update']),
-	},
-	{
 		displayName: 'Options',
 		name: 'restOptions',
 		type: 'collection',
@@ -363,6 +353,14 @@ const writeProperties: INodeProperties[] = [
 		default: {},
 		displayOptions: show(['create', 'update']),
 		options: [
+			{
+				displayName: 'Additional Fields (JSON)',
+				name: 'additionalFieldsJson',
+				type: 'json',
+				default: '{}',
+				description:
+					'More fields as a JSON object. These values merge over the mapper values. Use nested objects for groups and references, and arrays for lines, for example {"lines": [{"txnAmount": "10.00"}]}.',
+			},
 			batchSizeOption,
 			{
 				displayName: 'Load Reference Values',
@@ -454,13 +452,22 @@ const runActionProperties: INodeProperties[] = [
 		displayOptions: show(['runAction']),
 	},
 	{
-		displayName: 'Additional Fields (JSON)',
-		name: 'additionalFieldsJson',
-		type: 'json',
-		default: '{}',
-		description:
-			'More request fields as a JSON object. These values merge over the action field values.',
+		displayName: 'Options',
+		name: 'restOptions',
+		type: 'collection',
+		placeholder: 'Add Option',
+		default: {},
 		displayOptions: show(['runAction']),
+		options: [
+			{
+				displayName: 'Additional Fields (JSON)',
+				name: 'additionalFieldsJson',
+				type: 'json',
+				default: '{}',
+				description:
+					'More request fields as a JSON object. These values merge over the action field values and the key of the record.',
+			},
+		],
 	},
 ];
 

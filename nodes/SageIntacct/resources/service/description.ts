@@ -133,15 +133,6 @@ export function serviceDescription(): INodeProperties[] {
 			displayOptions: show(postServices),
 		},
 		{
-			displayName: 'Additional Fields (JSON)',
-			name: 'additionalFieldsJson',
-			type: 'json',
-			default: '{}',
-			description:
-				'More request fields as a JSON object. These values merge over the service fields. For a service that takes a list, for example the composite service, enter a JSON array.',
-			displayOptions: show(postServices),
-		},
-		{
 			displayName: 'Options',
 			name: 'serviceOptions',
 			type: 'collection',
@@ -149,6 +140,15 @@ export function serviceDescription(): INodeProperties[] {
 			default: {},
 			displayOptions: show(),
 			options: [
+				{
+					displayName: 'Additional Fields (JSON)',
+					name: 'additionalFieldsJson',
+					type: 'json',
+					default: '{}',
+					description:
+						'More request fields as a JSON object. These values merge over the service fields. For a service that takes a list, for example the composite service, enter a JSON array.',
+					displayOptions: { show: { '/service': postServices } },
+				},
 				{
 					displayName: 'Download Report',
 					name: 'downloadReport',
