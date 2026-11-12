@@ -1,9 +1,10 @@
 import type { IDataObject, IExecuteFunctions } from 'n8n-workflow';
 import { NodeOperationError } from 'n8n-workflow';
+import { randomUUID } from 'node:crypto';
 
 import type { RestOperation } from '../../shared/restObject';
 import { assertOperationSupported, getRestTarget } from '../../shared/restObject';
-import { restRequest, toRestApiError } from '../../transport/rest';
+import { IDEMPOTENCY_KEY_HEADER, restRequest, toRestApiError } from '../../transport/rest';
 import type { BulkItemOutcome, BulkOperationContext, OperationResult } from '../types';
 import { objectPath, readKey, readRestOptions, readWriteBody, resultOf } from './operations';
 
@@ -15,6 +16,7 @@ export const DEFAULT_BATCH_SIZE = 10;
 export interface SubRequest {
 	method: 'GET' | 'POST' | 'PATCH' | 'DELETE';
 	path: string;
+	headers?: { [IDEMPOTENCY_KEY_HEADER]?: string };
 	body?: IDataObject;
 }
 
@@ -24,6 +26,19 @@ export interface BulkEntry {
 }
 
 export type EntryOutcome = { result: IDataObject } | { error: unknown };
+
+function isWrite(request: SubRequest): boolean {
+	return request.method === 'POST' || request.method === 'PATCH';
+}
+
+/**
+ * Gives a POST or PATCH sub-request its own Idempotency-Key. The entry keeps the key when the node
+ * sends it again in a later composite request, because the body does not change.
+ */
+export function withIdempotencyKey(request: SubRequest): SubRequest {
+	if (!isWrite(request) || request.headers?.[IDEMPOTENCY_KEY_HEADER]) return request;
+	return { ...request, headers: { ...request.headers, [IDEMPOTENCY_KEY_HEADER]: randomUUID() } };
+}
 
 export function readBatchSize(ctx: IExecuteFunctions, itemIndex: number): number {
 	const options = readRestOptions(ctx, itemIndex) as { batchSize?: unknown };
@@ -75,9 +90,13 @@ export async function runComposite(
 
 		if (batch.length === 1) {
 			const [entry] = batch;
+			const { method, path, body, headers } = entry.request;
 			try {
 				const response = await restRequest.call(ctx, {
-					...entry.request,
+					method,
+					path,
+					body,
+					idempotencyKey: headers?.[IDEMPOTENCY_KEY_HEADER],
 					itemIndex: entry.itemIndex,
 				});
 				outcomes.set(entry, { result: resultOf(response) });
@@ -94,6 +113,7 @@ export async function runComposite(
 				path: COMPOSITE_PATH,
 				body: batch.map((entry) => entry.request as unknown as IDataObject),
 				itemIndex: batch[0].itemIndex,
+				idempotent: batch.some((entry) => isWrite(entry.request)) ? undefined : true,
 			});
 			results = Array.isArray(response['ia::result'])
 				? (response['ia::result'] as IDataObject[])
@@ -165,7 +185,11 @@ async function runBulk(
 			const target = getRestTarget(ctx, itemIndex);
 			assertOperationSupported(ctx, target, operation, itemIndex);
 			const { request, ...rest } = prepare(ctx, itemIndex, target.path);
-			prepared.push({ entry: { itemIndex, request }, path: target.path, ...rest });
+			prepared.push({
+				entry: { itemIndex, request: withIdempotencyKey(request) },
+				path: target.path,
+				...rest,
+			});
 		} catch (error) {
 			outcomes.push({ itemIndex, error });
 		}
