@@ -3,6 +3,7 @@ import type { INodePropertyOptions } from 'n8n-workflow';
 import { getModules } from '../../catalog';
 import { ANY_OBJECT_RESOURCE, CUSTOM_OBJECT_RESOURCE } from '../../shared/restObject';
 import type { OperationHandler, ResourceModule } from '../types';
+import { createMany, deleteMany, updateMany } from './bulk';
 import { restDescription } from './description';
 import { create, deleteRecord, get, getMany, update } from './operations';
 import { runAction } from './runAction';
@@ -43,4 +44,5 @@ export const restResources: ResourceModule[] = options.map((option, index) => ({
 	authentications: ['oAuth2'],
 	description: index === 0 ? restDescription() : [],
 	operations,
+	bulkOperations: { create: createMany, delete: deleteMany, update: updateMany },
 }));

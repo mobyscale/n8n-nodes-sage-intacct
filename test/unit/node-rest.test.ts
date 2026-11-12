@@ -532,10 +532,10 @@ describe('operation checks and errors', () => {
 	it('returns the error with pairedItem and goes on with Continue On Fail', async () => {
 		const { output } = await run(
 			[
-				{ ...customer, operation: 'delete', key: '10' },
-				{ ...customer, operation: 'delete', key: '11' },
+				{ ...customer, operation: 'get', key: '10', restOptions: { returnAllFields: true } },
+				{ ...customer, operation: 'get', key: '11', restOptions: { returnAllFields: true } },
 			],
-			[apiError(404, 'notFound', 'Record not found'), { statusCode: 204 }],
+			[apiError(404, 'notFound', 'Record not found'), ok({ 'ia::result': { key: '11' } })],
 			{ continueOnFail: true },
 		);
 		expect(output).toEqual([
@@ -543,7 +543,7 @@ describe('operation checks and errors', () => {
 				json: expect.objectContaining({ error: expect.stringContaining('notFound') }),
 				pairedItem: { item: 0 },
 			},
-			{ json: { deleted: true, key: '11' }, pairedItem: { item: 1 } },
+			{ json: { key: '11' }, pairedItem: { item: 1 } },
 		]);
 	});
 });

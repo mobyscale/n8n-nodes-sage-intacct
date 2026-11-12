@@ -4,6 +4,7 @@ import { getModules, getObjects } from '../../catalog';
 import { FILTER_OPERATORS } from '../../shared/restQuery';
 import { ANY_OBJECT_RESOURCE, CUSTOM_OBJECT_RESOURCE } from '../../shared/restObject';
 import { returnAllProperties } from '../../shared/xmlRead';
+import { DEFAULT_BATCH_SIZE, MAX_BATCH_SIZE } from './bulk';
 
 export const REST_RESOURCES = [
 	...getModules().map((module) => module.key),
@@ -113,6 +114,15 @@ const objectPathProperties: INodeProperties[] = [
 		displayOptions: { show: { resource: [ANY_OBJECT_RESOURCE] } },
 	},
 ];
+
+const batchSizeOption: INodeProperties = {
+	displayName: 'Batch Size',
+	name: 'batchSize',
+	type: 'number',
+	typeOptions: { minValue: 1, maxValue: MAX_BATCH_SIZE },
+	default: DEFAULT_BATCH_SIZE,
+	description: `The number of input items that the node sends in one composite request. The maximum is ${MAX_BATCH_SIZE}. Use 1 to send one request for each item.`,
+};
 
 const keyDescription = 'The key of the record, a number that Sage Intacct assigns';
 
@@ -382,6 +392,7 @@ const writeProperties: INodeProperties[] = [
 		default: {},
 		displayOptions: show(['create', 'update']),
 		options: [
+			batchSizeOption,
 			{
 				displayName: 'Return Full Record',
 				name: 'returnFullRecord',
@@ -391,6 +402,15 @@ const writeProperties: INodeProperties[] = [
 					'Whether to read the full record after the write. This is one more API transaction for each record. If off, the node returns the key, ID and href.',
 			},
 		],
+	},
+	{
+		displayName: 'Options',
+		name: 'restOptions',
+		type: 'collection',
+		placeholder: 'Add Option',
+		default: {},
+		displayOptions: show(['delete']),
+		options: [batchSizeOption],
 	},
 ];
 
