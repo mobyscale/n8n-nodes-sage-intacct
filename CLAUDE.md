@@ -88,6 +88,9 @@ User documentation is in `README.md` and `docs/`. `AGENTS.md` and `.agents/*.md`
 - Integration tests: `test/integration/*.test.ts`. Run them only with explicit approval of the maintainer. Sage Intacct
   charges for each API transaction, so keep the calls few. They are read-only by default. Write tests use `RUN_WRITE_TESTS=true`
   and act only on records that the test created, with the prefix `__n8n-test-<timestamp>`.
+- Setup is in `.env.example` (copy it to `.env`, which Git ignores). Without `.env`, all suites skip. The config
+  `vitest.integration.config.mts` reads `.env` and passes the values with `provide`, because test files cannot use `process` or
+  `fs`. `test/integration/harness.ts` has the fake n8n context. Tests check structure only. They never print data.
 
 ## Rules for public content
 
