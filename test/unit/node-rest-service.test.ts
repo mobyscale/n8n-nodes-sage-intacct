@@ -27,13 +27,21 @@ const TRIAL_BALANCE = 'POST services/reports/general-ledger/trial-balance';
 const REPORT_STATUS = 'GET services/reports/status';
 const QUERY = 'POST services/core/query';
 
-const base = (service: string, extra: IDataObject = {}): IDataObject => ({
-	authentication: 'oAuth2',
-	resource: 'service',
-	operation: 'call',
-	service,
-	...extra,
-});
+/** The parameters of a call. Additional Fields (JSON) goes into the Options collection. */
+const base = (service: string, extra: IDataObject = {}): IDataObject => {
+	const { additionalFieldsJson, serviceOptions, ...rest } = extra;
+	return {
+		authentication: 'oAuth2',
+		resource: 'service',
+		operation: 'call',
+		service,
+		...rest,
+		serviceOptions: {
+			...(serviceOptions as IDataObject | undefined),
+			...(additionalFieldsJson === undefined ? {} : { additionalFieldsJson }),
+		},
+	};
+};
 
 const json = (value: unknown, statusCode = 200) => ({
 	statusCode,

@@ -264,14 +264,14 @@ describe('Get Many', () => {
 							{ field: 'onHold', operator: '$eq', value: 'false' },
 						],
 					},
-					restFilterMatch: 'or',
-					restSort: {
-						rules: [
-							{ field: { __rl: true, mode: 'list', value: 'name' }, direction: 'desc' },
-							{ field: { __rl: true, mode: 'list', value: '' }, direction: 'asc' },
-						],
-					},
 					restOptions: {
+						filterMatch: 'or',
+						sort: {
+							rules: [
+								{ field: { __rl: true, mode: 'list', value: 'name' }, direction: 'desc' },
+								{ field: { __rl: true, mode: 'list', value: '' }, direction: 'asc' },
+							],
+						},
 						additionalFieldNames: 'creditLimit, name',
 						caseSensitive: false,
 						includePrivate: true,
@@ -447,8 +447,10 @@ describe('Create and Update', () => {
 						},
 						[{ id: 'activationDate', type: 'dateTime' }],
 					),
-					additionalFieldsJson:
-						'{"term": {"key": "3"}, "contacts": {"primary": {"id": "Example Customer"}}}',
+					restOptions: {
+						additionalFieldsJson:
+							'{"term": {"key": "3"}, "contacts": {"primary": {"id": "Example Customer"}}}',
+					},
 				},
 			],
 			[

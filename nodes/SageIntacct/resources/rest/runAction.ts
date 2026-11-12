@@ -38,7 +38,7 @@ export async function runAction(
 	// Additional Fields (JSON) can still replace the key of the Record parameter.
 	const body = {
 		key: readKey(this, itemIndex),
-		...readMappedBody(this, itemIndex, 'actionFields'),
+		...readMappedBody(this, itemIndex, 'actionFields', 'restOptions'),
 	};
 	const response = await restRequest.call(this, {
 		method: 'POST',

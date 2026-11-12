@@ -9,7 +9,11 @@ import { NodeOperationError, sleep } from 'n8n-workflow';
 import type { CatalogService } from '../../catalog';
 import { getService } from '../../catalog';
 import { QUERY_PATH } from '../../shared/constants';
-import { readMappedBody, readMapperValues } from '../../shared/restValues';
+import {
+	readAdditionalFieldsJson,
+	readMappedBody,
+	readMapperValues,
+} from '../../shared/restValues';
 import { ExecutionItems } from '../../shared/utils';
 import { isPlainObject, parseJsonValue } from '../../shared/values';
 import { restRequestFull } from '../../transport/rest';
@@ -57,9 +61,10 @@ function readBody(
 	ctx: IExecuteFunctions,
 	itemIndex: number,
 ): IDataObject | IDataObject[] | undefined {
-	const raw = ctx.getNodeParameter('additionalFieldsJson', itemIndex, '{}');
+	const raw = readAdditionalFieldsJson(ctx, itemIndex, 'serviceOptions');
 	const json = parseJsonValue(ctx, raw, itemIndex, 'Additional Fields (JSON)');
-	if (!Array.isArray(json)) return readMappedBody(ctx, itemIndex, 'serviceFields');
+	if (!Array.isArray(json))
+		return readMappedBody(ctx, itemIndex, 'serviceFields', 'serviceOptions');
 	if (Object.keys(readMapperValues(ctx, itemIndex, 'serviceFields')).length > 0) {
 		throw new NodeOperationError(
 			ctx.getNode(),

@@ -17,7 +17,7 @@ import {
 	readPageSize,
 	readSort,
 	returnAllProperties,
-	sortProperty,
+	sortOption,
 } from '../../shared/xmlRead';
 import { locatorMode, locatorValue, toFieldList } from '../../shared/values';
 import { getXmlObject, xmlObjectRLC } from '../../shared/xmlObject';
@@ -28,7 +28,7 @@ import { MAX_KEYS, MAX_PAGE_SIZE, read, readByName } from '../../xml/functions';
 import { XmlBuildError } from '../../xml/writer';
 import type { OperationContext, OperationResult, ResourceModule } from '../types';
 import type { FilterCondition } from './filters';
-import { buildFilter, filtersProperty } from './filters';
+import { buildFilter, filtersProperty, matchOption } from './filters';
 import { createMany, DEFAULT_BATCH_SIZE, deleteMany, MAX_BATCH_SIZE, updateMany } from './write';
 
 const RESOURCE = 'record';
@@ -203,8 +203,7 @@ const description: INodeProperties[] = [
 
 	// Get Many
 	...returnAllProperties(show(['getAll'])),
-	...filtersProperty(show(['getAll'])),
-	sortProperty(show(['getAll'])),
+	filtersProperty(show(['getAll'])),
 	{
 		displayName: 'Options',
 		name: 'recordOptions',
@@ -254,6 +253,7 @@ const description: INodeProperties[] = [
 				description:
 					'An advanced filter as a JSON tree, for example {"and": [{"field": "STATUS", "op": "equalto", "value": "active"}, {"field": "NAME", "op": "like", "value": "Example%"}]}. Records must also match the Filters.',
 			},
+			matchOption,
 			{
 				displayName: 'Page Size',
 				name: 'pageSize',
@@ -270,6 +270,7 @@ const description: INodeProperties[] = [
 				description:
 					'Whether to include records that are private to entities. Only for the Query function.',
 			},
+			sortOption(),
 		],
 	},
 
@@ -295,22 +296,24 @@ const description: INodeProperties[] = [
 		displayOptions: show(['create', 'update']),
 	},
 	{
-		displayName: 'Additional Fields (JSON)',
-		name: 'additionalFieldsJson',
-		type: 'json',
-		default: '{}',
-		description:
-			'More fields as a JSON object. These values replace mapper values with the same name. Use nested objects and arrays for nested elements, for example {"DISPLAYCONTACT": {"EMAIL1": "user@example.com"}}.',
-		displayOptions: show(['create', 'update']),
-	},
-	{
 		displayName: 'Options',
 		name: 'recordOptions',
 		type: 'collection',
 		placeholder: 'Add Option',
 		default: {},
 		displayOptions: show(['create', 'update']),
-		options: [batchSizeOption, docparidOption],
+		options: [
+			{
+				displayName: 'Additional Fields (JSON)',
+				name: 'additionalFieldsJson',
+				type: 'json',
+				default: '{}',
+				description:
+					'More fields as a JSON object. These values replace mapper values with the same name. Use nested objects and arrays for nested elements, for example {"DISPLAYCONTACT": {"EMAIL1": "user@example.com"}}.',
+			},
+			batchSizeOption,
+			docparidOption,
+		],
 	},
 
 	// Delete
@@ -377,11 +380,13 @@ interface RecordOptions {
 	convertTypes?: boolean;
 	docparid?: string;
 	filterJson?: unknown;
+	filterMatch?: string;
 	includeRelationships?: boolean;
 	pageSize?: number;
 	selectFieldNames?: string;
 	selectFields?: string[] | string;
 	showPrivate?: boolean;
+	sort?: unknown;
 }
 
 function readOptions(ctx: IExecuteFunctions, itemIndex: number): RecordOptions {
@@ -450,7 +455,7 @@ async function getAll(
 	const apiFunction = options.apiFunction ?? 'query';
 	const convert = options.convertTypes !== false;
 	const fields = selectedFields(options);
-	const sort = readSort(this.getNodeParameter('sort', itemIndex, {}));
+	const sort = readSort(options.sort);
 	if (apiFunction === 'readByQuery' && sort.length > 0) {
 		throw new NodeOperationError(this.getNode(), 'Only the Query function supports a sort', {
 			itemIndex,
@@ -460,7 +465,7 @@ async function getAll(
 	const conditions =
 		(this.getNodeParameter('filters', itemIndex, {}) as { conditions?: FilterCondition[] })
 			.conditions ?? [];
-	const match = this.getNodeParameter('filterMatch', itemIndex, 'and') as string;
+	const match = options.filterMatch ?? 'and';
 	const jsonFilter = parseXmlFilterJson(this, options.filterJson, itemIndex);
 
 	const paging = {

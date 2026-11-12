@@ -111,8 +111,8 @@ export function readSort(value: unknown): Array<{ field: string; descending: boo
 		.filter((rule) => rule.field !== '');
 }
 
-/** The Sort property of Get Many and Query. It applies to the `query` function only. */
-export function sortProperty(displayOptions: INodeProperties['displayOptions']): INodeProperties {
+/** The Sort option of Get Many and Query. It applies to the `query` function only. */
+export function sortOption(displayOptions?: INodeProperties['displayOptions']): INodeProperties {
 	return {
 		displayName: 'Sort',
 		name: 'sort',
@@ -121,7 +121,7 @@ export function sortProperty(displayOptions: INodeProperties['displayOptions']):
 		placeholder: 'Add Sort Rule',
 		default: {},
 		description: 'The order of the records. Only the Query function supports a sort.',
-		displayOptions,
+		...(displayOptions ? { displayOptions } : {}),
 		options: [
 			{
 				displayName: 'Rule',

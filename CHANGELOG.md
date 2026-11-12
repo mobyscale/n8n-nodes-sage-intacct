@@ -4,6 +4,8 @@
 
 ### Package
 
+- Layout: the top level shows only the required parameters, and Filters, Return All and Limit of Get Many. Sort and Match are options of Get Many. Additional Fields (JSON) is an option of Create, Update, Run Action and Service. The same applies to the XML Record and Query resources.
+
 - Project scaffold with the n8n node CLI configuration.
 - Credentials: Sage Intacct OAuth2 API (REST) and Sage Intacct API (XML Web Services).
 - The XML credential sends requests only to `https` URLs on `intacct.com`. It rejects a different Endpoint URL and ignores a different session endpoint from `getAPISession`.

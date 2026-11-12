@@ -27,10 +27,12 @@ export interface RestOptions {
 	caseSensitive?: boolean;
 	filterExpression?: string;
 	filterJson?: unknown;
+	filterMatch?: string;
 	includeHierarchyFields?: boolean;
 	includePrivate?: boolean;
 	returnAllFields?: boolean;
 	returnFullRecord?: boolean;
+	sort?: { rules?: Array<{ field?: unknown; direction?: string }> };
 }
 
 export function readRestOptions(ctx: IExecuteFunctions, itemIndex: number): RestOptions {
@@ -182,13 +184,8 @@ export async function buildQueryBody(
 	const conditions =
 		(ctx.getNodeParameter('restFilters', itemIndex, {}) as { conditions?: FilterCondition[] })
 			.conditions ?? [];
-	const match = ctx.getNodeParameter('restFilterMatch', itemIndex, 'and') as string;
-	const rules =
-		(
-			ctx.getNodeParameter('restSort', itemIndex, {}) as {
-				rules?: Array<{ field?: unknown; direction?: string }>;
-			}
-		).rules ?? [];
+	const match = options.filterMatch ?? 'and';
+	const rules = options.sort?.rules ?? [];
 
 	const json = parseRestFilterJson(ctx, options.filterJson, itemIndex);
 	let filter;
@@ -242,7 +239,7 @@ export function readWriteBody(
 	itemIndex: number,
 	mapperParameter: string,
 ): IDataObject {
-	const body = readMappedBody(ctx, itemIndex, mapperParameter);
+	const body = readMappedBody(ctx, itemIndex, mapperParameter, 'restOptions');
 	if (Object.keys(body).length === 0) {
 		throw new NodeOperationError(ctx.getNode(), 'Set at least one field', { itemIndex });
 	}
