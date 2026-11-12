@@ -276,10 +276,6 @@ export function getApiSession(locationId: string | undefined, controlId: string)
 	return fn(controlId, el('getAPISession', [locationId ? textEl('locationid', locationId) : '']));
 }
 
-export function getDimensions(controlId: string): string {
-	return fn(controlId, el('getDimensions', []));
-}
-
 /** Wraps the inner XML of exactly one function, for example `<readByQuery>...</readByQuery>`. */
 export function rawFunction(innerXml: string, controlId: string): string {
 	const trimmed = innerXml.trim();

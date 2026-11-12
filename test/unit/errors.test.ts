@@ -1,7 +1,7 @@
 import type { INode } from 'n8n-workflow';
 import { NodeApiError, NodeOperationError } from 'n8n-workflow';
 import { describe, expect, it } from 'vitest';
-import { isNotFoundError, toNodeError } from '../../nodes/SageIntacct/shared/errors';
+import { toNodeError } from '../../nodes/SageIntacct/shared/errors';
 
 const node: INode = {
 	id: '00000000-0000-0000-0000-000000000000',
@@ -31,16 +31,5 @@ describe('toNodeError', () => {
 		expect(result).toBeInstanceOf(NodeOperationError);
 		expect(result.message).toBe('broken');
 		expect(toNodeError(node, 'text', 0)).toBeInstanceOf(NodeOperationError);
-	});
-});
-
-describe('isNotFoundError', () => {
-	it('detects 404 in the common error shapes', () => {
-		expect(isNotFoundError(new NodeApiError(node, {}, { httpCode: '404' }))).toBe(true);
-		expect(isNotFoundError({ statusCode: 404 })).toBe(true);
-		expect(isNotFoundError({ response: { status: 404 } })).toBe(true);
-		expect(isNotFoundError({ httpCode: '500' })).toBe(false);
-		expect(isNotFoundError(new Error('x'))).toBe(false);
-		expect(isNotFoundError(undefined)).toBe(false);
 	});
 });

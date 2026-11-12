@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
 import {
-	findObjectByXmlName,
 	getModules,
 	getObject,
 	getObjects,
@@ -77,9 +76,7 @@ describe('generated catalog', () => {
 		expect(objects.every((object) => object.module === 'accounts-payable')).toBe(true);
 	});
 
-	it('maps XML object names', () => {
-		expect(findObjectByXmlName('CUSTOMER')?.path).toBe('accounts-receivable/customer');
-		expect(findObjectByXmlName('customer')?.path).toBe('accounts-receivable/customer');
+	it('knows the standard XML object names', () => {
 		expect(isStandardXmlObject('Vendor')).toBe(true);
 		expect(isStandardXmlObject('NOT_AN_OBJECT')).toBe(false);
 	});

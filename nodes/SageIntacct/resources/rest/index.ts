@@ -5,17 +5,10 @@ import { ANY_OBJECT_RESOURCE, CUSTOM_OBJECT_RESOURCE } from '../../shared/restOb
 import type { OperationHandler, ResourceModule } from '../types';
 import { createMany, deleteMany, updateMany } from './bulk';
 import { restDescription } from './description';
-import { create, deleteRecord, get, getMany, update } from './operations';
+import { get, getMany } from './operations';
 import { runAction } from './runAction';
 
-const operations: Record<string, OperationHandler> = {
-	create,
-	delete: deleteRecord,
-	get,
-	getMany,
-	runAction,
-	update,
-};
+const operations: Record<string, OperationHandler> = { get, getMany, runAction };
 
 const options: INodePropertyOptions[] = [
 	...getModules().map((module) => ({

@@ -2,9 +2,7 @@ import { randomUUID } from 'node:crypto';
 import type { IDataObject, IExecuteFunctions, INodeProperties } from 'n8n-workflow';
 import { NodeOperationError } from 'n8n-workflow';
 
-import { getObjectFields, toFieldTypes } from '../discovery/xml';
 import { getResult, xmlRequest } from '../transport/xml';
-import { applyFieldTypes } from '../xml/convert';
 import type { QueryFilter, QueryOptions } from '../xml/functions';
 import { MAX_PAGE_SIZE, query, readByQuery, readMore } from '../xml/functions';
 import type { NodeContext } from './values';
@@ -85,19 +83,6 @@ export async function readByQueryRecords(
 		fn = readMore(resultId, randomUUID());
 	}
 	return records;
-}
-
-/** Converts the values of records to numbers, booleans and ISO dates with the types from `lookup`. */
-export async function convertRecords(
-	ctx: IExecuteFunctions,
-	object: string,
-	docparid: string | undefined,
-	records: IDataObject[],
-): Promise<IDataObject[]> {
-	if (records.length === 0) return records;
-	const { fields } = await getObjectFields(ctx, object, docparid);
-	const types = toFieldTypes(fields);
-	return records.map((record) => applyFieldTypes(record, types));
 }
 
 /** Reads a Filter (JSON) value of the XML `query` function. An empty object gives undefined. */

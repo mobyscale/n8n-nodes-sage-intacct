@@ -24,10 +24,6 @@ function getHttpStatus(error: unknown): number | undefined {
 	return raw !== undefined && raw !== '' && Number.isInteger(status) ? status : undefined;
 }
 
-export function isNotFoundError(error: unknown): boolean {
-	return getHttpStatus(error) === 404;
-}
-
 /** The output of a failed item with Continue On Fail. The description holds the Intacct error details. */
 export function toErrorJson(error: NodeApiError | NodeOperationError): IDataObject {
 	const json: IDataObject = { error: error.message };

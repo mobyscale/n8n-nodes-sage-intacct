@@ -81,10 +81,6 @@ export function getObject(path: string): CatalogObject | undefined {
 	return objectsByPath.get(path);
 }
 
-export function findObjectByXmlName(name: string): CatalogObject | undefined {
-	return objectsByXmlName.get(name.toUpperCase());
-}
-
 export function isStandardXmlObject(name: string): boolean {
 	return objectsByXmlName.has(name.toUpperCase());
 }
