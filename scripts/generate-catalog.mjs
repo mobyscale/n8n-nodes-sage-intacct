@@ -15,6 +15,8 @@
 // - Each service has its query parameters and the top-level fields of its JSON request body.
 // - timestampFields lists audit.createdDateTime and audit.modifiedDateTime when the GET-by-key
 //   response schema has them. The trigger needs them.
+// - lines describes the line list of a header object, for example the lines of an invoice. See
+//   findLines in catalog-lib.mjs.
 import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
@@ -68,6 +70,7 @@ const withActions = catalog.objects.filter((object) => object.actions.length > 0
 const actionCount = withActions.reduce((sum, object) => sum + object.actions.length, 0);
 const withXml = catalog.objects.filter((object) => object.xmlObject).length;
 const withTimestamps = catalog.objects.filter((object) => object.timestampFields).length;
+const withLines = catalog.objects.filter((object) => object.lines).length;
 console.log(`Spec version:     ${catalog.source.specVersion}`);
 console.log(`Spec sha256:      ${catalog.source.specSha256}`);
 console.log(`Map sha256:       ${catalog.source.mapSha256}`);
@@ -75,5 +78,6 @@ console.log(`Modules:          ${catalog.modules.length}`);
 console.log(`Objects:          ${catalog.objects.length} (${withXml} with an XML name)`);
 console.log(`Objects/actions:  ${withActions.length} objects, ${actionCount} actions`);
 console.log(`Audit timestamps: ${withTimestamps} objects`);
+console.log(`Objects/lines:    ${withLines}`);
 console.log(`Services:         ${catalog.services.length}`);
 console.log(`Size:             ${(Buffer.byteLength(output) / 1024).toFixed(1)} KB`);
