@@ -1,0 +1,23 @@
+node_modules
+dist
+coverage
+*.tsbuildinfo
+*.log
+*.tgz
+
+# Secrets and local settings. Never commit these.
+.env
+.env.*
+!.env.example
+certs/
+*.pem
+*.pfx
+*.p12
+*.key
+*.crt
+*.cer
+
+# Private list of terms that must never be published.
+.forbidden-terms
+
+.claude/
