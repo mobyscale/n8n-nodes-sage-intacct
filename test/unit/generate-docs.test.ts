@@ -36,6 +36,18 @@ const catalog = {
 			actions: [],
 		},
 	],
+	services: [
+		{
+			path: 'services/reports/status',
+			method: 'GET',
+			summary: 'Report status',
+			queryParameters: [
+				{ name: 'reportId', type: 'string', required: true },
+				{ name: 'outputType', type: 'string', required: false },
+			],
+			fields: [],
+		},
+	],
 };
 
 describe('generate-docs', () => {
@@ -51,6 +63,16 @@ describe('generate-docs', () => {
 		expect(page).toContain('- [Accounts Receivable](#accounts-receivable) (`accounts-receivable`)');
 		expect(page).toContain('It has 3 objects in 2 modules.');
 		expect(page.endsWith('\n')).toBe(true);
+	});
+
+	it('renders a table of the services', () => {
+		const page = renderObjectsPage(catalog);
+		expect(page).toContain('- [Services](#services)');
+		expect(page).toContain('## Services');
+		expect(page).toContain(
+			'| `services/reports/status` | GET | Report status | `reportId` (required), `outputType` |  |',
+		);
+		expect(page.indexOf('## Services')).toBeGreaterThan(page.indexOf('## Accounts Receivable'));
 	});
 
 	it('escapes table cells and builds anchors', () => {

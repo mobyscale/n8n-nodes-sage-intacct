@@ -30,6 +30,7 @@ This page lists the standard objects of the Sage Intacct REST API that the node 
 - [Reports](#reports) (`reports`)
 - [Tax](#tax) (`tax`)
 - [Time](#time) (`time`)
+- [Services](#services)
 
 ## Accounts Payable
 
@@ -703,3 +704,56 @@ Resource: `time`. Objects: 6.
 | Timesheet approval record | `time/timesheet-approval-record` | `TIMESHEETAPPROVAL` | Get, Get Many |  | `key`, `id`, `state`, `recordDate`, `href` |  |
 | Timesheet line | `time/timesheet-line` | `TIMESHEETENTRY` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `description`, `state`, `entryDate`, `lineNumber`, `audit.modifiedDateTime`, `href` | `entryDate`, `quantity` |
 | Timesheet rule | `time/timesheet-rule` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `status`, `startDate`, `endDate`, `href` | `endDate`, `name`, `startDate` |
+
+## Services
+
+The **Service** resource calls these 46 services. See [REST API](rest-api.md#services).
+
+| Path | Method | Summary | Query parameters | Body fields |
+| --- | --- | --- | --- | --- |
+| `services/bulk/job/create` | POST | Send a bulk request |  | `objectName` (required), `operation` (required), `jobFile` (required), `fileContentType` (required), `callbackURL` |
+| `services/bulk/job/status` | GET | Get a bulk request status | `jobId` (required), `download` |  |
+| `services/cash-management/bank-file/generate` | POST | Generate a bank file |  | `paymentKeys` |
+| `services/company-config/dimensions/list` | GET | List dimensions |  |  |
+| `services/company-config/document-sequence/generate-next-value` | POST | Generate next value |  | `key`, `id`, `fiscalYear` |
+| `services/consolidation/book/consolidate` | POST | Consolidate a book for a specified period |  | `consolidationBook` (required), `timePeriod` (required), `runOffline`, `updateSubsequentPeriods`, `updateNetChanges`, `notificationEmail`, `entities` |
+| `services/consolidation/ownership-structure/consolidate` | POST | Consolidate an ownership structure |  | `ownershipStructure` (required), `timePeriod` (required), `notificationEmail`, `overrideExchangeRate` |
+| `services/construction-forecasting/wip-journal/entry-history` | GET | List a WIP posting history | `wipPeriodKey` (required) |  |
+| `services/construction-forecasting/wip-journal/generate-preview` | POST | Preview a WIP posting |  | `description`, `postingDate`, `automaticReversalDate`, `referenceNumber`, `key`, `id`, `state`, `isHistoricalImport`, `lastRefreshDateTime`, `wipProjects`, `assignedEntity` |
+| `services/construction-forecasting/wip-journal/post-period` | POST | Post a WIP period |  | `description`, `postingDate`, `automaticReversalDate`, `referenceNumber`, `key`, `id`, `state`, `isHistoricalImport`, `lastRefreshDateTime`, `wipProjects`, `assignedEntity` |
+| `services/construction-forecasting/wip-journal/revert-post` | POST | Revert a WIP journal posting |  | `wipPeriodKey` |
+| `services/construction-forecasting/wip-period/can-post` | POST | Preview a WIP period |  | `key`, `id`, `periodName`, `periodStartDate`, `periodEndDate`, `state`, `notes`, `isHistoricalImport`, `lastRefreshDateTime`, `wipCostBreakdownLevel`, `wipProjects`, `assignedEntity`, `approveForExternalView` |
+| `services/construction-forecasting/wip-period/generate` | POST | Generate WIP projects |  | `periodStartDate`, `periodEndDate` (required), `assignedEntity` (required) |
+| `services/construction-forecasting/wip-period/get-warnings` | POST | Get warnings |  | `key`, `id`, `periodName`, `periodStartDate`, `periodEndDate`, `state`, `notes`, `isHistoricalImport`, `lastRefreshDateTime`, `wipCostBreakdownLevel`, `wipProjects`, `assignedEntity`, `approveForExternalView` |
+| `services/construction-forecasting/wip-period/prior-periods` | POST | Prior WIP periods |  | `priorToPeriodEndDate`, `priorPeriodCount` (required), `assignedEntity` (required) |
+| `services/construction-forecasting/wip-period/refresh` | POST | Refresh WIP projects |  | `key` (required), `periodStartDate`, `periodEndDate` (required), `wipProjects`, `assignedEntity` (required) |
+| `services/construction-forecasting/wip-project/calculate` | POST | Calculate a WIP project |  | `calculationRequested`, `wipProject` |
+| `services/construction-forecasting/wip-reporting-period/get-available` | POST | Get available periods |  | `periodEndDate`, `assignedEntity` (required) |
+| `services/construction-forecasting/wip-reporting-period/get-next` | POST | Get next period |  | `periodEndDate`, `assignedEntity` (required) |
+| `services/construction-forecasting/wip-rollup-project/exclude-from-wip` | POST | Exclude projects from WIP schedule |  | `projectKeys`, `wipScheduleProjectKey` |
+| `services/construction-forecasting/wip-rollup-project/find-rollup-projects` | POST | Get rollup projects |  | `subprojectKeys` |
+| `services/construction-forecasting/wip-rollup-project/include-as-wip` | POST | Include in a WIP schedule project |  | `projectKeys`, `wipScheduleProjectKey` |
+| `services/construction-forecasting/wip-rollup-project/include-in-project` | POST | Include in a WIP project |  | `projectKeys`, `wipScheduleProjectKey` |
+| `services/construction-forecasting/wip-rollup-project/include-in-root` | POST | Include projects with root project |  | `projectKeys`, `wipScheduleProjectKey` |
+| `services/contracts/expense-schedule/reallocate` | POST | Reallocate an expense schedule |  | `journal` (required), `schedule`, `startDate` (required), `endDate` (required), `postPastOpenPeriods` |
+| `services/contracts/revenue-schedule/reallocate` | POST | Reallocate a revenue schedule |  | `journal` (required), `schedule`, `startDate` (required), `endDate` (required), `postPastOpenPeriods` |
+| `services/core/allowed-operations/list` | POST | Get allowed operations |  | `object` (required), `keys` (required), `operations`, `options`, `additionalData` |
+| `services/core/composite` | POST | Send a composite request |  |  |
+| `services/core/export` | POST | Export objects |  | `fileType`, `query` |
+| `services/core/model` | GET | Get an object model definition | `name`, `type`, `version`, `schema`, `description`, `filter`, `descriptionFilter`, `tags` |  |
+| `services/core/query` | POST | Query an object |  | `object`, `fields`, `filters`, `filterExpression`, `filterParameters`, `orderBy`, `start`, `size` |
+| `services/core/session/id` | GET | Get an XML API session ID |  |  |
+| `services/core/view` | POST | Execute a view |  | `key` (required), `viewType` (required), `filterParameters`, `start`, `size` |
+| `services/reports/cancel` | POST | Cancel a report |  | `reportId` (required), `outputType` (required), `outputLocation` (required) |
+| `services/reports/cash-management/bank-register` | POST | Run the bank register report |  | `title1`, `title2`, `footerText`, `scheduledReportDate`, `reportName` (required), `outputType`, `outputLocation`, `cloudStoreParameters`, `parameters` |
+| `services/reports/cash-management/check-register` | POST | Run the check register report |  | `title1`, `title2`, `footerText`, `scheduledReportDate`, `reportName` (required), `outputType`, `outputLocation`, `cloudStoreParameters`, `parameters` |
+| `services/reports/download` | GET | Download a report | `reportId` (required), `outputType` (required) |  |
+| `services/reports/general-ledger/account-balance` | POST | Run the account balance report |  | `title1`, `title2`, `footerText`, `scheduledReportDate`, `reportName` (required), `outputType`, `outputLocation`, `cloudStoreParameters`, `parameters` |
+| `services/reports/general-ledger/account-balance-by-dimension` | POST | Run the account balance by dimension report |  | `title1`, `title2`, `footerText`, `scheduledReportDate`, `reportName` (required), `outputType`, `outputLocation`, `cloudStoreParameters`, `parameters` |
+| `services/reports/general-ledger/account-group-hierarchy` | POST | Run the account group hierarchy report |  | `title1`, `title2`, `footerText`, `scheduledReportDate`, `reportName` (required), `outputType`, `outputLocation`, `cloudStoreParameters`, `parameters` |
+| `services/reports/general-ledger/details` | POST | Run the GL details report |  | `title1`, `title2`, `footerText`, `scheduledReportDate`, `reportName` (required), `outputType`, `outputLocation`, `cloudStoreParameters`, `parameters` |
+| `services/reports/general-ledger/trial-balance` | POST | Run the trial balance report |  | `title1`, `title2`, `footerText`, `scheduledReportDate`, `reportName` (required), `outputType`, `outputLocation`, `cloudStoreParameters`, `parameters` |
+| `services/reports/inventory-control/inventory-valuation` | POST | Run an inventory valuation report |  | `title1`, `title2`, `footerText`, `scheduledReportDate`, `outputType`, `outputLocation`, `reportName`, `cloudStoreParameters`, `parameters` |
+| `services/reports/inventory-control/item-activity` | POST | Run an item activity report |  | `title1`, `title2`, `footerText`, `scheduledReportDate`, `outputType`, `outputLocation`, `reportName`, `cloudStoreParameters`, `parameters` |
+| `services/reports/status` | GET | Report status | `reportId` (required), `outputType` (required), `outputLocation` (required) |  |
+| `services/reports/stored-reports` | POST | Retrieve a stored report |  | `reportId` (required), `outputType` (required), `outputLocation` (required) |
