@@ -1,0 +1,41 @@
+# Common concepts
+
+These rules apply to all operations of the **Sage Intacct** node.
+
+## APIs used
+
+The node uses the REST API first. It uses the XML Web Services API for what the REST API does not cover, for example any object, queries and custom XML functions. Each operation states which API it uses.
+
+Details follow in a later release.
+
+## API transactions and cost
+
+Each call to Sage Intacct counts as an API transaction for your company. Your Sage Intacct contract can set a limit or a cost for these transactions. Keep the number of calls low.
+
+The node keeps the results of discovery calls (for example the list of fields of an object) for a short time. This reduces the number of calls.
+
+## Concurrency and retries
+
+Sage Intacct limits the number of requests for each company. The credential has a **Max Concurrent Requests** option. The node does not start more requests than this number.
+
+When Sage Intacct throttles a request, the node waits and tries again. The wait time grows with each try. After the last try, the node returns the error.
+
+Details follow in a later release.
+
+## Custom fields and objects
+
+Custom fields and objects are different in each company. The node finds them at run time. This package contains no custom names. Use the field and object pickers, or enter the name.
+
+Details follow in a later release.
+
+## Dates and numbers
+
+n8n uses ISO dates, for example `2026-04-30`. The XML Web Services API uses the format `MM/DD/YYYY`. The node converts the dates for you where the API needs a different format.
+
+Details follow in a later release.
+
+## Paging
+
+Get Many operations have the options **Return All** and **Limit**. With **Return All**, the node reads all pages. Each page is one API transaction.
+
+Details follow in a later release.

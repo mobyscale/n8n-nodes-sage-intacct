@@ -1,2 +1,48 @@
-# n8n-nodes-sage-intacct
-n8n nodes to access Sage Intacct.
+# @mobyscale/n8n-nodes-sage-intacct
+
+[![npm](https://img.shields.io/npm/v/@mobyscale/n8n-nodes-sage-intacct)](https://www.npmjs.com/package/@mobyscale/n8n-nodes-sage-intacct)
+
+n8n community node for Sage Intacct. The main API is the Sage Intacct REST API with OAuth 2.0. The XML Web Services API covers any object and custom XML functions that the REST API does not cover.
+
+This package is not affiliated with or endorsed by Sage.
+
+[n8n](https://n8n.io/) is a [fair-code licensed](https://docs.n8n.io/sustainable-use-license/) workflow automation platform.
+
+## Status
+
+In development. Not published yet.
+
+## Installation
+
+Follow the [installation guide](https://docs.n8n.io/integrations/community-nodes/installation/) in the n8n community nodes documentation. The package name is `@mobyscale/n8n-nodes-sage-intacct`.
+
+The package has no runtime dependencies. Libraries are bundled into the nodes when the package is built.
+
+## Credentials
+
+| Credential                             | Use                                                                          |
+| -------------------------------------- | ---------------------------------------------------------------------------- |
+| Sage Intacct OAuth2 API                | REST API with OAuth 2.0. The main way to connect                             |
+| Sage Intacct API (XML Web Services)    | XML Web Services API. For any object and for custom XML functions            |
+
+See [Credentials](docs/credentials.md) for the setup steps.
+
+## Docs
+
+| Page                                       | Content                                                         |
+| ------------------------------------------ | --------------------------------------------------------------- |
+| [Credentials](docs/credentials.md)         | Setup of the OAuth 2.0 credential and the XML Web Services one  |
+| [Common concepts](docs/common-concepts.md) | APIs, API transactions, concurrency, custom data, dates, paging |
+| [Development](docs/development.md)         | Build, tests, scanner, releases and contribution rules          |
+
+## Versioning
+
+The version has the form `YYYY.R.PATCH`. It matches the Sage Intacct release. For example, 2026.4.0 is built against Sage Intacct 2026 R4. PATCH counts our own fixes and features. [CHANGELOG](CHANGELOG.md) lists the breaking changes of the node.
+
+## Development
+
+See [Development](docs/development.md) for the build, the tests and the contribution rules.
+
+## License
+
+[MIT](LICENSE). Copyright Mobyscale.
