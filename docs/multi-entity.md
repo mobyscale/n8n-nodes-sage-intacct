@@ -19,7 +19,7 @@ The **Entities** parameter is on these operations:
 | All Entities      | The node lists the entities of the company first. Then it reads in each active entity                      |
 | Selected Entities | The node reads in each entity of **Selected Entities** and of **Entity IDs (Comma-Separated)**             |
 
-**Selected Entities** has a picker for each entity. **From List** shows the entities of the company, also inactive entities. **By ID** takes an entity ID, for example `E100`. **Entity IDs (Comma-Separated)** takes more IDs, for example `E100, E200`, also from an expression. The node reads each entity one time, in the order of the parameters.
+**Selected Entities** has a picker for each entity. **From List** shows the entities of the company, also inactive entities. **By ID** takes an entity ID, for example `E100`. **Entity IDs (Comma-Separated)** takes more IDs, for example `E100, E200`, also from an expression. The node reads each entity one time, in the order of the parameters. The node compares the IDs without regard to case, so `e100` and `E100` are one entity. The node uses the first spelling.
 
 On the XML Record and Query resources, All Entities and Selected Entities work only with the Query function. With Read By Query, the node stops with an error before it sends a request, because the Sage Intacct docs do not confirm that `readMore` paging works after a new sign-in to an entity.
 

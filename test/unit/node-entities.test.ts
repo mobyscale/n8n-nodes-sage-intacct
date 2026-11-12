@@ -129,7 +129,7 @@ describe('REST Get Many across entities', () => {
 					selectedEntities: {
 						entities: [{ entity: { __rl: true, mode: 'list', value: 'E100' } }],
 					},
-					entityIdList: 'E200, E100,',
+					entityIdList: 'E200, e100, E100,',
 				},
 			],
 			[queryPage([{ id: 'C-0001' }]), queryPage([{ id: 'C-0002' }])],

@@ -164,7 +164,9 @@ async function readTargets(
 	if (ids.length === 0) {
 		throw new NodeOperationError(ctx.getNode(), 'Select at least one entity', { itemIndex });
 	}
-	return [...new Set(ids)].map((id) => ({ id }));
+	const unique = new Map<string, string>();
+	for (const id of ids) if (!unique.has(id.toLowerCase())) unique.set(id.toLowerCase(), id);
+	return [...unique.values()].map((id) => ({ id }));
 }
 
 function entityFields(entity: TargetEntity): IDataObject {
