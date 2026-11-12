@@ -50,6 +50,8 @@ const successBody = `<?xml version="1.0" encoding="UTF-8"?><response>${control()
 
 const fn = () => readByQuery({ object: 'CUSTOMER', fields: ['CUSTOMERID'], controlId: 'f1' });
 
+const controlIdOf = (body: string) => /<controlid>([^<]*)<\/controlid>/.exec(body)?.[1];
+
 describe('xmlRequest', () => {
 	beforeEach(() => {
 		resetStaleSessions();
@@ -94,6 +96,23 @@ describe('xmlRequest', () => {
 		expect(sleep).toHaveBeenCalledTimes(1);
 	});
 
+	it('uses a new control ID for a write when all functions were throttled', async () => {
+		const throttled = `<response>${control()}<operation>${auth()}<result><status>failure</status><function>readByQuery</function><controlid>f1</controlid>${error('GW-0010', 'Rate limit exceeded')}</result></operation></response>`;
+		const { ctx, bodies } = createContext([reply(throttled), reply(successBody)]);
+		await xmlRequest.call(ctx, { functions: [fn()], write: true });
+
+		expect(controlIdOf(bodies[1])).not.toBe(controlIdOf(bodies[0]));
+		expect(bodies[1]).toContain('<uniqueid>true</uniqueid>');
+	});
+
+	it('uses a new control ID after a throttle at the control level', async () => {
+		const throttled = `<response><control><status>failure</status></control>${error('GW-0010', 'Too many operations')}</response>`;
+		const { ctx, bodies } = createContext([reply(throttled), reply(successBody)]);
+		await xmlRequest.call(ctx, { functions: [fn()], write: true });
+
+		expect(controlIdOf(bodies[1])).not.toBe(controlIdOf(bodies[0]));
+	});
+
 	it('falls back to login after a session failure and keeps login for the credential', async () => {
 		const sessionFailure = `<response>${control()}<operation><authentication><status>failure</status>${error('XL03000006', 'Invalid session')}</authentication></operation></response>`;
 		const { ctx, bodies } = createContext([
@@ -111,6 +130,82 @@ describe('xmlRequest', () => {
 		expect(sleep).not.toHaveBeenCalled();
 	});
 
+	it('tries login once after any authentication failure of a session request', async () => {
+		const failure = `<response>${control()}<operation><authentication><status>failure</status>${error('XL03000006', 'An unexpected text')}</authentication></operation></response>`;
+		const { ctx, bodies } = createContext([reply(failure), reply(successBody)]);
+
+		await xmlRequest.call(ctx, { functions: [fn()], write: true });
+
+		expect(bodies[0]).toContain(AUTH_PLACEHOLDER);
+		expect(bodies[1]).toContain(AUTH_LOGIN_PLACEHOLDER);
+		expect(controlIdOf(bodies[1])).not.toBe(controlIdOf(bodies[0]));
+	});
+
+	it('does not keep login for the credential when the login also fails', async () => {
+		const failure = `<response>${control()}<operation><authentication><status>failure</status>${error('XL03000006', 'Sign-in information is incorrect')}</authentication></operation></response>`;
+		const { ctx, bodies } = createContext([reply(failure), reply(failure), reply(successBody)]);
+
+		await expect(xmlRequest.call(ctx, { functions: [fn()] })).rejects.toThrow(/user login/);
+		await xmlRequest.call(ctx, { functions: [fn()] });
+
+		expect(bodies).toHaveLength(3);
+		expect(bodies[2]).toContain(AUTH_PLACEHOLDER);
+	});
+
+	it('tries the session again after the stale session time', async () => {
+		const sessionFailure = `<response>${control()}<operation><authentication><status>failure</status>${error('XL03000006', 'Invalid session')}</authentication></operation></response>`;
+		const { ctx, bodies } = createContext([
+			reply(sessionFailure),
+			reply(successBody),
+			reply(successBody),
+		]);
+		vi.useFakeTimers({ toFake: ['Date'] });
+		try {
+			await xmlRequest.call(ctx, { functions: [fn()] });
+			vi.setSystemTime(Date.now() + 31 * 60 * 1000);
+			await xmlRequest.call(ctx, { functions: [fn()] });
+		} finally {
+			vi.useRealTimers();
+		}
+
+		expect(bodies[1]).toContain(AUTH_LOGIN_PLACEHOLDER);
+		expect(bodies[2]).toContain(AUTH_PLACEHOLDER);
+	});
+
+	it('uses the lowest limit of the credentials of one company', async () => {
+		let active = 0;
+		let maxActive = 0;
+		const httpRequestWithAuthentication = vi.fn(async () => {
+			active++;
+			maxActive = Math.max(maxActive, active);
+			await Promise.resolve();
+			await Promise.resolve();
+			active--;
+			return reply(successBody);
+		});
+		const contextFor = (id: string, maxConcurrentRequests: number) =>
+			({
+				getNode: () => ({
+					name: 'Sage Intacct',
+					type: 'sageIntacct',
+					typeVersion: 1,
+					parameters: {},
+					credentials: { sageIntacctApi: { id, name: id } },
+				}),
+				getCredentials: vi.fn(async () => ({ companyId: 'My Company', maxConcurrentRequests })),
+				helpers: { httpRequestWithAuthentication },
+			}) as unknown as IExecuteFunctions;
+		const low = contextFor('cred-low', 1);
+		const high = contextFor('cred-high', 5);
+
+		await xmlRequest.call(low, { functions: [fn()] });
+		await Promise.all(
+			[1, 2, 3].map(async () => await xmlRequest.call(high, { functions: [fn()] })),
+		);
+
+		expect(maxActive).toBe(1);
+	});
+
 	it('throws a NodeApiError when the sender credentials fail', async () => {
 		const body = `<response><control><status>failure</status></control>${error('XL03000006', 'Incorrect Intacct XML Partner ID or password.')}</response>`;
 		const { ctx } = createContext([reply(body)]);
@@ -119,8 +214,25 @@ describe('xmlRequest', () => {
 
 	it('throws a NodeApiError when the login fails', async () => {
 		const body = `<response>${control()}<operation><authentication><status>failure</status>${error('XL03000006', 'Sign-in information is incorrect')}</authentication></operation></response>`;
-		const { ctx } = createContext([reply(body)]);
+		const { ctx } = createContext([reply(body), reply(body)]);
 		await expect(xmlRequest.call(ctx, { functions: [fn()] })).rejects.toThrow(/user login/);
+	});
+
+	it('does not keep the request body of a network error', async () => {
+		const networkError = Object.assign(new Error('socket hang up'), {
+			code: 'ECONNRESET',
+			config: { data: '<password>user-secret</password>' },
+		});
+		const { ctx } = createContext([networkError]);
+
+		const error = (await xmlRequest
+			.call(ctx, { functions: [fn()], write: true, itemIndex: 2 })
+			.catch((caught: unknown) => caught)) as NodeApiError;
+
+		expect(error).toBeInstanceOf(NodeApiError);
+		expect(error.cause).toBeUndefined();
+		expect(error.errorResponse).toEqual({ message: 'socket hang up', code: 'ECONNRESET' });
+		expect(error.context.itemIndex).toBe(2);
 	});
 
 	it('throws a NodeOperationError for a body that is not XML', async () => {

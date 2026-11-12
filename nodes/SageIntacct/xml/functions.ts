@@ -301,5 +301,11 @@ export function rawFunction(innerXml: string, controlId: string): string {
 			`Custom XML must hold the function itself, not a <${roots[0]}> element`,
 		);
 	}
+	// The session ID is a credential. The credential gets it, so it must not go to the node output.
+	if (roots[0].toLowerCase() === 'getapisession') {
+		throw new XmlBuildError(
+			'Custom XML cannot call getAPISession. The credential keeps the session',
+		);
+	}
 	return fn(controlId, trimmed);
 }

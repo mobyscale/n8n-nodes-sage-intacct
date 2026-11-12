@@ -6,7 +6,9 @@
 
 - Project scaffold with the n8n node CLI configuration.
 - Credentials: Sage Intacct OAuth2 API (REST) and Sage Intacct API (XML Web Services).
+- The XML credential sends requests only to `https` URLs on `intacct.com`. It rejects a different Endpoint URL and ignores a different session endpoint from `getAPISession`.
 - Transports: REST transport and XML transport. Both limit concurrent requests and retry throttled requests.
+- A network error keeps only its message, error code and HTTP status. It does not keep the request, so the error cannot show the passwords of an XML request. A node error keeps its item index.
 - XML layer: request writer, response parser and error handling.
 - CI: lint, build, n8n Cloud scan and unit tests. A publish workflow with npm provenance.
 - Spec catalog: a script builds a catalog of the standard REST objects, actions and services from the public OpenAPI spec.
@@ -33,10 +35,14 @@
 ### XML Web Services API
 
 - Record resource for any object, also custom objects: Get, Get Many, Create, Update, Delete, Get Fields and List Objects.
-- Objects and fields come from `inspect` and `lookup` at run time. The node keeps the results for 10 minutes.
+- Objects and fields come from `inspect` and `lookup` at run time. The node keeps the results for 10 minutes for each credential, company and entity.
 - Get Many uses the `query` function with offset paging, or the legacy `readByQuery` function with `readMore`.
 - Create, Update and Delete send many input items in one XML request. The Batch Size option sets the number.
 - Query resource: run the `query` function with a filter tree, or `readByQuery` with a query string that you write.
+- Any authentication failure of a request with the session gets one more try with the login block. The node then uses the login block for that credential for 30 minutes, not until a restart.
+- When the response shows that no function ran (throttled, or a failed session), the next try has a new control ID, so `uniqueid=true` does not reject it.
+- XML credentials of the same company share one concurrency limit. The lowest Max Concurrent Requests of these credentials applies.
+- Custom XML Function rejects `getAPISession`. The catalog does not list the REST session service `services/core/session/id`. A session ID is a credential and must not go to the node output.
 
 ### Trigger
 

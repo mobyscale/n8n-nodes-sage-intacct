@@ -56,11 +56,46 @@ describe('SageIntacctApi credential', () => {
 
 	it('uses the endpoint override for a login request', async () => {
 		const result = await credential.authenticate(
-			{ ...baseCredentials, endpointUrl: 'https://gateway.example.com/xmlgw.phtml' },
+			{ ...baseCredentials, endpointUrl: 'https://partner.intacct.com/ia/xml/xmlgw.phtml' },
 			{ method: 'POST', url: 'https://example.invalid/', body: request() },
 		);
-		expect(result.url).toBe('https://gateway.example.com/xmlgw.phtml');
+		expect(result.url).toBe('https://partner.intacct.com/ia/xml/xmlgw.phtml');
 		expect(result.body).toContain('<login>');
+	});
+
+	it.each([
+		'http://api.intacct.com/ia/xml/xmlgw.phtml',
+		'https://gateway.example.com/xmlgw.phtml',
+		'https://api.intacct.com.example.com/xmlgw.phtml',
+		'https://notintacct.com/xmlgw.phtml',
+		'https://user:pass@api.intacct.com/xmlgw.phtml',
+		'not a url',
+	])('rejects the endpoint override %s', async (endpointUrl) => {
+		await expect(
+			credential.authenticate(
+				{ ...baseCredentials, endpointUrl },
+				{ method: 'POST', url: 'https://example.invalid/', body: request() },
+			),
+		).rejects.toThrow(/Endpoint URL/);
+		const httpRequest = vi.fn();
+		const helper = { helpers: { httpRequest } } as unknown as IHttpRequestHelper;
+		await expect(
+			credential.preAuthentication.call(helper, { ...baseCredentials, endpointUrl }),
+		).rejects.toThrow(/Endpoint URL/);
+		expect(httpRequest).not.toHaveBeenCalled();
+	});
+
+	it('ignores a session endpoint that is not on intacct.com', async () => {
+		const result = await credential.authenticate(
+			{
+				...baseCredentials,
+				sessionToken: 'session-1',
+				sessionEndpoint: 'https://gateway.example.com/xmlgw.phtml',
+			},
+			{ method: 'POST', url: 'https://example.invalid/', body: request() },
+		);
+		expect(result.url).toBe('https://api.intacct.com/ia/xml/xmlgw.phtml');
+		expect(result.body).toContain('<sessionid>session-1</sessionid>');
 	});
 
 	it('does not change a request without placeholders', async () => {
@@ -89,6 +124,23 @@ describe('SageIntacctApi credential', () => {
 		const sent = (httpRequest.mock.calls[0] as unknown as [{ body: string }])[0].body;
 		expect(sent).toContain('<getAPISession');
 		expect(sent).toContain('<login>');
+	});
+
+	it('does not keep a session endpoint that is not on intacct.com', async () => {
+		const httpRequest = vi.fn(async () =>
+			[
+				'<response><control><status>success</status></control><operation>',
+				'<authentication><status>success</status></authentication>',
+				'<result><status>success</status><function>getAPISession</function><controlid>x</controlid>',
+				'<data><api><sessionid>session-2</sessionid><endpoint>http://api.intacct.com/ia/xml/xmlgw.phtml</endpoint></api></data>',
+				'</result></operation></response>',
+			].join(''),
+		);
+		const helper = { helpers: { httpRequest } } as unknown as IHttpRequestHelper;
+
+		const data = await credential.preAuthentication.call(helper, baseCredentials);
+
+		expect(data).toEqual({ sessionToken: 'session-2', sessionEndpoint: '' });
 	});
 
 	it('throws with the Intacct message when getAPISession fails', async () => {

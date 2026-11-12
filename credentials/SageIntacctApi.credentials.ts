@@ -23,9 +23,37 @@ import { formatErrors, parseResponse } from '../nodes/SageIntacct/xml/response';
 
 export const DEFAULT_XML_ENDPOINT = 'https://api.intacct.com/ia/xml/xmlgw.phtml';
 
+/** The credential sends passwords, so it sends them only over HTTPS to a Sage Intacct host. */
+function isIntacctUrl(value: string): boolean {
+	let url: URL;
+	try {
+		url = new URL(value);
+	} catch {
+		return false;
+	}
+	const host = url.hostname.toLowerCase();
+	return (
+		url.protocol === 'https:' &&
+		url.username === '' &&
+		url.password === '' &&
+		(host === 'intacct.com' || host.endsWith('.intacct.com'))
+	);
+}
+
 function getGatewayUrl(credentials: ICredentialDataDecryptedObject): string {
 	const override = typeof credentials.endpointUrl === 'string' ? credentials.endpointUrl.trim() : '';
-	return override || DEFAULT_XML_ENDPOINT;
+	if (!override) return DEFAULT_XML_ENDPOINT;
+	if (!isIntacctUrl(override)) {
+		throw new Error(
+			'The Endpoint URL must be an https URL on intacct.com, for example ' + DEFAULT_XML_ENDPOINT,
+		);
+	}
+	return override;
+}
+
+function getSessionEndpoint(value: unknown): string {
+	const endpoint = typeof value === 'string' ? value.trim() : '';
+	return endpoint && isIntacctUrl(endpoint) ? endpoint : '';
 }
 
 function getPlaceholderValues(credentials: ICredentialDataDecryptedObject): FillPlaceholdersOptions {
@@ -166,7 +194,8 @@ export class SageIntacctApi implements ICredentialType {
 			type: 'string',
 			default: '',
 			placeholder: DEFAULT_XML_ENDPOINT,
-			description: 'Leave empty to use the standard Sage Intacct XML gateway',
+			description:
+				'Leave empty to use the standard Sage Intacct XML gateway. The URL must use https and a host on intacct.com.',
 		},
 		{
 			displayName: 'Max Concurrent Requests',
@@ -211,8 +240,7 @@ export class SageIntacctApi implements ICredentialType {
 		const record = (result.data?.records[0] ?? {}) as IDataObject;
 		const sessionId = typeof record.sessionid === 'string' ? record.sessionid : '';
 		if (!sessionId) throw new Error('Sage Intacct returned no session ID');
-		const endpoint = typeof record.endpoint === 'string' ? record.endpoint : '';
-		return { sessionToken: sessionId, sessionEndpoint: endpoint };
+		return { sessionToken: sessionId, sessionEndpoint: getSessionEndpoint(record.endpoint) };
 	}
 
 	// The node puts placeholders into the XML body, so node code never sees a secret.
@@ -223,7 +251,7 @@ export class SageIntacctApi implements ICredentialType {
 		if (!hasPlaceholders(requestOptions.body)) return requestOptions;
 		const values = getPlaceholderValues(credentials);
 		const useSession = Boolean(values.sessionId) && requestOptions.body.includes(AUTH_PLACEHOLDER);
-		const sessionEndpoint = (credentials.sessionEndpoint as string) || '';
+		const sessionEndpoint = getSessionEndpoint(credentials.sessionEndpoint);
 		return {
 			...requestOptions,
 			url: useSession && sessionEndpoint ? sessionEndpoint : getGatewayUrl(credentials),

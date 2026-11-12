@@ -18,7 +18,7 @@ The node does not contain a list of objects or fields for the XML API. It reads 
 
 ### API transaction cost
 
-Each `inspect` and `lookup` call is an API transaction. The node keeps the results in memory for 10 minutes for each credential, object and document type. A change to the fields of an object in Sage Intacct can take up to 10 minutes to show in n8n. A restart of n8n clears the memory.
+Each `inspect` and `lookup` call is an API transaction. The node keeps the results in memory for 10 minutes for each credential, company, entity, object and document type. A change of the company or the entity in the credential uses a new memory entry. A change to the fields of an object in Sage Intacct can take up to 10 minutes to show in n8n. A restart of n8n clears the memory.
 
 Operations that use the field types (**Convert Types**) or all fields of an object also run `lookup`. The same 10 minute memory applies.
 
@@ -113,6 +113,7 @@ Create, Update and Delete send many input items in one XML request. The **Batch 
 
 - The request has no transaction (`transaction="false"`). Each function has its own result. A failed item does not stop the other items of the batch.
 - The node sends `uniqueid=true`, so Sage Intacct rejects a second copy of the same request. The node does not send a write again after a network error.
+- When the response shows that no function ran, the node sends the request again with a new control ID. This occurs when Sage Intacct throttles the request or all its functions, and when the session fails. A new control ID is safe then, and Sage Intacct does not reject the second request as a copy.
 - The node maps each function result to its input item by the control ID. Each output item keeps its paired item.
 - With **Continue On Fail**, a failed item returns `error` and `description`. The description holds the Sage Intacct error number and text. Without it, the node stops at the first failed item after it sent all batches.
 - The object can be different for each item.
@@ -157,3 +158,10 @@ In a Read By Query string, write dates as `MM/DD/YYYY`, quote text with single q
 ## Custom XML Function
 
 Sends one XML function that you write, for example a `readByQuery` element. n8n adds the function element, the control block and the authentication. Turn on **Write Operation** for functions that change data.
+
+The node rejects custom XML that:
+
+- Has more or fewer than one root element, an XML declaration or a DOCTYPE.
+- Is a `<function>` or a `<request>` element. Write only the content of the function.
+- Contains `<!--n8n:`. The credential uses these placeholders.
+- Calls `getAPISession`. The session ID is a credential. The credential gets and keeps the session, so the node does not show it in the output.

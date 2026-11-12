@@ -307,4 +307,9 @@ describe('rawFunction', () => {
 		);
 		expect(() => rawFunction('<request><a/></request>', 'f1')).toThrow(XmlBuildError);
 	});
+
+	it('rejects getAPISession, because the session ID is a credential', () => {
+		expect(() => rawFunction('<getAPISession/>', 'f1')).toThrow(/getAPISession/);
+		expect(() => rawFunction('<getapisession></getapisession>', 'f1')).toThrow(XmlBuildError);
+	});
 });

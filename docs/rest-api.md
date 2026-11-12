@@ -154,7 +154,7 @@ The Sage Intacct docs do not say whether a composite request counts as one API t
 
 The **Service** resource has one operation, **Call**. It calls a service of the REST API, for example a report, the query service or the composite service. [REST objects](rest-objects.md#services) lists all services with their query parameters and body fields.
 
-- The **Service** picker lists the services of the catalog. The name comes from the path, for example **Reports: General Ledger Trial Balance** for `POST /services/reports/general-ledger/trial-balance`. The picker does not call the API.
+- The **Service** picker lists the services of the catalog. The name comes from the path, for example **Reports: General Ledger Trial Balance** for `POST /services/reports/general-ledger/trial-balance`. The picker does not call the API. The catalog does not have the session service `GET /services/core/session/id`, because its result is a credential.
 - **Query Parameters** is a field mapper with the query parameters of the service from the catalog. It shows only for services that have query parameters. A GET service sends them in the URL.
 - **Service Fields** is a field mapper with the top-level fields of the request body from the catalog. It shows only for POST services. Fields with a list of values show a dropdown. Fields with a name that ends in `Date` show a date picker, and the node sends them as `YYYY-MM-DD`. Object fields, for example `parameters` of a report, take a JSON object.
 - **Additional Fields (JSON)** merges more body fields over the service fields. Nested objects merge, and arrays and other values replace. For a service that takes a list, for example the composite service, enter a JSON array. A JSON array cannot merge with service fields.

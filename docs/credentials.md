@@ -50,7 +50,7 @@ Fields:
 | User ID                 | The ID of the Web Services user                                                               |
 | User Password           | The password of the Web Services user                                                         |
 | Entity Type             | Where the requests run. See below                                                             |
-| Endpoint URL            | Optional. Replaces the default XML gateway URL                                                |
+| Endpoint URL            | Optional. Replaces the default XML gateway URL. See below                                     |
 | Max Concurrent Requests | The maximum number of requests that run at the same time for this credential                  |
 
 Entity Type:
@@ -63,6 +63,8 @@ Entity Type:
 
 Use a Location ID or a Client ID, never both.
 
-Sessions: the credential calls `getAPISession` with the sender and user data. Sage Intacct returns a session ID. The node reuses this session for later requests. If Sage Intacct rejects the session, the node signs in again and repeats the request.
+Endpoint URL: the credential sends the passwords to this URL. So the URL must use `https` and its host must be `intacct.com` or end with `.intacct.com`. The URL must not contain a user name or a password. The credential stops with an error for a different URL. Leave the field empty to use `https://api.intacct.com/ia/xml/xmlgw.phtml`.
+
+Sessions: the credential calls `getAPISession` with the sender and user data. Sage Intacct returns a session ID and an endpoint URL. The node reuses this session for later requests and sends them to the endpoint URL. If the endpoint URL is not an `https` URL on `intacct.com`, the node uses the default gateway. If Sage Intacct rejects the authentication of a request with the session, the node sends the request one more time with the login block. If that request succeeds, the node uses the login block for this credential for 30 minutes. Then it tries the session again, because n8n can have a new session at that time.
 
 The node never shows the sender password or the user password in its own code. The credential adds them to each request.

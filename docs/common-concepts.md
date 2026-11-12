@@ -18,6 +18,8 @@ The node keeps the results of discovery calls (for example the list of fields of
 
 Sage Intacct limits the number of requests for each company. The credential has a **Max Concurrent Requests** option. The node does not start more requests than this number.
 
+The node counts the requests in one n8n process. Each n8n process, for example each worker in queue mode, has its own count. The REST API and the XML API have different counts. XML credentials of the same company share one count. The lowest **Max Concurrent Requests** of these credentials applies.
+
 When Sage Intacct throttles a request, the node waits and tries again. The wait time grows with each try. After the last try, the node returns the error.
 
 The node also tries again after a gateway error (HTTP 502, 503 or 504) or a network error, but only when a second try cannot write the data two times:

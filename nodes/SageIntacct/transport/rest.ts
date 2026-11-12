@@ -11,6 +11,7 @@ import type {
 } from 'n8n-workflow';
 import { NodeApiError, NodeOperationError, sleep } from 'n8n-workflow';
 import { randomUUID } from 'node:crypto';
+import { toSafeNetworkError } from '../shared/networkError';
 import {
 	getRetryDelayMs,
 	isRetryableNetworkError,
@@ -213,9 +214,7 @@ export async function restRequestFull(
 				await sleep(getRetryDelayMs(attempt));
 				continue;
 			}
-			throw new NodeApiError(this.getNode(), error as JsonObject, {
-				itemIndex: options.itemIndex,
-			});
+			throw toSafeNetworkError(this.getNode(), error, options.itemIndex);
 		}
 
 		if (attempt < MAX_RETRIES && isRetryableStatus(response.statusCode, { idempotent })) {
