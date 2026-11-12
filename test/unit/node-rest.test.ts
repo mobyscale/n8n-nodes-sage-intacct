@@ -84,6 +84,7 @@ describe('REST description', () => {
 			'Delete',
 			'Get',
 			'Get Many',
+			'Run Action',
 			'Update',
 		]);
 	});

@@ -55,6 +55,12 @@ const operationProperty: INodeProperties = {
 			action: 'Get many records',
 		},
 		{
+			name: 'Run Action',
+			value: 'runAction',
+			description: 'Run a workflow action on a record, for example submit or reverse',
+			action: 'Run an action on a record',
+		},
+		{
 			name: 'Update',
 			value: 'update',
 			description: 'Update a record by key',
@@ -388,6 +394,53 @@ const writeProperties: INodeProperties[] = [
 	},
 ];
 
+const runActionProperties: INodeProperties[] = [
+	{
+		displayName: 'Action Name or ID',
+		name: 'restAction',
+		type: 'options',
+		typeOptions: {
+			loadOptionsMethod: 'getRestActions',
+			loadOptionsDependsOn: ['object', 'objectPath'],
+		},
+		required: true,
+		default: '',
+		description:
+			'Choose from the list, or specify an ID using an <a href="https://docs.n8n.io/code/expressions/">expression</a>',
+		hint: 'For a custom object or Any Object, type the action name with an expression, for example submit',
+		displayOptions: show(['runAction']),
+	},
+	{
+		displayName: 'Action Fields',
+		name: 'actionFields',
+		type: 'resourceMapper',
+		noDataExpression: true,
+		default: { mappingMode: 'defineBelow', value: null },
+		required: true,
+		typeOptions: {
+			loadOptionsDependsOn: ['object', 'objectPath', 'restAction'],
+			resourceMapper: {
+				resourceMapperMethod: 'getRestActionFields',
+				mode: 'add',
+				fieldWords: { singular: 'field', plural: 'fields' },
+				addAllFields: true,
+				multiKeyMatch: false,
+				supportAutoMap: true,
+			},
+		},
+		displayOptions: show(['runAction']),
+	},
+	{
+		displayName: 'Additional Fields (JSON)',
+		name: 'additionalFieldsJson',
+		type: 'json',
+		default: '{}',
+		description:
+			'More request fields as a JSON object. These values merge over the action field values.',
+		displayOptions: show(['runAction']),
+	},
+];
+
 export function restDescription(): INodeProperties[] {
 	return [
 		operationProperty,
@@ -396,5 +449,6 @@ export function restDescription(): INodeProperties[] {
 		...getProperties,
 		...getManyProperties,
 		...writeProperties,
+		...runActionProperties,
 	];
 }
