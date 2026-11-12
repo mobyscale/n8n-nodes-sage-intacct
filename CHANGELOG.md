@@ -10,6 +10,20 @@
 - XML layer: request writer, response parser and error handling.
 - CI: lint, build, n8n Cloud scan and unit tests. A publish workflow with npm provenance.
 - Spec catalog: a script builds a catalog of the standard REST objects, actions and services from the public OpenAPI spec.
+- The catalog also lists the required create fields of each object.
+- Docs: a script builds the REST object reference page from the catalog.
+
+### REST API
+
+- OAuth2 is the first and default authentication of the node.
+- One resource for each REST module, plus Custom Object and Any Object for paths that you type.
+- Operations: Create, Delete, Get, Get Many, Run Action and Update. The node checks the operation against the catalog.
+- Fields come from the model service at run time, also custom fields. The node keeps each model for 10 minutes.
+- Get and Get Many return a default field set for each object. Additional fields and Return All Fields change the set.
+- Get Many uses the query service with paging, filters with all documented operators, a filter expression, Filter (JSON), sort and filter parameters.
+- Create and Update use a field mapper. Dotted names become nested objects, and Additional Fields (JSON) merges over the values.
+- Run Action runs the workflow actions of the catalog with a field mapper for the action fields.
+- Create, Update and Delete send up to 10 items in one composite request. Skipped items go again in the next request.
 
 ### XML Web Services API
 

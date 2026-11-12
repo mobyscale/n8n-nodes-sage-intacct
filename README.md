@@ -33,6 +33,8 @@ See [Credentials](docs/credentials.md) for the setup steps.
 | ------------------------------------------ | --------------------------------------------------------------- |
 | [Credentials](docs/credentials.md)         | Setup of the OAuth 2.0 credential and the XML Web Services one  |
 | [Common concepts](docs/common-concepts.md) | APIs, API transactions, concurrency, custom data, dates, paging |
+| [REST API](docs/rest-api.md)               | Modules, objects, fields, filters, actions, bulk writes, cost   |
+| [REST objects](docs/rest-objects.md)       | Generated list of the standard REST objects and their defaults  |
 | [XML Web Services API](docs/xml-api.md)    | Record, Query and Custom XML Function, discovery, bulk          |
 | [Trigger](docs/trigger.md)                 | Polling trigger for new and changed records, the mark, ties     |
 | [Development](docs/development.md)         | Build, tests, scanner, releases and contribution rules          |
