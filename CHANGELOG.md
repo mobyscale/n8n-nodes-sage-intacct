@@ -34,6 +34,7 @@
 - Get Many and the trigger read Filter (JSON) with the same rules. It can have `filters`, `filterExpression` and `filterParameters`. Other keys give an error. In Get Many, the options replace the same `filterParameters` of the JSON.
 - Create and Update use a field mapper. Dotted names become nested objects, and Additional Fields (JSON) merges over the values.
 - Run Action runs the workflow actions of the catalog with a field mapper for the action fields.
+- The field mappers of Run Action and Service show only the required fields at first, as in Create and Update. Add the other fields from the list.
 - Create, Update and Delete send up to 10 items in one composite request. Skipped items go again in the next request.
 - Service resource: Call runs a service of the catalog with field mappers for the query parameters and the body. Report services can wait for completion and download the report.
 - A file name in Content-Disposition with a bad percent encoding stays as the server sent it. Before, the item failed.

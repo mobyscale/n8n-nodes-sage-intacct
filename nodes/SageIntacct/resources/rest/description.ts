@@ -443,7 +443,7 @@ const runActionProperties: INodeProperties[] = [
 				resourceMapperMethod: 'getRestActionFields',
 				mode: 'add',
 				fieldWords: { singular: 'field', plural: 'fields' },
-				addAllFields: true,
+				addAllFields: false,
 				multiKeyMatch: false,
 				supportAutoMap: true,
 			},

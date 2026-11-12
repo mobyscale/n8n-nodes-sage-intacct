@@ -21,4 +21,11 @@ describe.each([
 			);
 		}
 	});
+
+	it('shows only the required fields of a field mapper at first', () => {
+		const mappers = description.properties.filter((property) => property.type === 'resourceMapper');
+		for (const mapper of mappers) {
+			expect(mapper.typeOptions?.resourceMapper?.addAllFields, mapper.name).toBe(false);
+		}
+	});
 });
