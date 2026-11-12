@@ -259,17 +259,54 @@ describe('Attachment: Attach File to Record', () => {
 		expect((requests[1].body as IDataObject).folder).toEqual({ key: '4' });
 	});
 
-	it('gives the attachment key when the record update fails', async () => {
-		const { output } = await run(
+	it('deletes the new attachment when Sage Intacct rejects the link', async () => {
+		const { output, requests } = await run(
 			[attachItem()],
-			[created, apiError(400, 'invalidRequest', 'The record is locked')],
+			[created, apiError(404, 'notFound', 'The record was not found'), ok('', 204)],
 			{ continueOnFail: true },
 		);
+		expect(calls(requests)).toEqual([
+			'POST /objects/company-config/attachment',
+			`PATCH /objects/${BILL}/6`,
+			'DELETE /objects/company-config/attachment/17',
+		]);
+		expect(output[0].json.error).toBe(
+			'The node could not link the attachment to the record (key 6), so it deleted the new attachment: notFound: REST-1000: The record was not found',
+		);
+		expect(output[0].json.description).toContain('so Sage Intacct has no change');
+		expect(output[0].json.possiblyWritten).toBeUndefined();
+	});
+
+	it('gives the attachment key when the link and the delete fail', async () => {
+		const { output, requests } = await run(
+			[attachItem()],
+			[
+				created,
+				apiError(400, 'invalidRequest', 'The record is locked'),
+				apiError(400, 'invalidRequest', 'The attachment is in use'),
+			],
+			{ continueOnFail: true },
+		);
+		expect(requests).toHaveLength(3);
 		expect(output[0].json.error).toBe(
 			'The attachment (key 17, ID invoice.txt) exists, but the node could not link it to the record (key 6): invalidRequest: REST-1000: The record is locked',
 		);
 		expect(output[0].json.description).toContain('Do not run this item again');
+		expect(output[0].json.description).toContain(
+			'The node could not delete the attachment: invalidRequest: REST-1000: The attachment is in use.',
+		);
 		expect(output[0].json.description).toContain('Attachment key: 17');
+	});
+
+	it('keeps the attachment when the link fails without a clear rejection', async () => {
+		const { output, requests } = await run(
+			[attachItem()],
+			[created, apiError(500, 'internalError', 'Internal error')],
+			{ continueOnFail: true },
+		);
+		expect(requests).toHaveLength(2);
+		expect(output[0].json.error).toContain('The attachment (key 17, ID invoice.txt) exists');
+		expect(output[0].json.description).not.toContain('could not delete');
 	});
 
 	it('does not link the record when the attachment create fails', async () => {

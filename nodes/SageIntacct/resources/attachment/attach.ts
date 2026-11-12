@@ -167,6 +167,30 @@ function messageOf(error: unknown): { message: string; details: string } {
 	};
 }
 
+/** An HTTP 4xx answer shows that Sage Intacct rejected the request and did not change the record. */
+function isRejected(error: unknown): boolean {
+	const status = Number((error as { httpCode?: unknown } | undefined)?.httpCode);
+	return !isPossiblyWritten(error) && status >= 400 && status < 500;
+}
+
+/** Deletes the attachment. Returns the error message when the delete fails. */
+async function deleteAttachment(
+	ctx: IExecuteFunctions,
+	key: string,
+	itemIndex: number,
+): Promise<string | undefined> {
+	try {
+		await restRequest.call(ctx, {
+			method: 'DELETE',
+			path: objectPath(ATTACHMENT_PATH, key),
+			itemIndex,
+		});
+		return undefined;
+	} catch (error) {
+		return messageOf(error).message;
+	}
+}
+
 /**
  * Creates an attachment with the file of the item and links it to the record with `attachment.id`.
  * With Add to Existing Attachment, a record that has an attachment gets the file in that attachment.
@@ -272,12 +296,27 @@ export async function attachFile(
 				),
 			);
 		}
+		let deleteProblem = '';
+		if (createdKey && isRejected(error)) {
+			const problem = await deleteAttachment(this, createdKey, itemIndex);
+			if (problem === undefined) {
+				throw new NodeOperationError(
+					this.getNode(),
+					`The node could not link the attachment to the record (key ${record.key}), so it deleted the new attachment: ${message}`,
+					{
+						itemIndex,
+						description: `The node deleted the attachment (key ${createdKey}, ID ${createdId}) that it created for this item, so Sage Intacct has no change. Fix the cause, for example the record key, and run the item again.${details}`,
+					},
+				);
+			}
+			deleteProblem = ` The node could not delete the attachment: ${problem}.`;
+		}
 		throw new NodeOperationError(
 			this.getNode(),
 			`The attachment (key ${createdKey || 'unknown'}, ID ${createdId}) exists, but the node could not link it to the record (key ${record.key}): ${message}`,
 			{
 				itemIndex,
-				description: `Do not run this item again, because the attachment already exists. Fix the cause, then set attachment.id to "${createdId}" with the Update operation of the record, or delete the attachment. Attachment key: ${createdKey || 'unknown'}.${details}`,
+				description: `Do not run this item again, because the attachment already exists.${deleteProblem} Fix the cause, then set attachment.id to "${createdId}" with the Update operation of the record, or delete the attachment. Attachment key: ${createdKey || 'unknown'}.${details}`,
 			},
 		);
 	}
