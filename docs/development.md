@@ -50,6 +50,8 @@ A group of tests runs only when its values are present. Without a `.env` file, a
 - The harness (`test/integration/harness.ts`) builds a fake n8n context and sends each request with `fetch`. It uses the real credential class for the XML session and the XML placeholders. The harness counts the HTTP calls. It refuses a call above `INTACCT_MAX_CALLS` (default 20), so a fault cannot make many billed calls.
 - The lint rules do not allow `process` or `fs` in test files. So `vitest.integration.config.mts` reads `.env` and passes the values to the tests with `provide`.
 
+The [Manual test checklist](manual-test-checklist.md) lists the API details that the public docs do not confirm. Use it for a run that the maintainer approves. It gives the operation, the expected result, the call budget and the file to change for each item.
+
 ## Forbidden-term guard
 
 The repository has git hooks that block commits with forbidden terms, for example company names.
