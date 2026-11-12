@@ -14,7 +14,7 @@ import { toSafeNetworkError } from '../shared/networkError';
 import { buildRequest } from '../xml/envelope';
 import { XmlParseError } from '../xml/parser';
 import type { IntacctErrorDetail, IntacctResponse, IntacctResult } from '../xml/response';
-import { formatErrors, isSessionFailure, isThrottled, parseResponse } from '../xml/response';
+import { formatErrors, isThrottled, parseResponse } from '../xml/response';
 import { XmlBuildError } from '../xml/writer';
 import {
 	getRetryDelayMs,
@@ -32,10 +32,20 @@ const DEFAULT_MAX_CONCURRENT_REQUESTS = 2;
 
 /**
  * n8n gets a new session only after an HTTP 401, but Intacct answers HTTP 200 when a session is no
- * longer valid. After the first session failure of a credential, this process signs in with the login
- * block for that credential.
+ * longer valid. When a request with the session fails and the same request with the login block
+ * succeeds, this process uses the login block for that credential for a time. After that time it
+ * tries the session again, because n8n can have a new session then.
  */
-const staleSessionCredentials = new Set<string>();
+const STALE_SESSION_TTL_MS = 30 * 60 * 1000;
+const staleSessions = new Map<string, number>();
+
+function isSessionStale(credentialKey: string): boolean {
+	const expiresAt = staleSessions.get(credentialKey);
+	if (expiresAt === undefined) return false;
+	if (expiresAt > Date.now()) return true;
+	staleSessions.delete(credentialKey);
+	return false;
+}
 
 export interface XmlRequestOptions {
 	/** Function XML from the builders in xml/functions. */
@@ -99,9 +109,10 @@ export async function xmlRequest(
 	const write = options.write === true;
 	const credentialKey = getCredentialKey(this);
 	const { key, limit } = await getConcurrencySettings(this);
-	const controlId = randomUUID();
+	let controlId = randomUUID();
 
-	let forceLogin = staleSessionCredentials.has(credentialKey);
+	let forceLogin = isSessionStale(credentialKey);
+	let sessionFailed = false;
 	const build = () => {
 		try {
 			return buildRequest({
@@ -174,6 +185,9 @@ export async function xmlRequest(
 			(parsed.results.length > 0 &&
 				parsed.results.every((result) => result.status !== 'success' && isThrottled(result.errors)));
 		if (throttled && attempt < MAX_RETRIES) {
+			// No function ran. Intacct can reject a known control ID when uniqueid is true.
+			controlId = randomUUID();
+			body = build();
 			await sleep(getRetryDelayMs(attempt));
 			continue;
 		}
@@ -188,9 +202,12 @@ export async function xmlRequest(
 		}
 
 		if (parsed.authentication && parsed.authentication.status !== 'success') {
-			if (!forceLogin && isSessionFailure(parsed)) {
-				staleSessionCredentials.add(credentialKey);
+			// The session error text is not stable, so every authentication failure of a session request
+			// gets one more try with the login block. No function ran, so a new control ID is safe.
+			if (!forceLogin) {
+				sessionFailed = true;
 				forceLogin = true;
+				controlId = randomUUID();
 				body = build();
 				attempt--;
 				continue;
@@ -198,6 +215,7 @@ export async function xmlRequest(
 			throw apiError(this, 'Sage Intacct rejected the user login', parsed.errors, itemIndex);
 		}
 
+		if (sessionFailed) staleSessions.set(credentialKey, Date.now() + STALE_SESSION_TTL_MS);
 		return parsed;
 	}
 }
@@ -228,5 +246,5 @@ export function getResult(
 
 /** For tests only. */
 export function resetStaleSessions(): void {
-	staleSessionCredentials.clear();
+	staleSessions.clear();
 }

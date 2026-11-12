@@ -1,11 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import {
-	formatErrors,
-	isSessionFailure,
-	isThrottled,
-	parseResponse,
-} from '../../nodes/SageIntacct/xml/response';
+import { formatErrors, isThrottled, parseResponse } from '../../nodes/SageIntacct/xml/response';
 
 const header = `<?xml version="1.0" encoding="UTF-8"?><response><control><status>success</status>
 <senderid>sender-id</senderid><controlid>req-1</controlid><uniqueid>false</uniqueid><dtdversion>3.0</dtdversion></control>`;
@@ -234,40 +229,6 @@ describe('isThrottled', () => {
 	it('is false for other errors', () => {
 		expect(isThrottled([{ errorNo: 'BL01001973', description: 'Not found' }])).toBe(false);
 		expect(isThrottled([])).toBe(false);
-	});
-});
-
-describe('isSessionFailure', () => {
-	const failure = (description: string, status = 'failure') =>
-		parseResponse(
-			`${header}<operation><authentication><status>${status}</status></authentication>
-<errormessage><error><errorno>XL03000009</errorno><description>${description}</description></error></errormessage></operation></response>`,
-		);
-
-	it.each(['Invalid session ID', 'Your session has expired', 'The session is no longer valid'])(
-		'matches "%s"',
-		(message) => {
-			expect(isSessionFailure(failure(message))).toBe(true);
-		},
-	);
-
-	it('does not match a login failure', () => {
-		expect(isSessionFailure(failure('Incorrect user ID or password'))).toBe(false);
-	});
-
-	it('is false for a successful authentication', () => {
-		expect(isSessionFailure(parseResponse(wrap('')))).toBe(false);
-		expect(isSessionFailure(failure('Invalid session', 'success'))).toBe(false);
-	});
-
-	it('is false without an authentication element', () => {
-		expect(
-			isSessionFailure(
-				parseResponse(
-					'<response><control><status>failure</status></control><errormessage><error><description>Invalid session</description></error></errormessage></response>',
-				),
-			),
-		).toBe(false);
 	});
 });
 

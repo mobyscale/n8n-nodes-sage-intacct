@@ -194,21 +194,6 @@ export function isThrottled(errors: IntacctErrorDetail[]): boolean {
 	});
 }
 
-const SESSION_MESSAGE =
-	/(invalid|expired|expire|timed out|no longer valid|not valid|unknown)[^.]{0,40}session|session[^.]{0,40}(invalid|expired|expire|timed out|not valid|no longer)/i;
-
-/**
- * True when authentication failed with a message about the session.
- * The documented message text is not stable, so this matcher is verified in the integration test.
- * Keep all session message matching here.
- */
-export function isSessionFailure(response: IntacctResponse): boolean {
-	if (!response.authentication || response.authentication.status === 'success') return false;
-	return response.errors.some((error) =>
-		SESSION_MESSAGE.test(`${error.description ?? ''} ${error.description2 ?? ''}`),
-	);
-}
-
 export function formatErrors(errors: IntacctErrorDetail[]): string {
 	return errors
 		.map((error) => {

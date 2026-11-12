@@ -113,6 +113,7 @@ Create, Update and Delete send many input items in one XML request. The **Batch 
 
 - The request has no transaction (`transaction="false"`). Each function has its own result. A failed item does not stop the other items of the batch.
 - The node sends `uniqueid=true`, so Sage Intacct rejects a second copy of the same request. The node does not send a write again after a network error.
+- When the response shows that no function ran, the node sends the request again with a new control ID. This occurs when Sage Intacct throttles the request or all its functions, and when the session fails. A new control ID is safe then, and Sage Intacct does not reject the second request as a copy.
 - The node maps each function result to its input item by the control ID. Each output item keeps its paired item.
 - With **Continue On Fail**, a failed item returns `error` and `description`. The description holds the Sage Intacct error number and text. Without it, the node stops at the first failed item after it sent all batches.
 - The object can be different for each item.
