@@ -173,7 +173,7 @@ Creates a record, or updates the record that has the same values in the match fi
 For each batch of input items (**Batch Size**, default and maximum 10), the node:
 
 1. Sends one query to the query service, `POST /services/core/query`, that finds the records of all items of the batch. With one match field, the filter is one `$in` condition with the values of all items. With more match fields, the filter has one group of `$eq` conditions for each item, for example `(1 and 2) or (3 and 4)`. A query page has up to 4000 records. Only a query that finds more records needs more pages.
-2. Compares the found records with the values of each item. Text values must be the same, also in case. Numbers compare as numbers.
+2. Compares the found records with the values of each item. Text values must be the same, also in case. Numbers compare as numbers. The query sends `filterParameters.caseSensitiveComparison` set to true, so it uses the same rule as the node.
 3. Sends the creates and the updates of the batch together in composite requests. See [Bulk writes with composite requests](#bulk-writes-with-composite-requests). Each write has its own `Idempotency-Key`.
 
 | Records that match | Request                                                                     |

@@ -129,7 +129,7 @@ Creates a record, or updates the record that has the same values in the match fi
 For each batch of input items (**Batch Size**, default 50, maximum 100), the node:
 
 1. Runs one `query` function that finds the records of all items of the batch. With one match field, the filter is one `in` condition with the values of all items. With more match fields, the filter is an `or` of one `and` group for each item. The query selects `RECORDNO` and the match fields. A page has up to 2000 records. Only a query that finds more records needs more pages.
-2. Compares the found records with the values of each item. Text values must be the same, also in case. A number value compares as a number, so `100` matches `100.00`.
+2. Compares the found records with the values of each item. Text values must be the same, also in case. A number value compares as a number, so `100` matches `100.00`. The `query` function does not set `caseinsensitive`, so Sage Intacct compares text with case. The XML docs do not confirm this default for all objects. If the query ignores case, a record with a different case is found but does not match, and the node creates a record.
 3. Sends the `create` and `update` functions of the batch in one XML request. See [Bulk and Batch Size](#bulk-and-batch-size). The request has no transaction and `uniqueid=true`. The node maps each result to its item by the control ID.
 
 | Records that match | Function                                                             |

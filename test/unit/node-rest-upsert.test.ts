@@ -59,6 +59,7 @@ describe('REST Create or Update', () => {
 				object: 'accounts-receivable/customer',
 				fields: ['key', 'id'],
 				filters: [{ $in: { id: ['C-0001'] } }],
+				filterParameters: { caseSensitiveComparison: true },
 				start: 1,
 				size: 4000,
 			},

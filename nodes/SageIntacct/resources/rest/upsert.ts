@@ -145,7 +145,13 @@ export async function upsertMany(
 			);
 			return await runQuery(
 				this,
-				{ object: path, fields: [...new Set(['key', ...columns])], ...filter },
+				{
+					object: path,
+					fields: [...new Set(['key', ...columns])],
+					...filter,
+					// The node compares text with case. The query must use the same rule.
+					filterParameters: { caseSensitiveComparison: true },
+				},
 				{ itemIndex },
 			);
 		},
