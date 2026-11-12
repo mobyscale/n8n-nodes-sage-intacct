@@ -6,6 +6,7 @@ import {
 	DISCOVERY_CACHE_TTL_MS,
 	REST_CREDENTIAL_TYPE,
 } from '../shared/constants';
+import { entityCacheKey } from '../shared/entity';
 import { CUSTOM_OBJECT_PREFIX } from '../shared/restObject';
 import { getCredentialId } from '../transport/common';
 import type { RestContext } from '../transport/rest';
@@ -120,7 +121,7 @@ export async function getObjectModel(
 	path: string,
 	itemIndex?: number,
 ): Promise<RestObjectModel> {
-	const key = `${getCredentialId(ctx, REST_CREDENTIAL_TYPE)}|${path}`;
+	const key = `${getCredentialId(ctx, REST_CREDENTIAL_TYPE)}${entityCacheKey(ctx)}|${path}`;
 	return await cache.get(key, async () => {
 		const response = await restRequest.call(ctx, {
 			method: 'GET',
@@ -147,7 +148,7 @@ export function toCustomObjectPaths(result: unknown): string[] {
  * transaction. The result is kept for 10 minutes for each credential.
  */
 export async function listCustomObjects(ctx: RestContext): Promise<string[]> {
-	const key = `${getCredentialId(ctx, REST_CREDENTIAL_TYPE)}|#custom-objects`;
+	const key = `${getCredentialId(ctx, REST_CREDENTIAL_TYPE)}${entityCacheKey(ctx)}|#custom-objects`;
 	return await cache.get(key, async () => {
 		const response = await restRequest.call(ctx, {
 			method: 'GET',

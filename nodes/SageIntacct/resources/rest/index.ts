@@ -1,6 +1,7 @@
 import type { INodePropertyOptions } from 'n8n-workflow';
 
 import { getModules } from '../../catalog';
+import { acrossEntities } from '../../shared/acrossEntities';
 import { CUSTOM_OBJECT_RESOURCE } from '../../shared/restObject';
 import type { OperationHandler, ResourceModule } from '../types';
 import { createMany, deleteMany, updateMany } from './bulk';
@@ -9,7 +10,11 @@ import { get, getMany } from './operations';
 import { runAction } from './runAction';
 import { upsertMany } from './upsert';
 
-const operations: Record<string, OperationHandler> = { get, getMany, runAction };
+const operations: Record<string, OperationHandler> = {
+	get,
+	getMany: acrossEntities(getMany),
+	runAction,
+};
 
 const options: INodePropertyOptions[] = [
 	...getModules().map((module) => ({

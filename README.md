@@ -38,6 +38,7 @@ See [Credentials](docs/credentials.md) for the setup steps.
 | [Documents](docs/documents.md)             | Documents with lines: get, get many, create from rows, correct  |
 | [Payments](docs/payments.md)               | Receive Payment and Pay Bills, applied to open documents        |
 | [XML Web Services API](docs/xml-api.md)    | Record, Query and Custom XML Function, discovery, bulk          |
+| [Across entities](docs/multi-entity.md)    | Get Many in many entities of a multi-entity company in one run  |
 | [Trigger](docs/trigger.md)                 | Polling trigger for new and changed records, the mark, ties     |
 | [Development](docs/development.md)         | Build, tests, scanner, releases and contribution rules          |
 

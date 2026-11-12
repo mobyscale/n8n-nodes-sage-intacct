@@ -9,6 +9,7 @@ import type {
 } from 'n8n-workflow';
 import { NodeConnectionTypes, NodeOperationError } from 'n8n-workflow';
 
+import { searchEntities } from './methods/entityListSearch';
 import {
 	searchPaymentBankAccounts,
 	searchPaymentBills,
@@ -129,6 +130,7 @@ export class SageIntacct implements INodeType {
 
 	methods = {
 		listSearch: {
+			searchEntities,
 			searchPaymentBankAccounts,
 			searchPaymentBills,
 			searchPaymentCustomers,

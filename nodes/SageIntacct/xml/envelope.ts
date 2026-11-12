@@ -3,6 +3,12 @@ import { el, textEl, XmlBuildError } from './writer';
 export const SENDER_PLACEHOLDER = '<!--n8n:sender-->';
 export const AUTH_PLACEHOLDER = '<!--n8n:auth-->';
 export const AUTH_LOGIN_PLACEHOLDER = '<!--n8n:auth-login-->';
+/**
+ * The login block in an entity: the prefix, the entity ID as hex digits, and `-->`. The hex form
+ * cannot end the comment or add markup, and user XML cannot contain `<!--n8n:`.
+ */
+export const AUTH_LOGIN_ENTITY_PREFIX = '<!--n8n:auth-login-entity:';
+const AUTH_LOGIN_ENTITY_PATTERN = /<!--n8n:auth-login-entity:((?:[0-9a-f]{2})+)-->/;
 
 export interface BuildRequestOptions {
 	controlId: string;
@@ -11,6 +17,22 @@ export interface BuildRequestOptions {
 	functions: string[];
 	/** Use the login block even when the credential holds a session. */
 	forceLogin?: boolean;
+	/** Sign in to this entity with the login block. The credential must sign in at the top level. */
+	loginEntityId?: string;
+}
+
+export function entityLoginPlaceholder(entityId: string): string {
+	if (!entityId) throw new XmlBuildError('An entity ID is required');
+	return `${AUTH_LOGIN_ENTITY_PREFIX}${Buffer.from(entityId, 'utf8').toString('hex')}-->`;
+}
+
+/** True when the request has an auth placeholder that the credential fills. */
+export function hasAuthPlaceholder(xml: string): boolean {
+	return (
+		xml.includes(AUTH_PLACEHOLDER) ||
+		xml.includes(AUTH_LOGIN_PLACEHOLDER) ||
+		xml.includes(AUTH_LOGIN_ENTITY_PREFIX)
+	);
 }
 
 export function assertNoPlaceholders(userXml: string): void {
@@ -29,7 +51,10 @@ export function buildRequest(options: BuildRequestOptions): string {
 		textEl('uniqueid', options.uniqueId) +
 		textEl('dtdversion', '3.0') +
 		textEl('includewhitespace', false);
-	const authentication = options.forceLogin ? AUTH_LOGIN_PLACEHOLDER : AUTH_PLACEHOLDER;
+	let authentication = options.forceLogin ? AUTH_LOGIN_PLACEHOLDER : AUTH_PLACEHOLDER;
+	if (options.loginEntityId !== undefined) {
+		authentication = entityLoginPlaceholder(options.loginEntityId);
+	}
 	const operation = el(
 		'operation',
 		[el('authentication', [authentication]), el('content', options.functions)],
@@ -79,10 +104,40 @@ function loginBlock(login: LoginValues): string {
 	]);
 }
 
-/** The auth-login placeholder wins over a session, so a stale session can fall back to login. */
+/** The placeholder and the login block of a request that signs in to an entity. */
+function entityLogin(xml: string, login: LoginValues): { placeholder: string; auth: string } {
+	if (xml.split(AUTH_LOGIN_ENTITY_PREFIX).length !== 2) {
+		throw new XmlBuildError('Placeholder for the entity login must appear exactly once');
+	}
+	if (xml.includes(AUTH_PLACEHOLDER) || xml.includes(AUTH_LOGIN_PLACEHOLDER)) {
+		throw new XmlBuildError('Request has more than one auth placeholder');
+	}
+	const match = AUTH_LOGIN_ENTITY_PATTERN.exec(xml);
+	const placeholder = match?.[0] ?? '';
+	const entityId = match ? Buffer.from(match[1], 'hex').toString('utf8') : '';
+	if (!entityId || entityLoginPlaceholder(entityId) !== placeholder) {
+		throw new XmlBuildError('The entity login placeholder is not valid');
+	}
+	if (login.locationId || login.clientId) {
+		throw new XmlBuildError(
+			'Only a credential that signs in at the top level can select an entity. Set the Entity Type of the credential to Top Level.',
+		);
+	}
+	return { placeholder, auth: loginBlock({ ...login, locationId: entityId }) };
+}
+
+/**
+ * The auth-login placeholder wins over a session, so a stale session can fall back to login. The
+ * entity login placeholder always uses the login block, with the entity as location ID.
+ */
 export function fillPlaceholders(xml: string, options: FillPlaceholdersOptions): string {
 	if (!options.senderId || !options.senderPassword) {
 		throw new XmlBuildError('Sender ID and sender password are required');
+	}
+	const sender = textEl('senderid', options.senderId) + textEl('password', options.senderPassword);
+	if (xml.includes(AUTH_LOGIN_ENTITY_PREFIX)) {
+		const { placeholder, auth } = entityLogin(xml, options.login);
+		return replaceOnce(replaceOnce(xml, SENDER_PLACEHOLDER, sender), placeholder, auth);
 	}
 	const forceLogin = xml.includes(AUTH_LOGIN_PLACEHOLDER);
 	const otherPlaceholder = forceLogin ? AUTH_PLACEHOLDER : AUTH_LOGIN_PLACEHOLDER;
@@ -93,7 +148,6 @@ export function fillPlaceholders(xml: string, options: FillPlaceholdersOptions):
 		!forceLogin && options.sessionId
 			? textEl('sessionid', options.sessionId)
 			: loginBlock(options.login);
-	const sender = textEl('senderid', options.senderId) + textEl('password', options.senderPassword);
 	const withSender = replaceOnce(xml, SENDER_PLACEHOLDER, sender);
 	return replaceOnce(withSender, forceLogin ? AUTH_LOGIN_PLACEHOLDER : AUTH_PLACEHOLDER, auth);
 }

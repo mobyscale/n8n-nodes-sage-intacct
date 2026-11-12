@@ -47,6 +47,8 @@ The lines have the default fields of the line object and the header field. These
 
 The query service returns the fields of groups and references with dotted names, for example `"invoice.key": "6"`.
 
+The **Entities** parameter reads the documents and their lines in many entities. See [Across entities](multi-entity.md).
+
 ## Create From Rows
 
 Creates documents from input rows. Each input item is one line. Rows with the same **Group By** value become one document. The node sends each document with one POST request, with the lines in the line field.

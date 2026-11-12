@@ -9,6 +9,7 @@ import {
 	restObjectLocator,
 } from '../../shared/restObject';
 import { MATCHING_FIELDS_LABELS, severalMatchesOption } from '../../shared/upsert';
+import { entityProperties } from '../../shared/acrossEntities';
 import { returnAllProperties } from '../../shared/xmlRead';
 import { DEFAULT_BATCH_SIZE, MAX_BATCH_SIZE } from './bulk';
 
@@ -199,6 +200,7 @@ const getProperties: INodeProperties[] = [
 
 const getManyProperties: INodeProperties[] = [
 	...returnAllProperties(show(['getMany'])),
+	...entityProperties(show(['getMany'])),
 	{
 		displayName: 'Filters',
 		name: 'restFilters',

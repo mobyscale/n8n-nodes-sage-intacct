@@ -8,6 +8,7 @@ import {
 	QUERY_PATH,
 	REST_CREDENTIAL_TYPE,
 } from '../shared/constants';
+import { entityCacheKey } from '../shared/entity';
 import { getCredentialId } from '../transport/common';
 import type { RestContext } from '../transport/rest';
 import { restRequest } from '../transport/rest';
@@ -51,7 +52,7 @@ export function toDimensionPaths(result: unknown): string[] {
  * When the list fails, for example without permission, the standard dimensions stay.
  */
 export async function getDimensionObjects(ctx: RestContext): Promise<string[]> {
-	const key = `${getCredentialId(ctx, REST_CREDENTIAL_TYPE)}|#dimensions`;
+	const key = `${getCredentialId(ctx, REST_CREDENTIAL_TYPE)}${entityCacheKey(ctx)}|#dimensions`;
 	return await cache.get(key, async () => {
 		let listed: string[] = [];
 		try {
@@ -86,7 +87,7 @@ export async function getReferenceValues(
 	ctx: RestContext,
 	path: string,
 ): Promise<INodePropertyOptions[] | undefined> {
-	const key = `${getCredentialId(ctx, REST_CREDENTIAL_TYPE)}|#values|${path}`;
+	const key = `${getCredentialId(ctx, REST_CREDENTIAL_TYPE)}${entityCacheKey(ctx)}|#values|${path}`;
 	return await cache.get(key, async () => {
 		const catalog = getObject(path);
 		if (catalog && catalog.idField !== 'id') return undefined;
