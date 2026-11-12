@@ -5,12 +5,14 @@ import { ANY_OBJECT_RESOURCE, CUSTOM_OBJECT_RESOURCE } from '../../shared/restOb
 import type { OperationHandler, ResourceModule } from '../types';
 import { restDescription } from './description';
 import { create, deleteRecord, get, getMany, update } from './operations';
+import { runAction } from './runAction';
 
 const operations: Record<string, OperationHandler> = {
 	create,
 	delete: deleteRecord,
 	get,
 	getMany,
+	runAction,
 	update,
 };
 

@@ -5,6 +5,7 @@ import type {
 	ResourceMapperFields,
 } from 'n8n-workflow';
 
+import type { CatalogActionField } from '../catalog';
 import { getObject } from '../catalog';
 import type { RestModelField } from '../discovery/rest';
 import { getObjectModel } from '../discovery/rest';
@@ -94,5 +95,50 @@ export async function getRestRecordFields(
 	const fields = writable
 		.map((field) => toMapperField(field, required.has(field.path)))
 		.sort((a, b) => Number(b.required) - Number(a.required) || a.id.localeCompare(b.id));
+	return { fields };
+}
+
+/** The mapper type of an action field. Text fields with a name that ends in "Date" use the date picker. */
+export function toActionMapperType(field: CatalogActionField): FieldType {
+	switch (field.type) {
+		case 'boolean':
+			return 'boolean';
+		case 'number':
+		case 'integer':
+			return 'number';
+		case 'array':
+			return 'array';
+		case 'object':
+			return 'object';
+		default:
+			return /Date$/.test(field.name) ? 'dateTime' : 'string';
+	}
+}
+
+/** Request fields of the selected workflow action from the catalog. It does not call the API. */
+export async function getRestActionFields(
+	this: ILoadOptionsFunctions,
+): Promise<ResourceMapperFields> {
+	const path = getPickerRestPath(this);
+	const actionName = String(this.getNodeParameter('restAction', '') ?? '');
+	const action = path
+		? getObject(path)?.actions.find((entry) => entry.name === actionName)
+		: undefined;
+	if (!action) {
+		return {
+			fields: [],
+			emptyFieldsNotice: 'The catalog has no fields for this action. Use Additional Fields (JSON).',
+		};
+	}
+	const fields: ResourceMapperField[] = action.fields.map((field) => ({
+		id: field.name,
+		displayName: field.name,
+		defaultMatch: false,
+		canBeUsedToMatch: false,
+		required: field.required,
+		display: true,
+		type: toActionMapperType(field),
+		removed: !field.required,
+	}));
 	return { fields };
 }
