@@ -158,6 +158,25 @@ describe('restRequest', () => {
 		expect(httpRequestWithAuthentication).toHaveBeenCalledTimes(2);
 	});
 
+	it('asks for a raw body and does not follow redirects when the caller says so', async () => {
+		const { ctx, httpRequestWithAuthentication } = createContext([ok(Buffer.from('%PDF'), 303)]);
+		const response = await restRequestFull.call(ctx, {
+			method: 'GET',
+			path: '/services/reports/status',
+			binaryResponse: true,
+			followRedirects: false,
+		});
+		expect(response.statusCode).toBe(303);
+		expect(httpRequestWithAuthentication).toHaveBeenCalledWith(
+			'sageIntacctOAuth2Api',
+			expect.objectContaining({
+				encoding: 'arraybuffer',
+				headers: { Accept: 'application/json, */*;q=0.8' },
+				disableFollowRedirect: true,
+			}),
+		);
+	});
+
 	it('retries a connection reset for GET but not for POST', async () => {
 		const reset = () => Object.assign(new Error('reset'), { code: 'ECONNRESET' });
 		const get = createContext([reset(), ok({})]);

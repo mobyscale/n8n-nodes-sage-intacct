@@ -36,6 +36,10 @@ export interface RestRequestOptions {
 	itemIndex?: number;
 	/** Set to true for a POST request that is safe to send again, such as a query. */
 	idempotent?: boolean;
+	/** Returns the body as a Buffer and accepts any content type, for example for a file download. */
+	binaryResponse?: boolean;
+	/** Set to false to get a redirect response instead of the response of the redirect target. */
+	followRedirects?: boolean;
 }
 
 export function assertValidPath(ctx: RestContext, path: string, itemIndex?: number): void {
@@ -152,6 +156,11 @@ export async function restRequestFull(
 	};
 	if (options.qs && Object.keys(options.qs).length > 0) requestOptions.qs = options.qs;
 	if (options.body !== undefined) requestOptions.body = options.body;
+	if (options.binaryResponse) {
+		requestOptions.encoding = 'arraybuffer';
+		requestOptions.headers = { Accept: 'application/json, */*;q=0.8' };
+	}
+	if (options.followRedirects === false) requestOptions.disableFollowRedirect = true;
 
 	const send = async (overrides?: Partial<IHttpRequestOptions>) =>
 		await withConcurrency(
