@@ -11,8 +11,8 @@ import {
 	parseRestFilterJson,
 	runQuery,
 } from '../../shared/restQuery';
-import { readMappedBody, toRestDate } from '../../shared/restValues';
-import { toFieldList } from '../../shared/values';
+import { readMappedBody } from '../../shared/restValues';
+import { toFieldList, toIsoDate } from '../../shared/values';
 import { readLimit } from '../../shared/xmlRead';
 import { restRequest } from '../../transport/rest';
 import type { OperationContext, OperationResult } from '../types';
@@ -195,7 +195,7 @@ export async function buildQueryBody(
 	if (options.includePrivate) parameters.includePrivate = true;
 	if (options.includeHierarchyFields) parameters.includeHierarchyFields = true;
 	if (options.asOfDate) {
-		const date = toRestDate(options.asOfDate);
+		const date = toIsoDate(options.asOfDate);
 		if (!date) {
 			throw new NodeOperationError(ctx.getNode(), 'The "As Of Date" value is not a valid date', {
 				itemIndex,

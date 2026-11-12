@@ -4,7 +4,7 @@ import { NodeOperationError } from 'n8n-workflow';
 import { RECORD_KEY_FIELD } from '../../methods/xmlResourceMapping';
 import { chunk, readBatchSize } from '../../shared/bulk';
 import type { Values } from '../../shared/values';
-import { deepMerge, parseJsonObject, setPath } from '../../shared/values';
+import { deepMerge, parseJsonObject, setPath, toIsoDate } from '../../shared/values';
 import { getXmlObject } from '../../shared/xmlObject';
 import { getResult, xmlRequest } from '../../transport/xml';
 import { toIntacctDate } from '../../xml/convert';
@@ -15,12 +15,9 @@ import type { BulkItemOutcome, BulkOperationContext, OperationResult } from '../
 export const MAX_BATCH_SIZE = 100;
 export const DEFAULT_BATCH_SIZE = 50;
 
-function toIsoText(value: unknown): string {
+function toDateText(value: unknown): string {
 	if (typeof value === 'string') return value;
-	if (value instanceof Date) return value.toISOString();
-	const candidate = value as { toISO?: () => string } | null;
-	if (candidate && typeof candidate.toISO === 'function') return candidate.toISO();
-	return String(value);
+	return toIsoDate(value) ?? String(value);
 }
 
 /**
@@ -39,7 +36,7 @@ export function readRecordValues(ctx: IExecuteFunctions, itemIndex: number): Val
 	for (const [id, raw] of Object.entries(mapper.value ?? {})) {
 		if (raw === null || raw === undefined || raw === '') continue;
 		try {
-			setPath(values, id, dateFields.has(id) ? toIntacctDate(toIsoText(raw)) : raw);
+			setPath(values, id, dateFields.has(id) ? toIntacctDate(toDateText(raw)) : raw);
 		} catch (error) {
 			throw new NodeOperationError(ctx.getNode(), (error as Error).message, { itemIndex });
 		}

@@ -81,3 +81,22 @@ export function parseJsonObject(
 	}
 	return parsed;
 }
+
+const pad = (value: number) => String(value).padStart(2, '0');
+
+/**
+ * The date of a date picker value as YYYY-MM-DD, or undefined when the value has no date. A Luxon
+ * DateTime keeps its own zone. A JS Date uses the local date of the n8n server, as the picker shows it.
+ */
+export function toIsoDate(value: unknown): string | undefined {
+	const candidate = value as { toISODate?: () => string | null } | null;
+	if (candidate && typeof candidate.toISODate === 'function') {
+		return candidate.toISODate() ?? undefined;
+	}
+	if (value instanceof Date) {
+		if (Number.isNaN(value.getTime())) return undefined;
+		return `${value.getFullYear()}-${pad(value.getMonth() + 1)}-${pad(value.getDate())}`;
+	}
+	const match = typeof value === 'string' ? /^(\d{4})-(\d{2})-(\d{2})/.exec(value.trim()) : null;
+	return match ? `${match[1]}-${match[2]}-${match[3]}` : undefined;
+}

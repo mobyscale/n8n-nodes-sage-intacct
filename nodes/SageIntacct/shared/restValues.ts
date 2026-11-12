@@ -2,27 +2,12 @@ import type { IDataObject, IExecuteFunctions, ResourceMapperField } from 'n8n-wo
 import { NodeOperationError } from 'n8n-workflow';
 
 import type { Values } from './values';
-import { deepMerge, isPlainObject, parseJsonObject, setPath } from './values';
+import { deepMerge, isPlainObject, parseJsonObject, setPath, toIsoDate } from './values';
 
 interface MapperValue {
 	mappingMode?: string;
 	value?: Values | null;
 	schema?: ResourceMapperField[];
-}
-
-const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})/;
-
-/** Converts a date picker value to the YYYY-MM-DD form of the REST API. */
-export function toRestDate(value: unknown): string | undefined {
-	const candidate = value as { toISODate?: () => string | null } | null;
-	if (candidate && typeof candidate.toISODate === 'function') {
-		return candidate.toISODate() ?? undefined;
-	}
-	if (value instanceof Date) {
-		return Number.isNaN(value.getTime()) ? undefined : value.toISOString().slice(0, 10);
-	}
-	const match = typeof value === 'string' ? ISO_DATE.exec(value.trim()) : null;
-	return match ? `${match[1]}-${match[2]}-${match[3]}` : undefined;
 }
 
 /** Sets each dotted field path, for example `customer.id`, as a nested value. */
@@ -77,7 +62,7 @@ export function readMapperValues(
 		if (raw === null || raw === undefined || raw === '') continue;
 		let value: unknown = raw;
 		if (dateFields.has(id)) {
-			value = toRestDate(raw);
+			value = toIsoDate(raw);
 			if (value === undefined) {
 				throw new NodeOperationError(
 					ctx.getNode(),
