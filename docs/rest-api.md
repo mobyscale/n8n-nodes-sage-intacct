@@ -8,6 +8,7 @@ These resources use the **OAuth2** authentication and the **Sage Intacct OAuth2 
 | ------------- | ----------------------------------------------------------------------------- |
 | A module      | One resource for each module of the REST API, for example Accounts Receivable |
 | Custom Object | A custom object of the Platform Services                                      |
+| Document      | A standard object with lines. See [Documents](documents.md)                   |
 | Service       | A service of the REST API, for example a report. See [Services](#services)    |
 
 Each resource has an **Object** picker with two modes:
@@ -33,7 +34,7 @@ The node writes the fields as dotted paths:
 - Fields of a group: `audit.createdDateTime`.
 - Fields of a reference to another object: `customer.id`, `customer.key`.
 
-Lists of owned objects, for example the lines of an invoice, are not in the field pickers. Use **Additional Fields (JSON)** for them.
+Lists of owned objects, for example the lines of an invoice, are not in the field pickers. Use **Additional Fields (JSON)** for them, or the **Document** resource. See [Documents](documents.md).
 
 Each field picker lets you pick a field from the list or type a field name:
 
