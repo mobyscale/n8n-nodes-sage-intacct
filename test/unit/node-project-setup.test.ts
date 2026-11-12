@@ -240,9 +240,11 @@ describe('Project Setup: Create From Template', () => {
 					taskCount: 3,
 					templateTaskCount: 3,
 					failedTasks: [],
+					uncertainTasks: [],
 					resourceCount: 1,
 					templateResourceCount: 1,
 					failedResources: [],
+					uncertainResources: [],
 					complete: true,
 				},
 				pairedItem: { item: 0 },
@@ -375,6 +377,59 @@ describe('Project Setup: Create From Template', () => {
 			'The node could not create the project: invalidRequest: REST-1000: The ID is not unique',
 		);
 		expect(output[0].json.description).toContain('created no project, task or resource');
+	});
+
+	it('lists a task that Sage Intacct possibly created as uncertain', async () => {
+		const reset = () => {
+			throw Object.assign(new Error('socket hang up'), { code: 'ECONNRESET' });
+		};
+		const { output } = await run(
+			[createItem({ restOptions: { copyResources: false } })],
+			[
+				...readResponses().slice(0, 4),
+				ok({ 'ia::result': { key: '20', id: 'P-0001' } }, 201),
+				reset,
+			],
+		);
+		const json = output[0].json;
+		expect(json.complete).toBe(false);
+		expect(json.taskCount).toBe(0);
+		expect(json.uncertainTasks).toEqual([
+			expect.objectContaining({ templateKey: '101', id: 'T1', name: 'Task T1' }),
+		]);
+		expect(json.failedTasks).toEqual([
+			expect.objectContaining({
+				templateKey: '102',
+				error:
+					'The node did not create this task, because Sage Intacct possibly created its parent or predecessor task (template key 101), and the node does not know its new key',
+			}),
+			expect.objectContaining({ templateKey: '103' }),
+		]);
+	});
+
+	it('lists a resource that Sage Intacct possibly created as uncertain', async () => {
+		const { output } = await run(
+			[createItem()],
+			[...readResponses([]), ok({ 'ia::result': { key: '20', id: 'P-0001' } }, 201), ok('', 504)],
+		);
+		expect(output[0].json).toMatchObject({
+			complete: false,
+			resourceCount: 0,
+			failedResources: [],
+			uncertainResources: [{ templateKey: '201' }],
+		});
+	});
+
+	it('says that the project possibly exists after a gateway error', async () => {
+		const { output, requests } = await run([createItem()], [...readResponses(), ok('', 502)], {
+			continueOnFail: true,
+		});
+		expect(requests).toHaveLength(7);
+		expect(output[0].json.error).toMatch(/^Sage Intacct possibly created the project: /);
+		expect(output[0].json.description).toMatch(
+			/^Sage Intacct may have done this write\. Check before you run the item again\. Look for the project with ID "P-0001"/,
+		);
+		expect(output[0].json.possiblyWritten).toBe(true);
 	});
 
 	it('checks the options before it sends a request', async () => {

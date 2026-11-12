@@ -41,6 +41,12 @@ The node also tries again after a gateway error (HTTP 502, 503 or 504) or a netw
 
 After HTTP 429, a refused connection or a DNS error, Sage Intacct surely did not get the request. After a gateway error, a connection reset or a timeout, Sage Intacct possibly wrote the data, so a write fails at once. Before you run the item again, make sure that the record does not exist yet.
 
+### Possibly written data
+
+When a write fails in a way that Sage Intacct possibly did it, the error description starts with `Sage Intacct may have done this write. Check before you run the item again.` This applies to a write that fails with HTTP 502, 503 or 504, a connection reset, a timeout or a broken connection. It also applies to all items of a composite request that fails in this way, and to a write sub-request of a composite request that fails with HTTP 502, 503 or 504. With **Continue On Fail**, the error item also has `possiblyWritten: true`. Use an IF node on this field to send these items to a manual check.
+
+Operations with more than one write say which step possibly ran, for example Correct, Receive Payment, Pay Bills, Attach File to Record and Create From Template. See the pages of these resources.
+
 - REST API: each POST or PATCH write has an `Idempotency-Key` header with one key for all tries of the request. Each write sub-request of a composite request has its own key. See [REST API](rest-api.md#retries-and-idempotency-key).
 - XML API: a write request has `uniqueid=true` and keeps its control ID on each try, so Sage Intacct rejects a second copy of the same request. When the response shows that no function ran (Sage Intacct throttled the request, or the session failed), the next try has a new control ID. See [XML Web Services API](xml-api.md#bulk-and-batch-size).
 

@@ -141,6 +141,22 @@ describe('Document Correct', () => {
 		expect(output[0].json.description).toContain('Original key: 6');
 	});
 
+	it('says that the new document possibly exists after a gateway error', async () => {
+		const { output } = await run(
+			[correctItem()],
+			[...readResponses, ok({ 'ia::result': { key: '6' } }), ok('', 504)],
+			{ continueOnFail: true },
+		);
+		expect(output[0].json.error).toMatch(
+			/^The original document \(key 6\) is already reversed, and Sage Intacct possibly created the new document: /,
+		);
+		expect(output[0].json.description).toMatch(
+			/^Sage Intacct may have done this write\. Check before you run the item again\. Do not run this item again/,
+		);
+		expect(output[0].json.description).toContain('Original key: 6');
+		expect(output[0].json.possiblyWritten).toBe(true);
+	});
+
 	it('does not reverse when a step before the reverse fails', async () => {
 		const { output, requests } = await run(
 			[correctItem({ restOptions: { additionalFieldsJson: '[1]' } })],

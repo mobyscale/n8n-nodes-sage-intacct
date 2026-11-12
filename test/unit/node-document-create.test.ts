@@ -185,6 +185,17 @@ describe('Document Create From Rows', () => {
 		expect(output[1].json.key).toBe('7');
 	});
 
+	it('marks all rows of the documents of a composite request after a gateway error', async () => {
+		const { output, requests } = await run(
+			[invoiceRow('INV-1', '10.00'), invoiceRow('INV-2', '5.00'), invoiceRow('INV-1', '20.00')],
+			[ok('', 502)],
+			{ continueOnFail: true },
+		);
+		expect(requests).toHaveLength(1);
+		expect(output.map((item) => item.json.possiblyWritten)).toEqual([true, true, true]);
+		expect(output[0].json.description).toMatch(/^Sage Intacct may have done this write\./);
+	});
+
 	it('sends a document with a transaction definition to the typed path', async () => {
 		const sales = (amount: string) =>
 			row(

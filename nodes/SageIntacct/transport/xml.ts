@@ -32,6 +32,7 @@ import {
 	toConcurrencyLimit,
 	withConcurrency,
 } from './common';
+import { markFailedWrite } from './possiblyWritten';
 
 export type XmlContext =
 	IExecuteFunctions | ILoadOptionsFunctions | IPollFunctions | IHookFunctions;
@@ -198,7 +199,10 @@ export async function xmlRequest(
 				await sleep(getRetryDelayMs(attempt));
 				continue;
 			}
-			throw toSafeNetworkError(this.getNode(), error, itemIndex);
+			throw markFailedWrite(toSafeNetworkError(this.getNode(), error, itemIndex), {
+				write,
+				cause: error,
+			});
 		}
 
 		if (attempt < MAX_RETRIES && isRetryableStatus(response.statusCode, { idempotent: !write })) {
@@ -206,12 +210,15 @@ export async function xmlRequest(
 			continue;
 		}
 		if (response.statusCode >= 400) {
-			throw apiError(
-				this,
-				`Sage Intacct answered with HTTP ${response.statusCode}`,
-				[],
-				itemIndex,
-				String(response.statusCode),
+			throw markFailedWrite(
+				apiError(
+					this,
+					`Sage Intacct answered with HTTP ${response.statusCode}`,
+					[],
+					itemIndex,
+					String(response.statusCode),
+				),
+				{ write },
 			);
 		}
 

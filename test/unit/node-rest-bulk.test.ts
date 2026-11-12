@@ -172,6 +172,39 @@ describe('REST bulk operations', () => {
 		const [output] = await node.execute.call(ctx);
 		expect(requests).toHaveLength(1);
 		expect(output.map((item) => item.json.error)).toEqual([expect.any(String), expect.any(String)]);
+		expect(output.map((item) => item.json.possiblyWritten)).toEqual([true, true]);
+		expect(output[0].json.description).toMatch(
+			/^Sage Intacct may have done this write\. Check before you run the item again\./,
+		);
+	});
+
+	it('marks the items of a composite write after a connection reset', async () => {
+		const items = ['A', 'B'].map((name) => createItem(`Example Customer ${name}`));
+		const { ctx, requests } = createRestExecuteContext(
+			items,
+			[
+				() => {
+					throw Object.assign(new Error('socket hang up'), { code: 'ECONNRESET' });
+				},
+			],
+			{ continueOnFail: true },
+		);
+		const [output] = await node.execute.call(ctx);
+		expect(requests).toHaveLength(1);
+		expect(output.map((item) => item.pairedItem)).toEqual([{ item: 0 }, { item: 1 }]);
+		expect(output.map((item) => item.json.possiblyWritten)).toEqual([true, true]);
+	});
+
+	it('marks a write sub-request that failed with a gateway error', async () => {
+		const items = ['A', 'B'].map((name) => createItem(`Example Customer ${name}`));
+		const { ctx } = createRestExecuteContext(
+			items,
+			[composite([created('1'), failed(503, 'serviceUnavailable', 'Try again later')])],
+			{ continueOnFail: true },
+		);
+		const [output] = await node.execute.call(ctx);
+		expect(output[0].json.key).toBe('1');
+		expect(output[1].json.possiblyWritten).toBe(true);
 	});
 
 	it('sends a composite write again after HTTP 429 with the same keys', async () => {

@@ -109,7 +109,7 @@ The payment has one transaction currency.
 - Receive Payment: the default state of an AR payment in the spec is `complete`. Sage Intacct posts the payment when it creates it, so the node runs no action. The `submit` action of `accounts-receivable/payment` is for a payment that you create with the state `draft`.
 - Pay Bills: the default state of an AP payment in the spec is `draft`. **Submit After Create** runs `POST /workflows/accounts-payable/payment/submit` with the key of the new payment. The state then is `submitted` or `confirmed`, as your approval setup sets. The node does not run `approve`, `confirm` or `print`. Use the **Run Action** operation of the Accounts Payable resource for them.
 
-When the create works and the submit fails, the item fails with a message that says the key of the new payment. Do not run the item again, because that creates a second payment. Run the `submit` action on that payment instead.
+When the create works and the submit fails, the item fails with a message that says the key of the new payment. Do not run the item again, because that creates a second payment. Run the `submit` action on that payment instead. When the submit fails with a gateway error or a lost connection, the message says that the action possibly ran. Check the state of the payment before you run the action.
 
 ## Output
 
@@ -146,3 +146,5 @@ A query with more than 4000 open documents needs more pages. The pickers add one
 ## Errors and Continue On Fail
 
 With **Continue On Fail**, a failed item gives an output item with `error` and `description`, and the next item runs. The `pairedItem` of each output item points to its input item. Do not use the n8n **Retry On Fail** setting with these operations. See [Retry On Fail](common-concepts.md#retry-on-fail).
+
+When the create fails with a gateway error or a lost connection, Sage Intacct possibly created the payment. The item fails with the message `Sage Intacct possibly created the payment`, and the error item has `possiblyWritten: true`. Look for the payment in Sage Intacct before you run the item again, because a second run can create a second payment. See [Possibly written data](common-concepts.md#possibly-written-data).

@@ -4,6 +4,7 @@ import { NodeOperationError } from 'n8n-workflow';
 import type { CatalogLines } from '../../catalog';
 import type { RestObjectModel } from '../../discovery/rest';
 import { getObjectModel } from '../../discovery/rest';
+import { errorDetails, isPossiblyWritten, markPossiblyWritten } from '../../shared/errors';
 import { expandDotted, flattenDotted } from '../../shared/restValues';
 import { deepMerge, parseJsonObject, toIsoDate } from '../../shared/values';
 import { restRequest } from '../../transport/rest';
@@ -135,15 +136,27 @@ export async function correct(
 			}),
 		);
 	} catch (error) {
-		const cause = error as { message?: string; description?: unknown };
-		const details =
-			typeof cause.description === 'string' ? ` Error details: ${cause.description}` : '';
+		const message = (error as { message?: string }).message ?? 'unknown error';
+		const details = errorDetails(error);
+		const detailText = details ? ` Error details: ${details}` : '';
+		if (isPossiblyWritten(error)) {
+			throw markPossiblyWritten(
+				new NodeOperationError(
+					this.getNode(),
+					`The original document (key ${key}) is already reversed, and Sage Intacct possibly created the new document: ${message}`,
+					{
+						itemIndex,
+						description: `Do not run this item again, because the original is already reversed. Look for the new document in Sage Intacct. If it does not exist, create it with the Create operation. Original key: ${key}.${detailText}`,
+					},
+				),
+			);
+		}
 		throw new NodeOperationError(
 			this.getNode(),
-			`The original document (key ${key}) is already reversed, but the node could not create the new document: ${cause.message ?? 'unknown error'}`,
+			`The original document (key ${key}) is already reversed, but the node could not create the new document: ${message}`,
 			{
 				itemIndex,
-				description: `Do not run this item again, because the original is already reversed. Create the new document with the Create operation. Original key: ${key}.${details}`,
+				description: `Do not run this item again, because the original is already reversed. Create the new document with the Create operation. Original key: ${key}.${detailText}`,
 			},
 		);
 	}

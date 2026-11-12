@@ -282,6 +282,37 @@ describe('Attachment: Attach File to Record', () => {
 		expect(output[0].json.error).not.toContain('exists');
 	});
 
+	it('says that the attachment possibly exists after a gateway error', async () => {
+		const { output, requests } = await run([attachItem()], [ok('', 502)], {
+			continueOnFail: true,
+		});
+		expect(requests).toHaveLength(1);
+		expect(output[0].json.error).toMatch(
+			/^Sage Intacct possibly created the attachment with ID invoice\.txt: /,
+		);
+		expect(output[0].json.description).toMatch(
+			/^Sage Intacct may have done this write\. Check before you run the item again\. Look for the attachment/,
+		);
+		expect(output[0].json.possiblyWritten).toBe(true);
+	});
+
+	it('says that the link possibly exists after a connection reset', async () => {
+		const reset = () => {
+			throw Object.assign(new Error('socket hang up'), { code: 'ETIMEDOUT' });
+		};
+		const { output, requests } = await run([attachItem()], [created, reset], {
+			continueOnFail: true,
+		});
+		expect(requests).toHaveLength(2);
+		expect(output[0].json.error).toContain(
+			'The attachment (key 17, ID invoice.txt) exists, and the node possibly linked it to the record (key 6)',
+		);
+		expect(output[0].json.description).toMatch(
+			/^Sage Intacct may have done this write\. Check before you run the item again\. Do not run this item again/,
+		);
+		expect(output[0].json.possiblyWritten).toBe(true);
+	});
+
 	it('puts the transaction definition in the path of a document', async () => {
 		const { requests } = await run(
 			[

@@ -23,6 +23,7 @@ import {
 	toConcurrencyLimit,
 	withConcurrency,
 } from './common';
+import { markFailedWrite } from './possiblyWritten';
 
 export type RestContext =
 	IExecuteFunctions | ILoadOptionsFunctions | IPollFunctions | IHookFunctions;
@@ -226,7 +227,10 @@ export async function restRequestFull(
 				await sleep(getRetryDelayMs(attempt));
 				continue;
 			}
-			throw toSafeNetworkError(this.getNode(), error, options.itemIndex);
+			throw markFailedWrite(toSafeNetworkError(this.getNode(), error, options.itemIndex), {
+				write: !idempotent,
+				cause: error,
+			});
 		}
 
 		if (attempt < MAX_RETRIES && isRetryableStatus(response.statusCode, { idempotent })) {
@@ -234,7 +238,11 @@ export async function restRequestFull(
 			continue;
 		}
 
-		if (response.statusCode >= 400) throw toRestApiError(this, response, options.itemIndex);
+		if (response.statusCode >= 400) {
+			throw markFailedWrite(toRestApiError(this, response, options.itemIndex), {
+				write: !idempotent,
+			});
+		}
 		return response;
 	}
 }

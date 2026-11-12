@@ -1,7 +1,12 @@
 import type { IDataObject, IExecuteFunctions } from 'n8n-workflow';
 import { NodeOperationError } from 'n8n-workflow';
 
-import { toNodeError } from '../../shared/errors';
+import {
+	errorDetails,
+	isPossiblyWritten,
+	markPossiblyWritten,
+	toNodeError,
+} from '../../shared/errors';
 import { formatCents, toCents } from '../../shared/money';
 import { runQuery } from '../../shared/restQuery';
 import type { Values } from '../../shared/values';
@@ -370,12 +375,28 @@ export async function createPayment(
 	body: IDataObject,
 	itemIndex: number,
 ): Promise<IDataObject> {
-	const response = await restRequest.call(ctx, {
-		method: 'POST',
-		path: `/objects/${side.paymentPath}`,
-		body,
-		itemIndex,
-	});
+	let response: IDataObject;
+	try {
+		response = await restRequest.call(ctx, {
+			method: 'POST',
+			path: `/objects/${side.paymentPath}`,
+			body,
+			itemIndex,
+		});
+	} catch (error) {
+		if (!isPossiblyWritten(error)) throw toNodeError(ctx.getNode(), error, itemIndex);
+		const details = errorDetails(error);
+		throw markPossiblyWritten(
+			new NodeOperationError(
+				ctx.getNode(),
+				`Sage Intacct possibly created the payment: ${(error as Error).message}`,
+				{
+					itemIndex,
+					description: `Look for the new payment of the ${side.partyLabel} in Sage Intacct. A second run can create a second payment.${details ? ` Error details: ${details}` : ''}`,
+				},
+			),
+		);
+	}
 	const result = response['ia::result'];
 	const created = isPlainObject(result) ? (result as IDataObject) : {};
 	if (!created.key) {
@@ -411,17 +432,30 @@ export async function runPaymentAction(
 		return isPlainObject(result) ? (result as IDataObject) : {};
 	} catch (error) {
 		const cause = toNodeError(ctx.getNode(), error, itemIndex);
+		const runAction = `Do not run the item again, because that creates a second payment. Run the ${action} action on the payment with key ${key} instead, for example with the Run Action operation of the ${side.paymentPath} object.`;
+		if (isPossiblyWritten(cause)) {
+			throw markPossiblyWritten(
+				new NodeOperationError(
+					ctx.getNode(),
+					`The payment was created with key ${key}, and the ${action} action possibly ran: ${cause.message}`,
+					{
+						itemIndex,
+						description: [
+							`Check the state of the payment with key ${key}. If the ${action} action did not run: ${runAction}`,
+							errorDetails(cause),
+						]
+							.filter(Boolean)
+							.join('\n'),
+					},
+				),
+			);
+		}
 		throw new NodeOperationError(
 			ctx.getNode(),
 			`The payment was created with key ${key}, but the ${action} action failed: ${cause.message}`,
 			{
 				itemIndex,
-				description: [
-					cause.description,
-					`Do not run the item again, because that creates a second payment. Run the ${action} action on the payment with key ${key} instead, for example with the Run Action operation of the ${side.paymentPath} object.`,
-				]
-					.filter(Boolean)
-					.join('\n'),
+				description: [cause.description, runAction].filter(Boolean).join('\n'),
 			},
 		);
 	}

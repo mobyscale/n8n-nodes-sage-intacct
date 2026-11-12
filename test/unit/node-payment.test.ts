@@ -457,6 +457,47 @@ describe('Payment: Receive Payment', () => {
 	});
 });
 
+describe('Payment: possibly written', () => {
+	it('says that the payment possibly exists after a gateway error', async () => {
+		const { ctx, requests } = createRestExecuteContext(
+			[receive],
+			[queryPage([invoice('1', '300.00', '2026-01-01')]), ok('', 502)],
+			{ continueOnFail: true },
+		);
+		const [output] = await node.execute.call(ctx);
+		expect(requests).toHaveLength(2);
+		expect(output[0].json).toMatchObject({
+			error: expect.stringMatching(/^Sage Intacct possibly created the payment: /),
+			description: expect.stringMatching(
+				/^Sage Intacct may have done this write\. Check before you run the item again\. Look for the new payment of the customer in Sage Intacct\./,
+			),
+			possiblyWritten: true,
+		});
+	});
+
+	it('says that the submit possibly ran after a connection reset', async () => {
+		const { ctx } = createRestExecuteContext(
+			[{ ...pay, paymentOptions: { submit: true } }],
+			[
+				queryPage([bill('31', '150.00', '2026-01-10')]),
+				created('702', 'accounts-payable/payment'),
+				() => {
+					throw Object.assign(new Error('socket hang up'), { code: 'ECONNRESET' });
+				},
+			],
+			{ continueOnFail: true },
+		);
+		const [output] = await node.execute.call(ctx);
+		expect(output[0].json.error).toContain(
+			'The payment was created with key 702, and the submit action possibly ran',
+		);
+		expect(output[0].json.description).toMatch(
+			/^Sage Intacct may have done this write\. Check before you run the item again\. Check the state of the payment with key 702\./,
+		);
+		expect(output[0].json.possiblyWritten).toBe(true);
+	});
+});
+
 describe('Payment: Pay Bills', () => {
 	it('pays the oldest open bills and submits the payment', async () => {
 		const { ctx, requests } = createRestExecuteContext(

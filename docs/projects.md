@@ -65,26 +65,30 @@ The copies have only the writable fields of the models. The node removes empty v
 
 ### Output
 
-| Field                 | Value                                                                                |
-| --------------------- | ------------------------------------------------------------------------------------ |
-| projectKey            | The key of the new project                                                           |
-| projectId             | The ID of the new project                                                            |
-| projectHref           | The URL path of the new project, when the API returns it                             |
-| templateKey           | The key of the template                                                              |
-| taskCount             | The number of tasks that the node created                                            |
-| templateTaskCount     | The number of tasks of the template                                                  |
-| failedTasks           | The tasks that the node did not create, with `templateKey`, `id`, `name` and `error` |
-| resourceCount         | With Copy Resources: the number of project resources that the node created           |
-| templateResourceCount | With Copy Resources: the number of project resources of the template                 |
-| failedResources       | With Copy Resources: the resources that failed, with `templateKey` and `error`       |
-| complete              | `true` when the node created all tasks and resources                                 |
+| Field                 | Value                                                                                                 |
+| --------------------- | ----------------------------------------------------------------------------------------------------- |
+| projectKey            | The key of the new project                                                                            |
+| projectId             | The ID of the new project                                                                             |
+| projectHref           | The URL path of the new project, when the API returns it                                              |
+| templateKey           | The key of the template                                                                               |
+| taskCount             | The number of tasks that the node created                                                             |
+| templateTaskCount     | The number of tasks of the template                                                                   |
+| failedTasks           | The tasks that the node did not create, with `templateKey`, `id`, `name` and `error`                  |
+| uncertainTasks        | The tasks that Sage Intacct possibly created, with `templateKey`, `id`, `name` and `error`            |
+| resourceCount         | With Copy Resources: the number of project resources that the node created                            |
+| templateResourceCount | With Copy Resources: the number of project resources of the template                                  |
+| failedResources       | With Copy Resources: the resources that failed, with `templateKey` and `error`                        |
+| uncertainResources    | With Copy Resources: the resources that Sage Intacct possibly created, with `templateKey` and `error` |
+| complete              | `true` when the node created all tasks and resources                                                  |
 
 ### Partial failure
 
 The project, the tasks and the resources are separate requests. Sage Intacct does not roll back the project when a task fails.
 
 - **The project create fails**: the item fails with the message `The node could not create the project`. The node created nothing. Fix the cause and run the item again.
+- **The project create fails with a gateway error or a lost connection**: the item fails with the message `Sage Intacct possibly created the project`. The node created no task or resource. Look for the project ID in Sage Intacct. If the project exists, delete it before you run the item again, or add the tasks and resources yourself. See [Possibly written data](common-concepts.md#possibly-written-data).
 - **A task or a resource fails**: the item does not fail. The output has `complete: false` and lists each failed task in `failedTasks` and each failed resource in `failedResources`. The new project and all other tasks and resources exist. A task whose parent task or predecessor task failed is not sent. Its error says so. Add the missing tasks with the **Create** operation of the Projects module resource, or delete the project and run the item again. Do not run the item again before you delete the project, because the project ID already exists.
+- **A task or a resource create fails with a gateway error or a lost connection**: Sage Intacct possibly created it. The output lists it in `uncertainTasks` or `uncertainResources`, not in `failedTasks` or `failedResources`, and `complete` is `false`. Look for these records in the project before you add them. The node does not create the tasks below an uncertain task, because it does not know the new key. These tasks are in `failedTasks`.
 - **The node stops after the project create**, for example after an error that is not an API error: the item fails with the message `The project (key <key>, ID <ID>) exists, but the node stopped`. The project and some tasks can exist.
 
 Use an IF node on `complete` to find the items with failures.

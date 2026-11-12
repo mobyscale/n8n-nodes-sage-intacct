@@ -191,6 +191,54 @@ describe('restRequest', () => {
 		},
 	);
 
+	it('marks a write that Sage Intacct possibly did after HTTP 502 or ECONNRESET', async () => {
+		const reset = Object.assign(new Error('socket hang up'), { code: 'ECONNRESET' });
+		for (const response of [ok('', 502), reset]) {
+			const { ctx } = createContext([response]);
+			const error = (await restRequest
+				.call(ctx, {
+					method: 'POST',
+					path: '/objects/accounts-receivable/customer',
+					body: { id: 'C-0001' },
+				})
+				.catch((caught: unknown) => caught)) as NodeApiError;
+			expect(error).toBeInstanceOf(NodeApiError);
+			expect(error.context.possiblyWritten).toBe(true);
+			expect(error.description).toMatch(
+				/^Sage Intacct may have done this write\. Check before you run the item again\./,
+			);
+		}
+	});
+
+	it('does not mark a failed read or a write that surely did not reach Sage Intacct', async () => {
+		const read = createContext(Array.from({ length: 6 }, () => ok('', 502)));
+		const readError = (await restRequest
+			.call(read.ctx, { method: 'GET', path: '/services/core/model' })
+			.catch((caught: unknown) => caught)) as NodeApiError;
+		expect(readError.context.possiblyWritten).toBeUndefined();
+
+		const refused = Object.assign(new Error('refused'), { code: 'ECONNREFUSED' });
+		const throttled = createContext([...Array.from({ length: 5 }, () => ok('', 429)), refused]);
+		const writeError = (await restRequest
+			.call(throttled.ctx, {
+				method: 'PATCH',
+				path: '/objects/accounts-receivable/customer/1',
+				body: { name: 'Example Customer' },
+			})
+			.catch((caught: unknown) => caught)) as NodeApiError;
+		expect(writeError.context.possiblyWritten).toBeUndefined();
+
+		const rejected = createContext([ok(errorBody, 400)]);
+		const rejectedError = (await restRequest
+			.call(rejected.ctx, {
+				method: 'POST',
+				path: '/objects/accounts-receivable/customer',
+				body: { id: 'C-0001' },
+			})
+			.catch((caught: unknown) => caught)) as NodeApiError;
+		expect(rejectedError.context.possiblyWritten).toBeUndefined();
+	});
+
 	it('sends a write again when the server surely did not get it', async () => {
 		const error = (code: string) => Object.assign(new Error(code), { code });
 		const { ctx, httpRequestWithAuthentication } = createContext([
