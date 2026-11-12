@@ -11,6 +11,12 @@ import type {
 import { NodeApiError, NodeOperationError, sleep } from 'n8n-workflow';
 
 import { DEFAULT_XML_ENDPOINT, XML_CREDENTIAL_TYPE } from '../shared/constants';
+import {
+	getScopedEntityId,
+	isValidEntityId,
+	TOP_LEVEL_ONLY_DESCRIPTION,
+	TOP_LEVEL_ONLY_MESSAGE,
+} from '../shared/entity';
 import { toSafeNetworkError } from '../shared/networkError';
 import { buildRequest } from '../xml/envelope';
 import { XmlParseError } from '../xml/parser';
@@ -54,12 +60,19 @@ export interface XmlRequestOptions {
 	write?: boolean;
 	transaction?: boolean;
 	itemIndex?: number;
+	/**
+	 * Signs in to this entity of a multi-entity company with the login block. The default is the
+	 * entity of a context from `withEntity`, else the entity of the credential.
+	 */
+	entityId?: string;
 }
 
 // Credentials of the same company share one limiter, so the lowest limit of these credentials applies.
 const companyLimits = new Map<string, Map<string, number>>();
 
-async function getConcurrencySettings(ctx: XmlContext): Promise<{ key: string; limit: number }> {
+async function getConcurrencySettings(
+	ctx: XmlContext,
+): Promise<{ key: string; limit: number; topLevel: boolean }> {
 	const credentials = await ctx.getCredentials(XML_CREDENTIAL_TYPE);
 	const limit = toConcurrencyLimit(credentials.maxConcurrentRequests);
 	const credentialKey = getCredentialId(ctx, XML_CREDENTIAL_TYPE);
@@ -71,7 +84,8 @@ async function getConcurrencySettings(ctx: XmlContext): Promise<{ key: string; l
 		companyLimits.set(key, limits);
 	}
 	limits.set(credentialKey, limit);
-	return { key, limit: Math.min(...limits.values()) };
+	const topLevel = (credentials.entityType ?? 'topLevel') === 'topLevel';
+	return { key, limit: Math.min(...limits.values()), topLevel };
 }
 
 function bodyToString(body: unknown): string {
@@ -103,6 +117,23 @@ function toOperationError(ctx: XmlContext, error: unknown, itemIndex?: number): 
 	return error as Error;
 }
 
+function assertEntityLogin(
+	ctx: XmlContext,
+	entityId: string,
+	topLevel: boolean,
+	itemIndex?: number,
+): void {
+	if (!isValidEntityId(entityId)) {
+		throw new NodeOperationError(ctx.getNode(), `Invalid entity ID "${entityId}"`, { itemIndex });
+	}
+	if (!topLevel) {
+		throw new NodeOperationError(ctx.getNode(), TOP_LEVEL_ONLY_MESSAGE, {
+			itemIndex,
+			description: TOP_LEVEL_ONLY_DESCRIPTION,
+		});
+	}
+}
+
 /**
  * Sends one XML request through n8n with the Sage Intacct API credential. It retries throttled and
  * transient failures, checks the control and authentication status, and returns the parsed
@@ -115,10 +146,13 @@ export async function xmlRequest(
 	const { itemIndex } = options;
 	const write = options.write === true;
 	const credentialKey = getCredentialId(this, XML_CREDENTIAL_TYPE);
-	const { key, limit } = await getConcurrencySettings(this);
+	const { key, limit, topLevel } = await getConcurrencySettings(this);
+	const entityId = options.entityId ?? getScopedEntityId(this);
+	if (entityId !== undefined) assertEntityLogin(this, entityId, topLevel, itemIndex);
 	let controlId = randomUUID();
 
-	let forceLogin = isSessionStale(credentialKey);
+	// An entity request always uses the login block, so it never uses or marks the session.
+	let forceLogin = entityId !== undefined || isSessionStale(credentialKey);
 	let sessionFailed = false;
 	const build = () => {
 		try {
@@ -128,6 +162,7 @@ export async function xmlRequest(
 				transaction: options.transaction,
 				functions: options.functions,
 				forceLogin,
+				loginEntityId: entityId,
 			});
 		} catch (error) {
 			throw toOperationError(this, error, itemIndex);
@@ -221,7 +256,11 @@ export async function xmlRequest(
 				attempt--;
 				continue;
 			}
-			throw apiError(this, 'Sage Intacct rejected the user login', parsed.errors, itemIndex);
+			const message =
+				entityId === undefined
+					? 'Sage Intacct rejected the user login'
+					: `Sage Intacct rejected the user login for entity "${entityId}"`;
+			throw apiError(this, message, parsed.errors, itemIndex);
 		}
 
 		if (sessionFailed) staleSessions.set(credentialKey, Date.now() + STALE_SESSION_TTL_MS);

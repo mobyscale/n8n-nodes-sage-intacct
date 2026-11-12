@@ -8,6 +8,7 @@ import {
 	DISCOVERY_CACHE_TTL_MS,
 	XML_CREDENTIAL_TYPE,
 } from '../shared/constants';
+import { getScopedEntityId } from '../shared/entity';
 import { getCredentialId } from '../transport/common';
 import type { XmlContext } from '../transport/xml';
 import { getResult, xmlRequest } from '../transport/xml';
@@ -66,6 +67,8 @@ export async function cacheScope(ctx: XmlContext): Promise<string> {
 	let entity = '';
 	if (entityType === 'location') entity = `location:${credentialText(credentials.locationId)}`;
 	if (entityType === 'client') entity = `client:${credentialText(credentials.clientId)}`;
+	const scoped = getScopedEntityId(ctx);
+	if (scoped !== undefined) entity = `location:${scoped.toLowerCase()}`;
 	return `${credentialId}|${credentialText(credentials.companyId)}|${entity}`;
 }
 

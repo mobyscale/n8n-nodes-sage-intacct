@@ -14,6 +14,7 @@ import {
 	RECORD_PICKER_CACHE_TTL_MS,
 	REST_CREDENTIAL_TYPE,
 } from '../shared/constants';
+import { entityCacheKey } from '../shared/entity';
 import { PICKER_PAGE_SIZE } from '../shared/paging';
 import { getPickerRestPath } from '../shared/restObject';
 import { getCredentialId } from '../transport/common';
@@ -144,7 +145,7 @@ export async function searchObjectRecords(
 	const start = Number.isInteger(token) && token > 1 ? token : 1;
 	const valueField = options.valueField ?? 'key';
 	const key = [
-		getCredentialId(ctx, REST_CREDENTIAL_TYPE),
+		getCredentialId(ctx, REST_CREDENTIAL_TYPE) + entityCacheKey(ctx),
 		path,
 		start,
 		text,

@@ -12,6 +12,7 @@ import type {
 import { NodeApiError, NodeOperationError, sleep } from 'n8n-workflow';
 import { randomUUID } from 'node:crypto';
 import { REST_BASE_URL, REST_CREDENTIAL_TYPE } from '../shared/constants';
+import { ENTITY_HEADER, getScopedEntityId, isValidEntityId } from '../shared/entity';
 import { toSafeNetworkError } from '../shared/networkError';
 import {
 	getCredentialId,
@@ -51,6 +52,11 @@ export interface RestRequestOptions {
 	binaryResponse?: boolean;
 	/** Set to false to get a redirect response instead of the response of the redirect target. */
 	followRedirects?: boolean;
+	/**
+	 * Runs the request in this entity of a multi-entity company. The default is the entity of a
+	 * context from `withEntity`, else the top level.
+	 */
+	entityId?: string;
 }
 
 export function assertValidPath(ctx: RestContext, path: string, itemIndex?: number): void {
@@ -168,6 +174,12 @@ export async function restRequestFull(
 	options: RestRequestOptions,
 ): Promise<IN8nHttpFullResponse> {
 	assertValidPath(this, options.path, options.itemIndex);
+	const entityId = options.entityId ?? getScopedEntityId(this);
+	if (entityId !== undefined && !isValidEntityId(entityId)) {
+		throw new NodeOperationError(this.getNode(), `Invalid entity ID "${entityId}"`, {
+			itemIndex: options.itemIndex,
+		});
+	}
 	const idempotencyKey = getIdempotencyKey(options);
 	const idempotent = isIdempotent(options);
 	const { key, limit } = await getConcurrencySettings(this);
@@ -183,6 +195,7 @@ export async function restRequestFull(
 	if (options.body !== undefined) requestOptions.body = options.body;
 	const headers: IDataObject = {};
 	if (idempotencyKey) headers[IDEMPOTENCY_KEY_HEADER] = idempotencyKey;
+	if (entityId !== undefined) headers[ENTITY_HEADER] = entityId;
 	if (options.binaryResponse) {
 		requestOptions.encoding = 'arraybuffer';
 		headers.Accept = 'application/json, */*;q=0.8';

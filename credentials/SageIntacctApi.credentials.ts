@@ -11,11 +11,11 @@ import type {
 } from 'n8n-workflow';
 
 import {
-	AUTH_LOGIN_PLACEHOLDER,
 	AUTH_PLACEHOLDER,
 	buildRequest,
 	fillPlaceholders,
 	type FillPlaceholdersOptions,
+	hasAuthPlaceholder,
 	SENDER_PLACEHOLDER,
 } from '../nodes/SageIntacct/xml/envelope';
 import { DEFAULT_XML_ENDPOINT } from '../nodes/SageIntacct/shared/constants';
@@ -75,11 +75,7 @@ function getPlaceholderValues(
 }
 
 function hasPlaceholders(body: unknown): body is string {
-	return (
-		typeof body === 'string' &&
-		body.includes(SENDER_PLACEHOLDER) &&
-		(body.includes(AUTH_PLACEHOLDER) || body.includes(AUTH_LOGIN_PLACEHOLDER))
-	);
+	return typeof body === 'string' && body.includes(SENDER_PLACEHOLDER) && hasAuthPlaceholder(body);
 }
 
 const TEST_BODY = buildRequest({
