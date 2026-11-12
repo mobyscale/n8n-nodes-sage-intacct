@@ -11,7 +11,8 @@ import { NodeConnectionTypes, NodeOperationError } from 'n8n-workflow';
 
 import { resources } from './resources';
 import type { Authentication } from './resources/types';
-import { toNodeError } from './shared/errors';
+import { executeBulk } from './shared/bulk';
+import { toErrorJson, toNodeError } from './shared/errors';
 import { toExecutionData } from './shared/utils';
 
 const resourceMap = new Map(resources.map((resource) => [resource.option.value, resource]));
@@ -20,9 +21,7 @@ const AUTHENTICATIONS: Array<{
 	value: Authentication;
 	name: string;
 	credential: string;
-}> = [
-	{ value: 'webServices', name: 'Web Services (XML)', credential: 'sageIntacctApi' },
-];
+}> = [{ value: 'webServices', name: 'Web Services (XML)', credential: 'sageIntacctApi' }];
 
 const availableAuthentications = AUTHENTICATIONS.filter((authentication) =>
 	resources.some((resource) => resource.authentications.includes(authentication.value)),
@@ -87,6 +86,16 @@ export class SageIntacct implements INodeType {
 		const items = this.getInputData();
 		const output: INodeExecutionData[] = [];
 
+		// Resource and operation do not accept expressions, so the first item decides for all items.
+		const bulkResource = items.length
+			? resourceMap.get(this.getNodeParameter('resource', 0) as string)
+			: undefined;
+		const bulkHandler =
+			bulkResource?.bulkOperations?.[this.getNodeParameter('operation', 0) as string];
+		if (bulkResource && bulkHandler) {
+			return [await executeBulk.call(this, bulkResource, bulkHandler)];
+		}
+
 		for (let itemIndex = 0; itemIndex < items.length; itemIndex++) {
 			try {
 				const authentication = this.getNodeParameter('authentication', itemIndex) as Authentication;
@@ -107,7 +116,7 @@ export class SageIntacct implements INodeType {
 			} catch (error) {
 				const nodeError = toNodeError(this.getNode(), error, itemIndex);
 				if (this.continueOnFail()) {
-					output.push({ json: { error: nodeError.message }, pairedItem: { item: itemIndex } });
+					output.push({ json: toErrorJson(nodeError), pairedItem: { item: itemIndex } });
 					continue;
 				}
 				throw nodeError;
