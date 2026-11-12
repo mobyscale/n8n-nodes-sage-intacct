@@ -51,6 +51,8 @@ export interface PaymentPlan {
 	currency?: string;
 	result: AllocationResult;
 	options: Values;
+	/** The parsed Additional Fields (JSON). */
+	additionalFields: Values;
 }
 
 /**
@@ -70,6 +72,37 @@ function amountsLeft(ctx: IExecuteFunctions): Map<string, number> {
 }
 
 const documentId = (side: PaymentSide, key: string) => `${side.documentPath}|${key}`;
+
+/** The fields that the node sets from the applied amounts. Additional Fields (JSON) cannot set them. */
+function protectedFields(side: PaymentSide): string[] {
+	return [side.detailsField, 'overPaymentAmount'];
+}
+
+function readAdditionalFields(
+	ctx: IExecuteFunctions,
+	side: PaymentSide,
+	options: Values,
+	itemIndex: number,
+): Values {
+	const extra = parseJsonObject(
+		ctx,
+		options.additionalFieldsJson,
+		itemIndex,
+		'Additional Fields (JSON)',
+	);
+	const blocked = protectedFields(side).filter((field) => field in extra);
+	if (blocked.length > 0) {
+		throw new NodeOperationError(
+			ctx.getNode(),
+			`Additional Fields (JSON) cannot set ${blocked.join(' or ')}`,
+			{
+				itemIndex,
+				description: `The node sets ${protectedFields(side).join(' and ')} from the amounts that it applies, and the output shows these amounts. Use Apply To with Specific ${side.documentLabel === 'invoice' ? 'Invoices' : 'Bills'} and the row amounts to set the amount of each ${side.documentLabel}.`,
+			},
+		);
+	}
+	return extra;
+}
 
 interface PartyReference {
 	field: 'key' | 'id';
@@ -315,6 +348,7 @@ export async function planPayment(
 	const party = readParty(ctx, side, itemIndex);
 	const amountCents = readAmount(ctx, itemIndex);
 	const options = ctx.getNodeParameter('paymentOptions', itemIndex, {}) as Values;
+	const additionalFields = readAdditionalFields(ctx, side, options, itemIndex);
 	const currencyOption =
 		String(options.currency ?? '')
 			.trim()
@@ -356,6 +390,7 @@ export async function planPayment(
 			currency,
 			result,
 			options,
+			additionalFields,
 		};
 	} catch (error) {
 		if (error instanceof AllocationError) {
@@ -377,19 +412,8 @@ export function buildDetails(side: PaymentSide, plan: PaymentPlan): IDataObject[
 }
 
 /** Merges Additional Fields (JSON) over the body of the node. */
-export function mergeAdditionalFields(
-	ctx: IExecuteFunctions,
-	body: Values,
-	plan: PaymentPlan,
-	itemIndex: number,
-): IDataObject {
-	const extra = parseJsonObject(
-		ctx,
-		plan.options.additionalFieldsJson,
-		itemIndex,
-		'Additional Fields (JSON)',
-	);
-	return deepMerge(body, extra) as IDataObject;
+export function mergeAdditionalFields(body: Values, plan: PaymentPlan): IDataObject {
+	return deepMerge(body, plan.additionalFields) as IDataObject;
 }
 
 /**

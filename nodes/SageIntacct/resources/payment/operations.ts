@@ -85,7 +85,7 @@ export async function receivePayment(
 		this,
 		AR_SIDE,
 		plan,
-		mergeAdditionalFields(this, body, plan, itemIndex),
+		mergeAdditionalFields(body, plan),
 		itemIndex,
 	);
 	return paymentOutput(AR_SIDE, plan, created);
@@ -116,7 +116,7 @@ export async function payBills(
 		this,
 		AP_SIDE,
 		plan,
-		mergeAdditionalFields(this, body, plan, itemIndex),
+		mergeAdditionalFields(body, plan),
 		itemIndex,
 	);
 	if (plan.options.submit !== true) return paymentOutput(AP_SIDE, plan, created);

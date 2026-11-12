@@ -552,6 +552,24 @@ describe('Payment: two items in one run', () => {
 	});
 });
 
+describe('Payment: Additional Fields (JSON)', () => {
+	it.each([
+		['paymentDetails', receive, '{"paymentDetails": []}'],
+		['overPaymentAmount', receive, '{"overPaymentAmount": "5.00"}'],
+		['details', pay, '{"details": [], "memo": "x"}'],
+	])('rejects %s before any request', async (field, item, json) => {
+		const { ctx, requests } = createRestExecuteContext(
+			[{ ...item, paymentOptions: { additionalFieldsJson: json } }],
+			[],
+			{ continueOnFail: true },
+		);
+		const [output] = await node.execute.call(ctx);
+		expect(requests).toHaveLength(0);
+		expect(output[0].json.error).toBe(`Additional Fields (JSON) cannot set ${field}`);
+		expect(output[0].json.description).toContain('Use Apply To with Specific');
+	});
+});
+
 describe('Payment: possibly written', () => {
 	it('says that the payment possibly exists after a gateway error', async () => {
 		const { ctx, requests } = createRestExecuteContext(

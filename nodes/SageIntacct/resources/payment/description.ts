@@ -256,7 +256,7 @@ const additionalFieldsOption: INodeProperties = {
 	type: 'json',
 	default: '{}',
 	description:
-		'More fields of the payment as a JSON object. The values merge over the fields that the node sets. A list, for example the payment details, replaces the list of the node.',
+		'More fields of the payment as a JSON object. The values merge over the fields that the node sets. The JSON cannot set the detail lines (paymentDetails or details) or overPaymentAmount, because the node sets them from the applied amounts.',
 };
 
 const currencyOption: INodeProperties = {
