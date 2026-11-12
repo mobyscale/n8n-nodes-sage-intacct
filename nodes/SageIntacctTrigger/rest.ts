@@ -1,0 +1,250 @@
+import type {
+	IDataObject,
+	INodeProperties,
+	INodePropertyOptions,
+	IPollFunctions,
+} from 'n8n-workflow';
+import { NodeOperationError } from 'n8n-workflow';
+
+import { getModules, getObject, getObjects } from '../SageIntacct/catalog';
+import { restRequest } from '../SageIntacct/transport/rest';
+import type { PageRequest, TriggerSource } from './poll';
+import type { TriggerEvent } from './state';
+import { compareRestTimestamps } from './state';
+
+export const REST_KEY_FIELD = 'key';
+export const REST_MAX_PAGE_SIZE = 4000;
+export const ANY_OBJECT = 'anyObject';
+
+export const REST_TIMESTAMP_FIELDS: Record<TriggerEvent, string> = {
+	created: 'audit.createdDateTime',
+	createdOrUpdated: 'audit.modifiedDateTime',
+};
+
+const OBJECT_PATH = /^[A-Za-z0-9_-]+(\/[A-Za-z0-9_:-]+)+$/;
+
+const showRest = { authentication: ['oAuth2'] };
+
+const moduleOptions: INodePropertyOptions[] = [
+	{
+		name: 'Any Object (Enter Path)',
+		value: ANY_OBJECT,
+		description: 'An object that is not in the list, for example a custom object',
+	},
+	...getModules().map((module) => ({ name: module.name, value: module.key })),
+];
+
+function objectProperty(moduleKey: string): INodeProperties {
+	const options: INodePropertyOptions[] = getObjects(moduleKey)
+		.map((object) => ({ name: object.name, value: object.path }))
+		.sort((a, b) => a.name.localeCompare(b.name));
+	const firstObject = String(options[0]?.value ?? '');
+	return {
+		displayName: 'Object',
+		name: 'restObject',
+		type: 'options',
+		noDataExpression: true,
+		displayOptions: { show: { ...showRest, module: [moduleKey] } },
+		options,
+		default: firstObject,
+		description: 'The object to watch',
+	};
+}
+
+export const restProperties: INodeProperties[] = [
+	{
+		displayName: 'Module',
+		name: 'module',
+		type: 'options',
+		noDataExpression: true,
+		displayOptions: { show: showRest },
+		options: moduleOptions,
+		default: 'accounts-receivable',
+		description: 'The Sage Intacct application of the object',
+	},
+	...getModules().map((module) => objectProperty(module.key)),
+	{
+		displayName: 'Object Path',
+		name: 'objectPath',
+		type: 'string',
+		required: true,
+		displayOptions: { show: { ...showRest, module: [ANY_OBJECT] } },
+		default: '',
+		placeholder: 'e.g. accounts-receivable/customer',
+		description:
+			'The path of the object in the form application/object, as in the REST API. For a custom object, use the path from the object model.',
+	},
+];
+
+export interface RestFilter {
+	filters: IDataObject[];
+	filterExpression?: string;
+	filterParameters?: IDataObject;
+}
+
+/** Reads the Filter (JSON) option: an array of filters, or an object with `filters`. */
+export function parseRestFilter(ctx: IPollFunctions, value: unknown): RestFilter | undefined {
+	let parsed = value;
+	if (typeof value === 'string') {
+		if (!value.trim()) return undefined;
+		try {
+			parsed = JSON.parse(value);
+		} catch {
+			throw new NodeOperationError(ctx.getNode(), 'The "Filter (JSON)" value is not valid JSON');
+		}
+	}
+	if (parsed === undefined || parsed === null) return undefined;
+	const invalid = () =>
+		new NodeOperationError(
+			ctx.getNode(),
+			'The "Filter (JSON)" value must be an array of filters or an object with "filters"',
+		);
+	if (Array.isArray(parsed)) parsed = { filters: parsed };
+	if (typeof parsed !== 'object') throw invalid();
+	const object = parsed as IDataObject;
+	if (Object.keys(object).length === 0) return undefined;
+	const filters = object.filters ?? [];
+	if (
+		!Array.isArray(filters) ||
+		!filters.every(
+			(filter) => typeof filter === 'object' && filter !== null && !Array.isArray(filter),
+		)
+	) {
+		throw invalid();
+	}
+	if (object.filterExpression !== undefined && typeof object.filterExpression !== 'string') {
+		throw invalid();
+	}
+	const filterParameters = object.filterParameters;
+	if (
+		filterParameters !== undefined &&
+		(typeof filterParameters !== 'object' ||
+			filterParameters === null ||
+			Array.isArray(filterParameters))
+	) {
+		throw invalid();
+	}
+	return {
+		filters: filters as IDataObject[],
+		filterExpression: object.filterExpression as string | undefined,
+		filterParameters: filterParameters as IDataObject | undefined,
+	};
+}
+
+/**
+ * Puts the timestamp filter first and joins it with AND to the filters of the user. The numbers in
+ * the filter expression of the user move up by one, because the timestamp filter is number 1.
+ */
+export function mergeRestFilters(
+	timestampFilter: IDataObject | undefined,
+	user: RestFilter | undefined,
+): IDataObject {
+	const body: IDataObject = {};
+	if (user?.filterParameters) body.filterParameters = user.filterParameters;
+	const userFilters = user?.filters ?? [];
+	const expression = user?.filterExpression?.trim() ?? '';
+
+	if (!timestampFilter) {
+		if (userFilters.length > 0) body.filters = userFilters;
+		if (userFilters.length > 0 && expression) body.filterExpression = expression;
+		return body;
+	}
+
+	body.filters = [timestampFilter, ...userFilters];
+	if (userFilters.length === 0 || !expression || expression.toLowerCase() === 'and') return body;
+	const inner =
+		expression.toLowerCase() === 'or'
+			? userFilters.map((_, index) => String(index + 2)).join(' or ')
+			: expression.replace(/\d+/g, (number) => String(Number(number) + 1));
+	body.filterExpression = `1 and (${inner})`;
+	return body;
+}
+
+export function toFieldList(value: unknown): string[] {
+	return String(value ?? '')
+		.split(',')
+		.map((field) => field.trim())
+		.filter(Boolean);
+}
+
+function getObjectPath(ctx: IPollFunctions): string {
+	const module = ctx.getNodeParameter('module') as string;
+	const path = String(
+		(module === ANY_OBJECT
+			? ctx.getNodeParameter('objectPath', '')
+			: ctx.getNodeParameter('restObject', '')) ?? '',
+	)
+		.trim()
+		.replace(/^\/+|\/+$/g, '');
+	if (!OBJECT_PATH.test(path)) {
+		throw new NodeOperationError(
+			ctx.getNode(),
+			path ? `Not a valid object path: "${path.slice(0, 80)}"` : 'Select an object',
+		);
+	}
+	return path;
+}
+
+export function createRestSource(
+	ctx: IPollFunctions,
+	event: TriggerEvent,
+	options: IDataObject,
+): TriggerSource {
+	const object = getObjectPath(ctx);
+	const timestampField = REST_TIMESTAMP_FIELDS[event];
+	const userFilter = parseRestFilter(ctx, options.restFilter);
+	const catalogFields = getObject(object)?.defaultFields ?? [];
+	const fields = [
+		...new Set([
+			REST_KEY_FIELD,
+			...catalogFields,
+			timestampField,
+			...toFieldList(options.additionalFields),
+		]),
+	];
+
+	const readPage = async (request: PageRequest) => {
+		const direction = request.descending ? 'desc' : 'asc';
+		const timestampFilter = request.since
+			? { [request.since.after ? '$gt' : '$gte']: { [timestampField]: request.since.mark } }
+			: undefined;
+		const body: IDataObject = {
+			object,
+			fields: request.keysOnly ? [REST_KEY_FIELD, timestampField] : fields,
+			...mergeRestFilters(timestampFilter, userFilter),
+			orderBy: [{ [timestampField]: direction }, { [REST_KEY_FIELD]: direction }],
+			start: request.offset + 1,
+			size: request.size,
+		};
+		const response = await restRequest.call(ctx, {
+			method: 'POST',
+			path: '/services/core/query',
+			body,
+			idempotent: true,
+		});
+		const result = response['ia::result'];
+		const records = Array.isArray(result)
+			? (result.filter((entry) => typeof entry === 'object' && entry !== null) as IDataObject[])
+			: [];
+		const next = (response['ia::meta'] as IDataObject | undefined)?.next;
+		const nextStart = Number(next);
+		const nextOffset =
+			next !== null &&
+			next !== undefined &&
+			Number.isInteger(nextStart) &&
+			nextStart > request.offset + 1
+				? nextStart - 1
+				: undefined;
+		return { records, nextOffset: records.length > 0 ? nextOffset : undefined };
+	};
+
+	return {
+		config: { api: 'rest', object, event },
+		compare: compareRestTimestamps,
+		keyField: REST_KEY_FIELD,
+		timestampField,
+		maxPageSize: REST_MAX_PAGE_SIZE,
+		readPage,
+		toOutput: async (records) => records,
+	};
+}
