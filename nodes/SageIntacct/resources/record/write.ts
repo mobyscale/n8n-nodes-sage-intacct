@@ -4,7 +4,7 @@ import { NodeOperationError } from 'n8n-workflow';
 import { RECORD_KEY_FIELD } from '../../methods/xmlResourceMapping';
 import { chunk, readBatchSize } from '../../shared/bulk';
 import type { Values } from '../../shared/values';
-import { deepMerge, parseJsonObject, setPath, toIsoDate } from '../../shared/values';
+import { deepMerge, locatorValue, parseJsonObject, setPath, toIsoDate } from '../../shared/values';
 import { getXmlObject } from '../../shared/xmlObject';
 import { getResult, xmlRequest } from '../../transport/xml';
 import { toIntacctDate } from '../../xml/convert';
@@ -172,7 +172,9 @@ export async function deleteMany(
 ): Promise<BulkItemOutcome[]> {
 	return await runBatches.call(this, context, function (itemIndex, controlId) {
 		const object = getXmlObject(this, itemIndex);
-		const keys = parseRecordNumbers(this.getNodeParameter('recordNumbers', itemIndex, ''));
+		const keys = parseRecordNumbers(
+			locatorValue(this.getNodeParameter('recordNumbers', itemIndex, '')),
+		);
 		if (keys.length === 0 || keys.length > MAX_KEYS) {
 			throw new NodeOperationError(
 				this.getNode(),

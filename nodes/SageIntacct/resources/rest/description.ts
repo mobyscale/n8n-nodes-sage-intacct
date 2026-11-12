@@ -108,7 +108,43 @@ const batchSizeOption: INodeProperties = {
 	description: `The number of input items that the node sends in one composite request. The maximum is ${MAX_BATCH_SIZE}. Use 1 to send one request for each item.`,
 };
 
-const keyDescription = 'The key of the record, a number that Sage Intacct assigns';
+/** The record picker. Get also finds a record by the value of its ID field. */
+function recordLocator(byId: boolean): INodeProperties {
+	const locator: INodeProperties = {
+		displayName: 'Record',
+		name: 'key',
+		type: 'resourceLocator',
+		default: { mode: 'list', value: '' },
+		required: true,
+		description: 'The record to use',
+		modes: [
+			{
+				displayName: 'From List',
+				name: 'list',
+				type: 'list',
+				hint: 'Searches the records of the object by name and ID. Each page of the list is one API transaction.',
+				typeOptions: { searchListMethod: 'searchRestRecords', searchable: true },
+			},
+			{
+				displayName: 'By Key',
+				name: 'key',
+				type: 'string',
+				placeholder: 'e.g. 10',
+				hint: 'The key of the record, a number that Sage Intacct assigns',
+			},
+			{
+				displayName: 'By ID',
+				name: 'id',
+				type: 'string',
+				placeholder: 'e.g. C-0001',
+				hint: 'The value of the ID field of the record, for example a customer ID',
+			},
+		],
+	};
+	return byId
+		? locator
+		: { ...locator, modes: locator.modes?.filter((mode) => mode.name !== 'id') };
+}
 
 const additionalFieldsOption: INodeProperties = {
 	displayName: 'Additional Field Names or IDs',
@@ -130,41 +166,7 @@ const returnAllFieldsOption: INodeProperties = {
 };
 
 const getProperties: INodeProperties[] = [
-	{
-		displayName: 'Get By',
-		name: 'restGetBy',
-		type: 'options',
-		options: [
-			{
-				name: 'ID',
-				value: 'id',
-				description: 'The ID field of the object, for example a customer ID',
-			},
-			{ name: 'Key', value: 'key', description: 'The key that Sage Intacct assigns' },
-		],
-		default: 'key',
-		displayOptions: show(['get']),
-	},
-	{
-		displayName: 'Key',
-		name: 'key',
-		type: 'string',
-		required: true,
-		default: '',
-		placeholder: 'e.g. 10',
-		description: keyDescription,
-		displayOptions: show(['get'], { restGetBy: ['key'] }),
-	},
-	{
-		displayName: 'ID',
-		name: 'recordId',
-		type: 'string',
-		required: true,
-		default: '',
-		placeholder: 'e.g. C-0001',
-		description: 'The value of the ID field of the record',
-		displayOptions: show(['get'], { restGetBy: ['id'] }),
-	},
+	{ ...recordLocator(true), displayOptions: show(['get']) },
 	{
 		displayName: 'Options',
 		name: 'restOptions',
@@ -329,16 +331,7 @@ const getManyProperties: INodeProperties[] = [
 ];
 
 const writeProperties: INodeProperties[] = [
-	{
-		displayName: 'Key',
-		name: 'key',
-		type: 'string',
-		required: true,
-		default: '',
-		placeholder: 'e.g. 10',
-		description: keyDescription,
-		displayOptions: show(['update', 'delete']),
-	},
+	{ ...recordLocator(false), displayOptions: show(['update', 'delete']) },
 	{
 		displayName: 'Fields',
 		name: 'restFields',
@@ -431,6 +424,11 @@ const runActionProperties: INodeProperties[] = [
 				],
 			},
 		],
+		displayOptions: show(['runAction']),
+	},
+	{
+		...recordLocator(false),
+		description: 'The record to run the action on. The node sends its key in the key field.',
 		displayOptions: show(['runAction']),
 	},
 	{

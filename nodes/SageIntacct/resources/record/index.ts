@@ -19,12 +19,12 @@ import {
 	returnAllProperties,
 	sortProperty,
 } from '../../shared/xmlRead';
-import { toFieldList } from '../../shared/values';
+import { locatorMode, locatorValue, toFieldList } from '../../shared/values';
 import { getXmlObject, xmlObjectRLC } from '../../shared/xmlObject';
 import { getResult, xmlRequest } from '../../transport/xml';
 import { applyFieldTypes } from '../../xml/convert';
 import { normalizeFilterDates, toReadByQueryString } from '../../xml/filterString';
-import { MAX_PAGE_SIZE, read, readByName } from '../../xml/functions';
+import { MAX_KEYS, MAX_PAGE_SIZE, read, readByName } from '../../xml/functions';
 import { XmlBuildError } from '../../xml/writer';
 import type { OperationContext, OperationResult, ResourceModule } from '../types';
 import type { FilterCondition } from './filters';
@@ -138,39 +138,36 @@ const description: INodeProperties[] = [
 
 	// Get
 	{
-		displayName: 'Get By',
-		name: 'getBy',
-		type: 'options',
-		options: [
+		displayName: 'Record',
+		name: 'record',
+		type: 'resourceLocator',
+		default: { mode: 'list', value: '' },
+		required: true,
+		description: 'The record to get',
+		modes: [
 			{
-				name: 'Name or ID',
-				value: 'name',
-				description: 'The name or ID field of the object, for example CUSTOMERID for CUSTOMER',
+				displayName: 'From List',
+				name: 'list',
+				type: 'list',
+				hint: 'Searches the records of the object by name and ID. Each page of the list is one API transaction.',
+				typeOptions: { searchListMethod: 'searchXmlRecords', searchable: true },
 			},
-			{ name: 'Record Number', value: 'recordNo', description: 'The RECORDNO of the record' },
+			{
+				displayName: 'By Record Number',
+				name: 'recordNo',
+				type: 'string',
+				placeholder: 'e.g. 10',
+				hint: 'The RECORDNO of the record',
+			},
+			{
+				displayName: 'By Name or ID',
+				name: 'name',
+				type: 'string',
+				placeholder: 'e.g. C-0001',
+				hint: 'The value of the name or ID field of the object, for example a CUSTOMERID',
+			},
 		],
-		default: 'recordNo',
 		displayOptions: show(['get']),
-	},
-	{
-		displayName: 'Record Number',
-		name: 'recordNo',
-		type: 'string',
-		required: true,
-		default: '',
-		placeholder: 'e.g. 10',
-		description: 'The RECORDNO of the record',
-		displayOptions: show(['get'], { getBy: ['recordNo'] }),
-	},
-	{
-		displayName: 'Name or ID',
-		name: 'recordName',
-		type: 'string',
-		required: true,
-		default: '',
-		placeholder: 'e.g. C-0001',
-		description: 'The value of the name or ID field of the object, for example a CUSTOMERID',
-		displayOptions: show(['get'], { getBy: ['name'] }),
 	},
 	{
 		displayName: 'Options',
@@ -299,13 +296,28 @@ const description: INodeProperties[] = [
 
 	// Delete
 	{
-		displayName: 'Record Numbers',
+		displayName: 'Records',
 		name: 'recordNumbers',
-		type: 'string',
+		type: 'resourceLocator',
+		default: { mode: 'list', value: '' },
 		required: true,
-		default: '',
-		placeholder: 'e.g. 10, 11',
-		description: 'The RECORDNO of each record to delete. Separate more than one with commas.',
+		description: 'The record to delete, or the record numbers of more records',
+		modes: [
+			{
+				displayName: 'From List',
+				name: 'list',
+				type: 'list',
+				hint: 'Searches the records of the object by name and ID. Each page of the list is one API transaction.',
+				typeOptions: { searchListMethod: 'searchXmlRecords', searchable: true },
+			},
+			{
+				displayName: 'By Record Numbers',
+				name: 'recordNo',
+				type: 'string',
+				placeholder: 'e.g. 10, 11',
+				hint: `The RECORDNO of each record to delete. Separate more than one with commas (maximum ${MAX_KEYS}).`,
+			},
+		],
 		displayOptions: show(['delete']),
 	},
 	{
@@ -377,10 +389,9 @@ async function get(
 	const docparid = docparidOf(options);
 	const fields = toFieldList(options.selectFields);
 	const select = fields.length > 0 ? fields : ['*'];
-	const byName = this.getNodeParameter('getBy', itemIndex, 'recordNo') === 'name';
-	const key = String(
-		this.getNodeParameter(byName ? 'recordName' : 'recordNo', itemIndex, '') ?? '',
-	).trim();
+	const record = this.getNodeParameter('record', itemIndex, '');
+	const byName = locatorMode(record) === 'name';
+	const key = locatorValue(record);
 	if (!key) {
 		throw new NodeOperationError(
 			this.getNode(),

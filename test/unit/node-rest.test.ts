@@ -114,7 +114,7 @@ describe('Get', () => {
 	it('queries the default fields by key', async () => {
 		const record = { key: '10', id: 'C-0001', name: 'Example Customer' };
 		const { output, requests } = await run(
-			[{ ...customer, operation: 'get', restGetBy: 'key', key: '10' }],
+			[{ ...customer, operation: 'get', key: { __rl: true, mode: 'list', value: '10' } }],
 			[queryPage([record])],
 		);
 		expect(output).toEqual([{ json: record, pairedItem: { item: 0 } }]);
@@ -134,8 +134,7 @@ describe('Get', () => {
 				{
 					...customer,
 					operation: 'get',
-					restGetBy: 'id',
-					recordId: 'C-0001',
+					key: { __rl: true, mode: 'id', value: 'C-0001' },
 					restOptions: { additionalFields: 'creditLimit, key, term.id' },
 				},
 			],
@@ -164,8 +163,7 @@ describe('Get', () => {
 				{
 					...customer,
 					operation: 'get',
-					restGetBy: 'id',
-					recordId: 'C-0001',
+					key: { __rl: true, mode: 'id', value: 'C-0001' },
 					restOptions: { returnAllFields: true },
 				},
 			],

@@ -70,8 +70,7 @@ describe.runIf(hasXml)('XML write operations on a test CLASS record', () => {
 			resource: 'record',
 			operation: 'get',
 			xmlObject,
-			getBy: 'recordNo',
-			recordNo,
+			record: { __rl: true, mode: 'recordNo', value: recordNo },
 			recordOptions: { selectFields: ['RECORDNO', 'CLASSID', 'DESCRIPTION'], convertTypes: false },
 		});
 		expect(items).toHaveLength(1);

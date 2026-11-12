@@ -10,3 +10,6 @@ export const DEFAULT_MAX_CONCURRENT_REQUESTS = 2;
 
 export const DISCOVERY_CACHE_TTL_MS = 10 * 60 * 1000;
 export const DISCOVERY_CACHE_MAX_ENTRIES = 200;
+
+/** Record pickers show live data, so their pages are kept for a shorter time than the models. */
+export const RECORD_PICKER_CACHE_TTL_MS = 2 * 60 * 1000;

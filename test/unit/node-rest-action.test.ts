@@ -44,7 +44,6 @@ describe('Run Action pickers', () => {
 		);
 		const { fields } = await getRestActionFields.call(ctx);
 		expect(fields.map((field) => [field.id, field.required, field.type, field.removed])).toEqual([
-			['key', true, 'string', false],
 			['reversedDate', true, 'dateTime', false],
 			['memo', false, 'string', true],
 		]);
@@ -76,11 +75,11 @@ describe('Run Action', () => {
 				{
 					...invoice,
 					restAction: 'reverse',
+					key: { __rl: true, mode: 'list', value: '10' },
 					actionFields: {
 						mappingMode: 'defineBelow',
-						value: { key: '10', reversedDate: '2026-04-30T00:00:00', memo: '' },
+						value: { reversedDate: '2026-04-30T00:00:00', memo: '' },
 						schema: [
-							{ id: 'key', type: 'string' },
 							{ id: 'reversedDate', type: 'dateTime' },
 							{ id: 'memo', type: 'string' },
 						],
@@ -133,7 +132,8 @@ describe('Run Action', () => {
 					resource: 'customObject',
 					object: { __rl: true, mode: 'path', value: 'example_object' },
 					operation: 'runAction',
-					restAction: 'submit',
+					restAction: { __rl: true, mode: 'name', value: 'submit' },
+					key: { __rl: true, mode: 'key', value: '4' },
 					additionalFieldsJson: '{"key": "5"}',
 				},
 			],
@@ -141,6 +141,7 @@ describe('Run Action', () => {
 		);
 		const [output] = await node.execute.call(ctx);
 		expect(requests[0].path).toBe('/workflows/platform-apps/example_object/submit');
+		expect(requests[0].body).toEqual({ key: '5' });
 		expect(output[0].json).toEqual({ key: '5' });
 	});
 });

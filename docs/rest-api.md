@@ -56,12 +56,23 @@ The query service returns the fields of groups and references with dotted names,
 
 ## Get
 
-Reads one record:
+Reads one record. The **Record** parameter has three modes:
 
-- **Key**: the key that Sage Intacct assigns to the record. Without **Return All Fields**, the node uses the query service with a filter on `key`. With **Return All Fields**, it sends `GET /objects/<path>/<key>`.
-- **ID**: the value of the ID field of the object, for example a customer ID. The node uses the query service with a filter on `id`. With **Return All Fields**, it first finds the key and then reads the full record. This is two API transactions.
+- **From List**: search the records of the object. See [Record picker](#record-picker). The list gives the key of the record.
+- **By Key**: the key that Sage Intacct assigns to the record. Without **Return All Fields**, the node uses the query service with a filter on `key`. With **Return All Fields**, it sends `GET /objects/<path>/<key>`.
+- **By ID**: the value of the ID field of the object, for example a customer ID. The node uses the query service with a filter on `id`. With **Return All Fields**, it first finds the key and then reads the full record. This is two API transactions.
 
 If no record matches, the item fails.
+
+### Record picker
+
+The **From List** mode of **Record** (Get, Update, Delete and Run Action) searches the records of the object with the query service. It shows the name or description of each record with its ID, for example `Example Customer (C-0001)`, and sorts by that field.
+
+- The search text matches the first of the fields `name`, `description` and `title` that the object has, and the `id` field, with `$contains` and without regard to case. A number also matches the `key`.
+- For a catalog object, the node knows the fields from the catalog. For another object, it reads the model (see [API transaction cost of the model](#api-transaction-cost-of-the-model)).
+- Each page has 50 records. **Each page of the list is one API transaction.** The node keeps each page in memory for 2 minutes for each credential, object and search text.
+
+In a workflow that reads the record from the input items, use **By Key** or **By ID** with an expression.
 
 ## Get Many
 
@@ -126,20 +137,21 @@ An array of filter conditions without `filterExpression` is also valid. The serv
 { "lines": [{ "glAccount": { "id": "10.100" }, "txnAmount": "10.00" }] }
 ```
 
-Update needs the **Key** of the record. It sends `PATCH /objects/<path>/<key>`. Create sends `POST /objects/<path>`.
+Update needs the **Record**: pick it from the list or enter its key (**By Key**). It sends `PATCH /objects/<path>/<key>`. Create sends `POST /objects/<path>`.
 
 The output is the reference that the API returns: `key`, `id` and `href`. The **Return Full Record** option reads the full record after the write. This is one more API transaction for each record.
 
 ## Delete
 
-Deletes the record with the **Key**. It sends `DELETE /objects/<path>/<key>`. The output is `{ "deleted": true, "key": "<key>" }`.
+Deletes the **Record**: pick it from the list or enter its key (**By Key**). It sends `DELETE /objects/<path>/<key>`. The output is `{ "deleted": true, "key": "<key>" }`.
 
 ## Run Action
 
 Runs a workflow action of an object, for example `submit`, `approve` or `reverse`. It sends `POST /workflows/<module>/<object>/<action>`.
 
 - The **Action** picker lists the actions of the object from the catalog. It does not call the API. For an object that is not in the catalog, use **By Name** and type the action name, for example `submit`.
-- **Action Fields** is a field mapper with the request fields of the action from the catalog. At first it shows only the required fields. Add other fields from the list. Most actions need the `key` of the record. Fields with a name that ends in `Date` show a date picker, and the node sends them as `YYYY-MM-DD`.
+- **Record** is the record to run the action on. Pick it from the list or enter its key. The node sends it as the `key` field of the request. All actions of the catalog have this field. A `key` in **Additional Fields (JSON)** replaces it.
+- **Action Fields** is a field mapper with the request fields of the action from the catalog. At first it shows only the required fields. Add other fields from the list. The mapper does not show the `key` field. Fields with a name that ends in `Date` show a date picker, and the node sends them as `YYYY-MM-DD`.
 - **Additional Fields (JSON)** merges more request fields over the action fields.
 
 The output is the result that the API returns.
@@ -230,6 +242,7 @@ Rules of the Sage Intacct REST API for the header:
 | Model of an object              | 1 for each credential and object every 10 minutes |
 | Object picker of a module       | 0. It uses the catalog                            |
 | Custom object list              | 1 for each credential every 10 minutes            |
+| Record picker (From List)       | 1 for each page and search text every 2 minutes   |
 | Action picker and action fields | 0. They use the catalog                           |
 | Service call                    | 1                                                 |
 | Wait for Completion             | 1 for each status check, 1 for the download       |

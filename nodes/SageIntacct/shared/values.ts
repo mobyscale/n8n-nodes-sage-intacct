@@ -56,6 +56,11 @@ export function locatorValue(raw: unknown): string {
 	return String(raw ?? '').trim();
 }
 
+/** The mode of a resource locator, or undefined for a plain value. */
+export function locatorMode(raw: unknown): string | undefined {
+	return isPlainObject(raw) && typeof raw.mode === 'string' ? raw.mode : undefined;
+}
+
 /** Parses a JSON parameter. An empty text gives undefined. Values that are not text stay as they are. */
 export function parseJsonValue(
 	ctx: NodeContext,

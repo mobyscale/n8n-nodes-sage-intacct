@@ -29,6 +29,7 @@
 - One resource for each REST module, plus Custom Object.
 - The Object picker is a resource locator. **From List** searches the catalog objects of the module by name and path, without an API call. **By Path** takes any object path. Custom Object lists the custom objects of the company from the model service (one API transaction every 10 minutes). Any Object is removed, because By Path covers it. The node description is much smaller, because it no longer holds one object list for each module.
 - The Action picker of Run Action is a resource locator: the catalog actions of the object, or an action name that you type.
+- The record of Get, Update, Delete and Run Action is a resource locator. **From List** searches the records of the object by name and ID with the query service, 50 for each page. Each page is one API transaction, and the node keeps it for 2 minutes. Get also has **By ID** and replaces the Get By parameter. Run Action sends the record as the `key` field, so the action field mapper no longer shows `key`.
 - Operations: Create, Delete, Get, Get Many, Run Action and Update. The node checks the operation against the catalog.
 - Fields come from the model service at run time, also custom fields. The node keeps each model for 10 minutes.
 - Get and Get Many return a default field set for each object. Additional fields and Return All Fields change the set.
@@ -50,6 +51,7 @@
 - Objects and fields come from `inspect` and `lookup` at run time. The node keeps the results for 10 minutes for each credential, company and entity.
 - Convert Types keeps a number field value with a leading zero, for example `0042`, as text. Only `0` and `0.x` values become numbers.
 - Get Many uses the `query` function with offset paging, or the legacy `readByQuery` function with `readMore`.
+- The record of Record Get is a resource locator with **From List**, **By Record Number** and **By Name or ID**. It replaces the Get By parameter. The records of Delete are a resource locator with **From List** and **By Record Numbers**, which still takes more than one number. The list searches the ID and name fields from `lookup` with the `query` function. Each page is one API transaction, and the node keeps it for 2 minutes.
 - Create, Update and Delete send many input items in one XML request. The Batch Size option sets the number.
 - Query resource: run the `query` function with a filter tree, or `readByQuery` with a query string that you write.
 - Any authentication failure of a request with the session gets one more try with the login block. The node then uses the login block for that credential for 30 minutes, not until a restart.

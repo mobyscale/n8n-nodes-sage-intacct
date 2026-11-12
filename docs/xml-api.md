@@ -32,12 +32,21 @@ Transaction objects such as `SODOCUMENT` and `PODOCUMENT` have a transaction def
 
 ### Get
 
-Reads one record:
+Reads one record. The **Record** parameter has three modes:
 
-- **Record Number**: the `read` function with the `RECORDNO` of the record.
-- **Name or ID**: the `readByName` function with the value of the name or ID field of the object, for example the `CUSTOMERID` of a customer.
+- **From List**: search the records of the object. See [Record picker](#record-picker). The list gives the `RECORDNO`, and the node uses the `read` function.
+- **By Record Number**: the `read` function with the `RECORDNO` of the record.
+- **By Name or ID**: the `readByName` function with the value of the name or ID field of the object, for example the `CUSTOMERID` of a customer.
 
 The node returns all fields (`*`). Use the **Field Names or IDs** option to return only some fields. If no record is found, the item fails.
+
+### Record picker
+
+The **From List** mode of **Record** (Get) and **Records** (Delete) searches the records of the object with the `query` function:
+
+- The node finds the ID field and the name field of the object in the `lookup` result. The ID field is `<OBJECT>ID`, for example `CUSTOMERID`. The name field is the first of `NAME`, `TITLE` and `DESCRIPTION` that the object has. Each record shows as `Example Customer (C-0001)`.
+- The search text matches these fields with `like` and without regard to case. A number also matches `RECORDNO`. When the object has neither field, only a number can match.
+- Each page has 50 records. **Each page of the list is one API transaction.** The node keeps each page in memory for 2 minutes for each credential, company, entity, object, document type and search text. The `lookup` call uses the 10 minute memory.
 
 ### Get Many
 
@@ -105,7 +114,7 @@ The output of each item is the record that Sage Intacct returns, usually with th
 
 ### Delete
 
-**Record Numbers** holds the `RECORDNO` of each record to delete. Separate more than one with commas (maximum 100 for each item).
+**Records** sets the records to delete. Pick one record from the list, or enter the `RECORDNO` of each record in **By Record Numbers** mode. Separate more than one with commas (maximum 100 for each item).
 
 ### Bulk and Batch Size
 
