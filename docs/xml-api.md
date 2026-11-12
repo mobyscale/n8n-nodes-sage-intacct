@@ -37,7 +37,7 @@ Reads one record:
 - **Record Number**: the `read` function with the `RECORDNO` of the record.
 - **Name or ID**: the `readByName` function with the value of the name or ID field of the object, for example the `CUSTOMERID` of a customer.
 
-The node returns all fields (`*`). Use the **Fields** option to return only some fields. If no record is found, the item fails.
+The node returns all fields (`*`). Use the **Field Names or IDs** option to return only some fields. If no record is found, the item fails.
 
 ### Get Many
 
@@ -86,7 +86,7 @@ Operators: `equalto`, `notequalto`, `lessthan`, `lessthanorequalto`, `greatertha
 | Query (default)        | `offset` paging                                   | Supports Sort, Case Insensitive and Show Private. Needs a field list (see below) |
 | Read By Query (legacy) | `readByQuery`, then `readMore` with the result ID | No Sort. Returns all fields (`*`) if you do not set fields                       |
 
-The `query` function needs a list of fields. If you do not set the **Fields** option, the node runs `lookup` and selects all fields of the object.
+The `query` function needs a list of fields. If you do not set the **Field Names or IDs** option, the node runs `lookup` and selects all fields of the object.
 
 Some objects do not support the `query` function, or do not support all of their fields in it. If Sage Intacct rejects a query, set **API Function** to **Read By Query**. The node then converts the filter to the legacy query string, for example `(STATUS = 'active' AND CUSTOMERID IN ('C-0001','C-0002'))`. It escapes backslashes and single quotes in values. The legacy syntax has no "not equal" operator, so the node writes `NOT (FIELD = 'value')`.
 
@@ -112,7 +112,7 @@ The output of each item is the record that Sage Intacct returns, usually with th
 Create, Update and Delete send many input items in one XML request. The **Batch Size** option sets the number of items in one request (default 50, maximum 100). Each request is one API transaction for each function in it.
 
 - The request has no transaction (`transaction="false"`). Each function has its own result. A failed item does not stop the other items of the batch.
-- The node sends `uniqueid=true`, so Sage Intacct rejects a second copy of the same request. The node does not send a write again after a network error.
+- The node sends `uniqueid=true` and keeps the control ID on each try, so Sage Intacct rejects a second copy of the same request. The node sends a write again only after HTTP 429, a refused connection or a DNS error. After a gateway error, a connection reset or a timeout, the items of the request fail, because Sage Intacct possibly wrote the data.
 - When the response shows that no function ran, the node sends the request again with a new control ID. This occurs when Sage Intacct throttles the request or all its functions, and when the session fails. A new control ID is safe then, and Sage Intacct does not reject the second request as a copy.
 - The node maps each function result to its input item by the control ID. Each output item keeps its paired item.
 - With **Continue On Fail**, a failed item returns `error` and `description`. The description holds the Sage Intacct error number and text. Without it, the node stops at the first failed item after it sent all batches.
@@ -153,11 +153,11 @@ The **Run** operation is for advanced users. It sends the filter as you write it
 
 Both functions use **Return All** or **Limit**, and the **Page Size** option (maximum 2000). Each page is one API transaction. Use the **Document Type** option for transaction objects.
 
-In a Read By Query string, write dates as `MM/DD/YYYY`, quote text with single quotes and escape a single quote in a value with a backslash, for example `NAME = 'Example's Customer'`.
+In a Read By Query string, write dates as `MM/DD/YYYY`, quote text with single quotes and escape a single quote in a value with a backslash, for example `NAME = 'Example\'s Customer'`.
 
 ## Custom XML Function
 
-Sends one XML function that you write, for example a `readByQuery` element. n8n adds the function element, the control block and the authentication. Turn on **Write Operation** for functions that change data.
+Sends one XML function that you write, for example a `readByQuery` element. n8n adds the function element, the control block and the authentication. Turn on **Write Operation** for functions that change data. A write request has `uniqueid=true`, and it follows the write retry rule of [Bulk and Batch Size](#bulk-and-batch-size).
 
 The node rejects custom XML that:
 

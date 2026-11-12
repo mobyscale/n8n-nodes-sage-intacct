@@ -55,11 +55,11 @@ Fields:
 
 Entity Type:
 
-| Option    | Use                                                                                         |
-| --------- | ------------------------------------------------------------------------------------------- |
-| Top Level | The top level of the company. No entity is set                                              |
-| Location  | A shared multi-entity company. Enter the **Location ID** of the entity                      |
-| Client    | A distributed or console child company. Enter the **Client ID** of the child company        |
+| Option      | Use                                                                                       |
+| ----------- | ----------------------------------------------------------------------------------------- |
+| Top Level   | The top level of the company. No entity is set                                            |
+| Location ID | A shared multi-entity company. Enter the **Location ID** of the entity                    |
+| Client ID   | A distributed or console child company. Enter the **Client ID** of the child company      |
 
 Use a Location ID or a Client ID, never both.
 

@@ -135,7 +135,7 @@ Deletes the record with the **Key**. It sends `DELETE /objects/<path>/<key>`. Th
 Runs a workflow action of an object, for example `submit`, `approve` or `reverse`. It sends `POST /workflows/<module>/<object>/<action>`.
 
 - The **Action** picker lists the actions of the object from the catalog. It does not call the API. For Custom Object and Any Object, type the action name with an expression.
-- **Action Fields** is a field mapper with the request fields of the action from the catalog. Most actions need the `key` of the record. Fields with a name that ends in `Date` show a date picker, and the node sends them as `YYYY-MM-DD`.
+- **Action Fields** is a field mapper with the request fields of the action from the catalog. At first it shows only the required fields. Add other fields from the list. Most actions need the `key` of the record. Fields with a name that ends in `Date` show a date picker, and the node sends them as `YYYY-MM-DD`.
 - **Additional Fields (JSON)** merges more request fields over the action fields.
 
 The output is the result that the API returns.
@@ -155,8 +155,8 @@ The Sage Intacct docs do not say whether a composite request counts as one API t
 The **Service** resource has one operation, **Call**. It calls a service of the REST API, for example a report, the query service or the composite service. [REST objects](rest-objects.md#services) lists all services with their query parameters and body fields.
 
 - The **Service** picker lists the services of the catalog. The name comes from the path, for example **Reports: General Ledger Trial Balance** for `POST /services/reports/general-ledger/trial-balance`. The picker does not call the API. The catalog does not have the session service `GET /services/core/session/id`, because its result is a credential.
-- **Query Parameters** is a field mapper with the query parameters of the service from the catalog. It shows only for services that have query parameters. A GET service sends them in the URL.
-- **Service Fields** is a field mapper with the top-level fields of the request body from the catalog. It shows only for POST services. Fields with a list of values show a dropdown. Fields with a name that ends in `Date` show a date picker, and the node sends them as `YYYY-MM-DD`. Object fields, for example `parameters` of a report, take a JSON object.
+- **Query Parameters** is a field mapper with the query parameters of the service from the catalog. It shows only for services that have query parameters. At first it shows only the required parameters. Add other parameters from the list. A GET service sends them in the URL.
+- **Service Fields** is a field mapper with the top-level fields of the request body from the catalog. It shows only for POST services. At first it shows only the required fields. Add other fields from the list. Fields with a list of values show a dropdown. Fields with a name that ends in `Date` show a date picker, and the node sends them as `YYYY-MM-DD`. Object fields, for example `parameters` of a report, take a JSON object.
 - **Additional Fields (JSON)** merges more body fields over the service fields. Nested objects merge, and arrays and other values replace. For a service that takes a list, for example the composite service, enter a JSON array. A JSON array cannot merge with service fields.
 
 ### Output

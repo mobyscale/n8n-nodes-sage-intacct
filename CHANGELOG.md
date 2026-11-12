@@ -16,6 +16,7 @@
 - The catalog lists the query parameters and body fields of each service. The REST object reference page lists the services.
 - The catalog also lists the required create fields of each object.
 - Docs: a script builds the REST object reference page from the catalog.
+- Docs: Common concepts has a retry table for both APIs that matches the code, and a warning about the n8n **Retry On Fail** setting with write operations. The open "later release" notes are replaced with the details and links. Other fixes: the Entity Type names Location ID and Client ID, the escape example of Read By Query, the **Field Names or IDs** option name of Record Get and Get Many, and the link to the Query resource in the trigger page.
 - Get Many of the REST API and the XML API: the Limit must be a whole number of 1 or more. Other values give an error before the node sends a request.
 - A JS Date value in a date field (field mappers and As Of Date) gives its local date. Before, the node used the UTC date, so a date could move one day.
 - A record with a field named `json` stays a record in the output. Before, the node read it as an n8n item.
@@ -30,9 +31,11 @@
 - Fields come from the model service at run time, also custom fields. The node keeps each model for 10 minutes.
 - Get and Get Many return a default field set for each object. Additional fields and Return All Fields change the set.
 - Get Many uses the query service with paging, filters with all documented operators, a filter expression, Filter (JSON), sort and filter parameters.
+- The options of Get Many are in alphabetical order, as in all other option collections.
 - Get Many and the trigger read Filter (JSON) with the same rules. It can have `filters`, `filterExpression` and `filterParameters`. Other keys give an error. In Get Many, the options replace the same `filterParameters` of the JSON.
 - Create and Update use a field mapper. Dotted names become nested objects, and Additional Fields (JSON) merges over the values.
 - Run Action runs the workflow actions of the catalog with a field mapper for the action fields.
+- The field mappers of Run Action and Service show only the required fields at first, as in Create and Update. Add the other fields from the list.
 - Create, Update and Delete send up to 10 items in one composite request. Skipped items go again in the next request.
 - Service resource: Call runs a service of the catalog with field mappers for the query parameters and the body. Report services can wait for completion and download the report.
 - A file name in Content-Disposition with a bad percent encoding stays as the server sent it. Before, the item failed.

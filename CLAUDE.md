@@ -41,7 +41,16 @@ User documentation is in `README.md` and `docs/`. `AGENTS.md` and `.agents/*.md`
 
 ### Nodes
 - `nodes/SageIntacct/SageIntacct.node.ts`: one programmatic node with a Resource and an Operation option.
-- Layout: `nodes/SageIntacct/{transport,xml,shared,resources,methods}`, `credentials/`, `scripts/`.
+- `nodes/SageIntacctTrigger/SageIntacctTrigger.node.ts`: a polling trigger. It uses the helpers, transports and catalog of
+  `nodes/SageIntacct/`.
+- Layout: `nodes/SageIntacct/{catalog,discovery,methods,resources,shared,transport,xml}`, `nodes/SageIntacctTrigger/`,
+  `credentials/`, `scripts/`.
+  - `catalog/`: the generated REST catalog and its typed accessors.
+  - `discovery/`: run-time discovery of objects and fields (REST model service, XML `inspect` and `lookup`) with a
+    10 minute cache.
+  - `shared/`: helpers of the node and the trigger, for example `values.ts` (JSON, field lists, dates), `constants.ts`
+    and `cache.ts`. Helpers take a narrow context such as `Pick<IExecuteFunctions, 'getNode'>`, so the trigger can use
+    them too.
 - If you add, remove or rename a node or a credential, update `n8n.nodes` and `n8n.credentials` in `package.json`.
   `scripts/bundle.mjs` reads both lists to find its entry points.
 
@@ -59,9 +68,18 @@ User documentation is in `README.md` and `docs/`. `AGENTS.md` and `.agents/*.md`
   placeholders, and user values are always escaped. Custom raw XML that contains `<!--n8n:` is rejected.
 - n8n refreshes `preAuthentication` data only on HTTP 401. Intacct XML returns HTTP 200 for an invalid session. So the XML
   transport detects a stale session and falls back to the login block.
-- Each transport limits concurrent requests for each company or credential. It retries throttled requests and network errors
-  with `sleep` from `n8n-workflow`. Writes use `uniqueid=true` and a stable control ID, so a retry cannot create a
-  duplicate.
+- Each transport limits concurrent requests in each n8n process: REST for each credential, XML for each company (the
+  lowest limit of its credentials applies). It waits with `sleep` from `n8n-workflow` and tries at most 5 more times.
+- Reads retry after HTTP 429, 502, 503, 504 and network errors. A write retries only when Sage Intacct surely did not
+  get it: HTTP 429, `ECONNREFUSED` or `EAI_AGAIN`. A write never retries after 502, 503, 504, `ECONNRESET`,
+  `ETIMEDOUT`, `ECONNABORTED` or `EPIPE`, because Sage Intacct possibly wrote the data.
+- REST writes are POST and PATCH requests without `idempotent: true`. Each one sends an `Idempotency-Key` with one key
+  for all tries. Each write sub-request of a composite request has its own key in its `headers`, and a skipped
+  sub-request keeps its key when the node sends it again. The composite request follows the write rule when it has a
+  write sub-request.
+- XML writes send `uniqueid=true` and keep the control ID on each try, so Sage Intacct rejects a second copy. The
+  transport uses a new control ID only when the response proves that no function ran: a control-level throttle, all
+  results throttled, or a failed session. A failed session gets one more try with the login block.
 - Do not call `fetch` directly. Send each request through the n8n helpers.
 
 ### Spec catalog

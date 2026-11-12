@@ -43,10 +43,10 @@ describe('Run Action pickers', () => {
 			[],
 		);
 		const { fields } = await getRestActionFields.call(ctx);
-		expect(fields.map((field) => [field.id, field.required, field.type])).toEqual([
-			['key', true, 'string'],
-			['reversedDate', true, 'dateTime'],
-			['memo', false, 'string'],
+		expect(fields.map((field) => [field.id, field.required, field.type, field.removed])).toEqual([
+			['key', true, 'string', false],
+			['reversedDate', true, 'dateTime', false],
+			['memo', false, 'string', true],
 		]);
 		expect(requests).toHaveLength(0);
 	});
