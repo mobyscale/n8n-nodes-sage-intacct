@@ -84,6 +84,7 @@ export async function receivePayment(
 	const created = await createPayment(
 		this,
 		AR_SIDE,
+		plan,
 		mergeAdditionalFields(this, body, plan, itemIndex),
 		itemIndex,
 	);
@@ -114,6 +115,7 @@ export async function payBills(
 	const created = await createPayment(
 		this,
 		AP_SIDE,
+		plan,
 		mergeAdditionalFields(this, body, plan, itemIndex),
 		itemIndex,
 	);

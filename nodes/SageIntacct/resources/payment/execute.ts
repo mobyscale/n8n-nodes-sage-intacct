@@ -53,6 +53,24 @@ export interface PaymentPlan {
 	options: Values;
 }
 
+/**
+ * The open amount that each document has left after the payments of earlier items of the same run.
+ * The query can return an open amount that does not include these payments yet, so the node uses
+ * the lower of the two amounts. The key is the run context, so the amounts end with the run.
+ */
+const leftInRun = new WeakMap<IExecuteFunctions, Map<string, number>>();
+
+function amountsLeft(ctx: IExecuteFunctions): Map<string, number> {
+	let amounts = leftInRun.get(ctx);
+	if (!amounts) {
+		amounts = new Map();
+		leftInRun.set(ctx, amounts);
+	}
+	return amounts;
+}
+
+const documentId = (side: PaymentSide, key: string) => `${side.documentPath}|${key}`;
+
 interface PartyReference {
 	field: 'key' | 'id';
 	value: string;
@@ -211,8 +229,14 @@ async function readOpenDocuments(
 		},
 		{ itemIndex },
 	);
+	const left = amountsLeft(ctx);
 	return records
-		.map((record) => toOpenDocument(record, side, sortField))
+		.map((record) => {
+			const document = toOpenDocument(record, side, sortField);
+			const cap = left.get(documentId(side, document.key));
+			if (cap !== undefined) document.openCents = Math.min(document.openCents, cap);
+			return document;
+		})
 		.filter((document) => document.key && document.openCents > 0);
 }
 
@@ -235,7 +259,7 @@ function matchRows(
 		if (matches.length === 0) {
 			throw new AllocationError(
 				`The ${name} is not an open ${side.documentLabel} of the ${side.partyLabel}`,
-				`The node reads only ${side.documentLabel}s with the state ${OPEN_STATES.join(' or ')} and an open amount.`,
+				`The node reads only ${side.documentLabel}s with the state ${OPEN_STATES.join(' or ')} and an open amount. An earlier item of this run possibly paid all of the open amount.`,
 			);
 		}
 		if (matches.length > 1) {
@@ -368,13 +392,38 @@ export function mergeAdditionalFields(
 	return deepMerge(body, extra) as IDataObject;
 }
 
-/** Sends one POST for the payment. Each try of the request has the same Idempotency-Key. */
+/**
+ * Lowers the open amounts of the run by the amounts of the plan. Returns a function that undoes
+ * this, for a create that surely failed.
+ */
+function holdAmounts(ctx: IExecuteFunctions, side: PaymentSide, plan: PaymentPlan): () => void {
+	const left = amountsLeft(ctx);
+	const before = new Map<string, number | undefined>();
+	for (const { document, cents } of plan.result.allocations) {
+		const id = documentId(side, document.key);
+		before.set(id, left.get(id));
+		left.set(id, document.openCents - cents);
+	}
+	return () => {
+		for (const [id, value] of before) {
+			if (value === undefined) left.delete(id);
+			else left.set(id, value);
+		}
+	};
+}
+
+/**
+ * Sends one POST for the payment. Each try of the request has the same Idempotency-Key. The applied
+ * amounts stay held for the next items of the run, unless the create surely failed.
+ */
 export async function createPayment(
 	ctx: IExecuteFunctions,
 	side: PaymentSide,
+	plan: PaymentPlan,
 	body: IDataObject,
 	itemIndex: number,
 ): Promise<IDataObject> {
+	const release = holdAmounts(ctx, side, plan);
 	let response: IDataObject;
 	try {
 		response = await restRequest.call(ctx, {
@@ -384,7 +433,10 @@ export async function createPayment(
 			itemIndex,
 		});
 	} catch (error) {
-		if (!isPossiblyWritten(error)) throw toNodeError(ctx.getNode(), error, itemIndex);
+		if (!isPossiblyWritten(error)) {
+			release();
+			throw toNodeError(ctx.getNode(), error, itemIndex);
+		}
 		const details = errorDetails(error);
 		throw markPossiblyWritten(
 			new NodeOperationError(
