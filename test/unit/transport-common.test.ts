@@ -1,5 +1,8 @@
+import type { INode } from 'n8n-workflow';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+
 import {
+	getCredentialId,
 	getRetryDelayMs,
 	isRetryableNetworkError,
 	isRetryableStatus,
@@ -147,5 +150,23 @@ describe('retry policy', () => {
 		expect(isRetryableNetworkError({ cause: { code: 'ETIMEDOUT' } }, { idempotent: true })).toBe(
 			true,
 		);
+	});
+});
+
+describe('getCredentialId', () => {
+	const context = (node: Partial<INode>) => ({ getNode: () => node as INode });
+
+	it('returns the ID of the credential', () => {
+		const ctx = context({ id: 'n1', name: 'Node', credentials: { api: { id: '7', name: 'A' } } });
+		expect(getCredentialId(ctx, 'api')).toBe('7');
+	});
+
+	it('uses a key for the node and the credential type when n8n gives no ID', () => {
+		const first = context({ id: 'n1', name: 'Node', credentials: { api: { id: null, name: 'A' } } });
+		const second = context({ id: 'n2', name: 'Node', credentials: { api: { id: null, name: 'A' } } });
+		expect(getCredentialId(first, 'api')).toBe('api|node:n1|A');
+		expect(getCredentialId(second, 'api')).not.toBe(getCredentialId(first, 'api'));
+		expect(getCredentialId(first, 'other')).not.toBe(getCredentialId(first, 'api'));
+		expect(getCredentialId(context({ name: 'Node' }), 'api')).toBe('api|node:Node|');
 	});
 });

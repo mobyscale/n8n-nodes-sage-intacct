@@ -18,9 +18,15 @@ export interface RetryOptions {
 	idempotent: boolean;
 }
 
-/** The ID of the credential of the node, or `default` when n8n gives none. */
+/**
+ * The ID of the credential of the node. Limiters and caches use it as their key. When n8n gives no
+ * ID, the key is for this node only, so two credentials without an ID never share cached data.
+ */
 export function getCredentialId(ctx: NodeContext, credentialType: string): string {
-	return ctx.getNode().credentials?.[credentialType]?.id ?? 'default';
+	const node = ctx.getNode();
+	const credential = node.credentials?.[credentialType];
+	if (credential?.id) return credential.id;
+	return `${credentialType}|node:${node.id || node.name}|${credential?.name ?? ''}`;
 }
 
 /** The Max Concurrent Requests of a credential. Values that are not 1 or more give the default. */

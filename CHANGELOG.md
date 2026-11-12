@@ -26,6 +26,7 @@
 - Unused code is removed: the REST Create, Update and Delete handlers for one item (these operations always use the bulk path), and helpers that only tests used.
 - Across entities: the **Entities** parameter of REST Get Many, Document Get Many, XML Record Get Many and Query Run reads in the current entity (default), in all active entities, or in selected entities, one entity after the other. Each item gets `entityId`, and `entityName` with All Entities. Return All and Limit apply to each entity. **Skip Entities With Errors** adds a summary item with an `errors` array. REST requests send the `X-IA-API-Param-Entity` header. XML requests sign in to the entity with the login block and `locationid`, so the credential must sign in at the top level. The list of entities is one API transaction, kept for 10 minutes. Discovery and record picker caches are kept for each entity. See [Across entities](docs/multi-entity.md).
 - Across entities: Selected Entities compares the entity IDs without regard to case. `e100` and `E100` are one entity, and the node reads it one time with the first spelling.
+- When n8n gives no credential ID, the concurrency limits and the caches use a key for the node, the credential type and the credential name. Before, all such credentials shared the key `default`, so two REST credentials could share cached data.
 
 ### REST API
 

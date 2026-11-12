@@ -26,6 +26,8 @@ Sage Intacct limits the number of requests for each company. The credential has 
 
 The node counts the requests in one n8n process. Each n8n process, for example each worker in queue mode, has its own count. The REST API and the XML API have different counts. XML credentials of the same company share one count. The lowest **Max Concurrent Requests** of these credentials applies.
 
+The count and the cached discovery data use the ID of the credential as their key. When n8n gives no credential ID, the key is for the node, the credential type and the credential name. Two credentials without an ID then never share cached data. XML credentials of the same company still share one count.
+
 When Sage Intacct throttles a request (HTTP 429), the node waits and tries again. The wait time grows with each try. The node uses the `Retry-After` header when Sage Intacct sends it. After 5 retries, the node returns the error.
 
 The node also tries again after a gateway error (HTTP 502, 503 or 504) or a network error, but only when a second try cannot write the data two times:
