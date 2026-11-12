@@ -24,7 +24,8 @@ User documentation is in `README.md` and `docs/`. `AGENTS.md` and `.agents/*.md`
 
 - Install: `npm ci --ignore-scripts`. `.npmrc` sets `ignore-scripts=true`.
 - `npm run build` runs `n8n-node build`, then `scripts/bundle.mjs`. esbuild bundles each node and each credential in
-  `package.json` `n8n.nodes` and `n8n.credentials` into one CJS file, with `n8n-workflow` as the only external.
+  `package.json` `n8n.nodes` and `n8n.credentials` into one CJS file, with `n8n-workflow` as the only external. Then it
+  deletes all other files in `dist` except the source maps, the `.node.json` files and the SVG icons.
 - `npm run scan` runs `scripts/scan-local.mjs`. It packs the package and runs the n8n Cloud verification lint. Run it after
   the build. It does not check provenance or the GitHub source.
 - `npm run dev` starts n8n at http://localhost:5678 with the nodes loaded.
@@ -33,7 +34,8 @@ User documentation is in `README.md` and `docs/`. `AGENTS.md` and `.agents/*.md`
 - `n8n-node lint` also scans `.claude/worktrees` if agent worktrees exist. Use
   `npx eslint . --ignore-pattern ".claude/**"` in that case.
 - Run `npm run lint`, `npm run build`, `npm run scan` and `npm test` before each commit. CI
-  (`.github/workflows/ci.yml`) runs the same steps. `.github/workflows/publish.yml` publishes to npm with provenance.
+  (`.github/workflows/ci.yml`) runs the same steps. `.github/workflows/publish.yml` runs the tests, the build and
+  the scan, then publishes to npm with provenance.
 
 ## Architecture
 

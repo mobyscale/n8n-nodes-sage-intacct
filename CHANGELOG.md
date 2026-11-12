@@ -10,7 +10,8 @@
 - Transports: REST transport and XML transport. Both limit concurrent requests and retry throttled requests.
 - A network error keeps only its message, error code and HTTP status. It does not keep the request, so the error cannot show the passwords of an XML request. A node error keeps its item index.
 - XML layer: request writer, response parser and error handling.
-- CI: lint, build, n8n Cloud scan and unit tests. A publish workflow with npm provenance.
+- CI: lint, build, n8n Cloud scan and unit tests. A publish workflow with npm provenance. The publish workflow runs the unit tests, the build and the n8n Cloud scan before it publishes.
+- The package contains only the bundled nodes and credentials, their source maps, the codex files and the icons. The source maps do not contain the source code.
 - Spec catalog: a script builds a catalog of the standard REST objects, actions and services from the public OpenAPI spec.
 - The catalog lists the query parameters and body fields of each service. The REST object reference page lists the services.
 - The catalog also lists the required create fields of each object.
