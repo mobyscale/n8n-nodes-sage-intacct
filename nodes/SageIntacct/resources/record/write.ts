@@ -55,37 +55,81 @@ export function parseRecordNumbers(value: unknown): string[] {
 	return entries.map((entry) => String(entry).trim()).filter(Boolean);
 }
 
-interface Prepared {
+export interface PreparedFunction {
 	itemIndex: number;
 	controlId: string;
 	fn: string;
 	output: (result: IntacctResult) => OperationResult;
 }
 
+export type FunctionOutcome = { result: OperationResult } | { error: unknown };
+
 type Prepare = (
 	this: IExecuteFunctions,
 	itemIndex: number,
 	controlId: string,
-) => Omit<Prepared, 'itemIndex' | 'controlId'>;
+) => Omit<PreparedFunction, 'itemIndex' | 'controlId'>;
 
-function writeOutput(result: IntacctResult): OperationResult {
+export function writeOutput(result: IntacctResult): OperationResult {
 	const record = result.data?.records[0];
 	if (record) return record;
 	if (result.key !== undefined) return { key: result.key };
 	return { success: true };
 }
 
+export function readRecordBatchSize(ctx: IExecuteFunctions, itemIndex: number): number {
+	return readBatchSize(ctx, itemIndex, 'recordOptions', {
+		defaultSize: DEFAULT_BATCH_SIZE,
+		maxSize: MAX_BATCH_SIZE,
+	});
+}
+
 /**
- * Sends the functions of many items in one XML request for each batch. The operation has no
- * transaction, so each function has its own result. Results map back to items by control ID.
+ * Sends the functions in one XML request for each batch. The operation has no transaction, so each
+ * function has its own result. Results map back to the functions by control ID.
  */
+export async function sendFunctions(
+	ctx: IExecuteFunctions,
+	prepared: PreparedFunction[],
+	batchSize: number,
+): Promise<Map<PreparedFunction, FunctionOutcome>> {
+	const outcomes = new Map<PreparedFunction, FunctionOutcome>();
+	for (const batch of chunk(prepared, batchSize)) {
+		let response;
+		try {
+			response = await xmlRequest.call(ctx, {
+				functions: batch.map((entry) => entry.fn),
+				write: true,
+				transaction: false,
+				itemIndex: batch[0].itemIndex,
+			});
+		} catch (error) {
+			for (const entry of batch) outcomes.set(entry, { error });
+			continue;
+		}
+		const byControlId = new Map(response.results.map((result, index) => [result.controlId, index]));
+		batch.forEach((entry, position) => {
+			try {
+				const index =
+					byControlId.get(entry.controlId) ??
+					(response.results.length === batch.length ? position : response.results.length);
+				const result = getResult(ctx, response, index, entry.itemIndex);
+				outcomes.set(entry, { result: entry.output(result) });
+			} catch (error) {
+				outcomes.set(entry, { error });
+			}
+		});
+	}
+	return outcomes;
+}
+
 async function runBatches(
 	this: IExecuteFunctions,
 	{ itemIndexes }: BulkOperationContext,
 	prepare: Prepare,
 ): Promise<BulkItemOutcome[]> {
 	const outcomes: BulkItemOutcome[] = [];
-	const prepared: Prepared[] = [];
+	const prepared: PreparedFunction[] = [];
 	for (const itemIndex of itemIndexes) {
 		const controlId = `item-${itemIndex}`;
 		try {
@@ -96,35 +140,11 @@ async function runBatches(
 	}
 	if (prepared.length === 0) return outcomes;
 
-	const batchSize = readBatchSize(this, prepared[0].itemIndex, 'recordOptions', {
-		defaultSize: DEFAULT_BATCH_SIZE,
-		maxSize: MAX_BATCH_SIZE,
-	});
-	for (const batch of chunk(prepared, batchSize)) {
-		let response;
-		try {
-			response = await xmlRequest.call(this, {
-				functions: batch.map((entry) => entry.fn),
-				write: true,
-				transaction: false,
-				itemIndex: batch[0].itemIndex,
-			});
-		} catch (error) {
-			for (const entry of batch) outcomes.push({ itemIndex: entry.itemIndex, error });
-			continue;
-		}
-		const byControlId = new Map(response.results.map((result, index) => [result.controlId, index]));
-		batch.forEach((entry, position) => {
-			try {
-				const index =
-					byControlId.get(entry.controlId) ??
-					(response.results.length === batch.length ? position : response.results.length);
-				const result = getResult(this, response, index, entry.itemIndex);
-				outcomes.push({ itemIndex: entry.itemIndex, result: entry.output(result) });
-			} catch (error) {
-				outcomes.push({ itemIndex: entry.itemIndex, error });
-			}
-		});
+	const batchSize = readRecordBatchSize(this, prepared[0].itemIndex);
+	const sent = await sendFunctions(this, prepared, batchSize);
+	for (const entry of prepared) {
+		const outcome = sent.get(entry) ?? { error: new Error('Sage Intacct returned no result') };
+		outcomes.push({ itemIndex: entry.itemIndex, ...outcome });
 	}
 	return outcomes;
 }
