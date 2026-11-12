@@ -318,15 +318,24 @@ describe('Service: Call', () => {
 		expect(requests[0].headers?.['Idempotency-Key']).toBeUndefined();
 	});
 
-	it('sends a POST service again with the same Idempotency-Key', async () => {
+	it('sends a POST service again with the same Idempotency-Key after HTTP 429', async () => {
 		const { ctx, requests } = createRestExecuteContext(
 			[base(TRIAL_BALANCE, { serviceFields: trialBalanceFields })],
-			[{ statusCode: 502, body: '' }, json(submitted, 202)],
+			[{ statusCode: 429, body: '' }, json(submitted, 202)],
 		);
 		await node.execute.call(ctx);
 		expect(requests).toHaveLength(2);
 		expect(requests[0].headers?.['Idempotency-Key']).toBeDefined();
 		expect(requests[1].headers?.['Idempotency-Key']).toBe(requests[0].headers?.['Idempotency-Key']);
+	});
+
+	it('does not send a POST service again after a gateway error', async () => {
+		const { ctx, requests } = createRestExecuteContext(
+			[base(TRIAL_BALANCE, { serviceFields: trialBalanceFields })],
+			[{ statusCode: 502, body: '' }, json(submitted, 202)],
+		);
+		await expect(node.execute.call(ctx)).rejects.toMatchObject({ httpCode: '502' });
+		expect(requests).toHaveLength(1);
 	});
 });
 

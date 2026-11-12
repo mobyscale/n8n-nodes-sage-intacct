@@ -36,11 +36,14 @@ export interface RestRequestOptions {
 	qs?: IDataObject;
 	body?: IDataObject | IDataObject[];
 	itemIndex?: number;
-	/** Set to true for a POST request that is safe to send again, such as a query. */
+	/**
+	 * Set to true for a POST or PATCH request that is safe to send again, such as a query. Other POST
+	 * and PATCH requests are writes. A write goes again only when the server surely did not get it.
+	 */
 	idempotent?: boolean;
 	/**
 	 * The Idempotency-Key of a POST or PATCH write. The node makes one when it is not set. Sage Intacct
-	 * returns the first response again for a request with the same key, so a retry cannot write twice.
+	 * returns the first response again for a request with the same key.
 	 */
 	idempotencyKey?: string;
 	/** Returns the body as a Buffer and accepts any content type, for example for a file download. */
@@ -76,9 +79,12 @@ function getIdempotencyKey(options: RestRequestOptions): string | undefined {
 	return options.idempotent === true ? undefined : randomUUID();
 }
 
-function isIdempotent(options: RestRequestOptions, idempotencyKey: string | undefined): boolean {
-	if (idempotencyKey) return true;
-	return options.idempotent ?? options.method !== 'POST';
+/**
+ * The Idempotency-Key alone does not make a retry safe. The first request can still run when the
+ * retry arrives, and the API docs do not say what Sage Intacct does in that case.
+ */
+function isIdempotent(options: RestRequestOptions): boolean {
+	return options.idempotent ?? (options.method !== 'POST' && options.method !== 'PATCH');
 }
 
 async function getConcurrencySettings(ctx: RestContext): Promise<{ key: string; limit: number }> {
@@ -163,7 +169,7 @@ export async function restRequestFull(
 ): Promise<IN8nHttpFullResponse> {
 	assertValidPath(this, options.path, options.itemIndex);
 	const idempotencyKey = getIdempotencyKey(options);
-	const idempotent = isIdempotent(options, idempotencyKey);
+	const idempotent = isIdempotent(options);
 	const { key, limit } = await getConcurrencySettings(this);
 
 	const requestOptions: IHttpRequestOptions = {
