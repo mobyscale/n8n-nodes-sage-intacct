@@ -1,0 +1,44 @@
+import type { INode, JsonObject } from 'n8n-workflow';
+import { NodeApiError, NodeOperationError } from 'n8n-workflow';
+
+interface HttpShapedError {
+	httpCode?: string | number;
+	statusCode?: string | number;
+	status?: string | number;
+	response?: { status?: string | number; statusCode?: string | number };
+	isAxiosError?: boolean;
+}
+
+function getHttpStatus(error: unknown): number | undefined {
+	if (typeof error !== 'object' || error === null) return undefined;
+	const candidate = error as HttpShapedError;
+	const raw =
+		candidate.httpCode ??
+		candidate.statusCode ??
+		candidate.status ??
+		candidate.response?.status ??
+		candidate.response?.statusCode;
+	const status = Number(raw);
+	return raw !== undefined && raw !== '' && Number.isInteger(status) ? status : undefined;
+}
+
+export function isNotFoundError(error: unknown): boolean {
+	return getHttpStatus(error) === 404;
+}
+
+export function toNodeError(
+	node: INode,
+	error: unknown,
+	itemIndex: number,
+): NodeApiError | NodeOperationError {
+	if (error instanceof NodeApiError || error instanceof NodeOperationError) return error;
+	const status = getHttpStatus(error);
+	if (status !== undefined || (error as HttpShapedError | undefined)?.isAxiosError) {
+		return new NodeApiError(node, error as JsonObject, {
+			itemIndex,
+			httpCode: status === undefined ? undefined : String(status),
+		});
+	}
+	const cause = error instanceof Error ? error : new Error(String(error));
+	return new NodeOperationError(node, cause, { itemIndex });
+}
