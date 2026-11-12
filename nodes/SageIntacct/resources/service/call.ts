@@ -111,8 +111,17 @@ export function parseServiceResponse(response: IN8nHttpFullResponse): ParsedResp
 	return {
 		file: buffer,
 		mimeType: contentType.split(';')[0].trim() || 'application/octet-stream',
-		fileName: disposition ? decodeURIComponent(disposition[1]) : undefined,
+		fileName: disposition ? decodeFileName(disposition[1]) : undefined,
 	};
+}
+
+/** A file name with a bad percent encoding stays as the server sent it. */
+function decodeFileName(value: string): string {
+	try {
+		return decodeURIComponent(value);
+	} catch {
+		return value;
+	}
 }
 
 async function toFileItem(

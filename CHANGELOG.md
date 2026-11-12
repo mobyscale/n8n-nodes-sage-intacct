@@ -35,6 +35,7 @@
 - Run Action runs the workflow actions of the catalog with a field mapper for the action fields.
 - Create, Update and Delete send up to 10 items in one composite request. Skipped items go again in the next request.
 - Service resource: Call runs a service of the catalog with field mappers for the query parameters and the body. Report services can wait for completion and download the report.
+- A file name in Content-Disposition with a bad percent encoding stays as the server sent it. Before, the item failed.
 - REST writes (POST and PATCH) send an `Idempotency-Key` header with one key for all tries. Each write sub-request of a composite request has its own key, and a skipped item keeps its key when the node sends it again.
 - REST writes go again only after HTTP 429, a refused connection or a DNS error. After a gateway error, a connection reset or a timeout, the item fails, because Sage Intacct possibly wrote the data.
 

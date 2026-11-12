@@ -475,6 +475,19 @@ describe('Service response helpers', () => {
 		expect(file).toMatchObject({ mimeType: 'application/pdf' });
 	});
 
+	it('reads the file name of Content-Disposition', () => {
+		const fileName = (disposition: string) =>
+			(
+				parseServiceResponse({
+					statusCode: 200,
+					headers: { 'content-type': 'text/csv', 'content-disposition': disposition },
+					body: Buffer.from('a,b'),
+				}) as { fileName?: string }
+			).fileName;
+		expect(fileName("attachment; filename*=UTF-8''report%20one.csv")).toBe('report one.csv');
+		expect(fileName('attachment; filename="report%E0%A4%A.csv"')).toBe('report%E0%A4%A.csv');
+	});
+
 	it('builds the output items', () => {
 		expect(toServiceItems({}, true)).toEqual([{ success: true }]);
 		expect(toServiceItems({ 'ia::result': ['a'] }, true)).toEqual([{ value: 'a' }]);
