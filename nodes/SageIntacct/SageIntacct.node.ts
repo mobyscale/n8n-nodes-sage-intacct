@@ -9,6 +9,9 @@ import type {
 } from 'n8n-workflow';
 import { NodeConnectionTypes, NodeOperationError } from 'n8n-workflow';
 
+import { searchXmlObjects } from './methods/xmlListSearch';
+import { getXmlFieldOptions } from './methods/xmlLoadOptions';
+import { getXmlRecordFields } from './methods/xmlResourceMapping';
 import { resources } from './resources';
 import type { Authentication } from './resources/types';
 import { executeBulk } from './shared/bulk';
@@ -80,6 +83,12 @@ export class SageIntacct implements INodeType {
 			...resourceProperties,
 			...resources.flatMap((resource) => resource.description),
 		],
+	};
+
+	methods = {
+		listSearch: { searchXmlObjects },
+		loadOptions: { getXmlFieldOptions },
+		resourceMapping: { getXmlRecordFields },
 	};
 
 	async execute(this: IExecuteFunctions): Promise<INodeExecutionData[][]> {
