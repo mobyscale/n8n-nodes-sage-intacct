@@ -9,8 +9,8 @@ import type {
 } from 'n8n-workflow';
 import { NodeConnectionTypes, NodeOperationError } from 'n8n-workflow';
 
-import { getRestFieldOptions } from './methods/restLoadOptions';
-import { getRestRecordFields } from './methods/restResourceMapping';
+import { getRestActions, getRestFieldOptions } from './methods/restLoadOptions';
+import { getRestActionFields, getRestRecordFields } from './methods/restResourceMapping';
 import { searchXmlObjects } from './methods/xmlListSearch';
 import { getXmlFieldOptions } from './methods/xmlLoadOptions';
 import { getXmlRecordFields } from './methods/xmlResourceMapping';
@@ -101,8 +101,8 @@ export class SageIntacct implements INodeType {
 
 	methods = {
 		listSearch: { searchXmlObjects },
-		loadOptions: { getRestFieldOptions, getXmlFieldOptions },
-		resourceMapping: { getRestRecordFields, getXmlRecordFields },
+		loadOptions: { getRestActions, getRestFieldOptions, getXmlFieldOptions },
+		resourceMapping: { getRestActionFields, getRestRecordFields, getXmlRecordFields },
 	};
 
 	async execute(this: IExecuteFunctions): Promise<INodeExecutionData[][]> {
