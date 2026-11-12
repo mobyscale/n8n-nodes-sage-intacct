@@ -26,6 +26,7 @@
 - Run Action runs the workflow actions of the catalog with a field mapper for the action fields.
 - Create, Update and Delete send up to 10 items in one composite request. Skipped items go again in the next request.
 - Service resource: Call runs a service of the catalog with field mappers for the query parameters and the body. Report services can wait for completion and download the report.
+- REST writes (POST and PATCH) send an `Idempotency-Key` header with one key for all tries. The node now retries them after gateway and network errors.
 
 ### XML Web Services API
 
