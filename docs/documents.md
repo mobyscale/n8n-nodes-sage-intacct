@@ -47,14 +47,87 @@ The lines have the default fields of the line object and the header field. These
 
 The query service returns the fields of groups and references with dotted names, for example `"invoice.key": "6"`.
 
+## Create From Rows
+
+Creates documents from input rows. Each input item is one line. Rows with the same **Group By** value become one document. The node sends each document with one POST request, with the lines in the line field.
+
+| Parameter     | Use                                                                                                                                            |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| Object        | The header object, for example `accounts-receivable/invoice`                                                                                   |
+| Group By      | An expression that gives the document of each row, for example `{{ $json.invoiceNumber }}`. The documents have the order of their first rows   |
+| Header Fields | A field mapper with the fields of the header object, without the line field. The node takes the values from the **first** row of each document |
+| Line Fields   | A field mapper with the fields of the line object, without the reference to the header. The node takes the values from each row                |
+
+The field mappers work as the Create field mapper of the module resources. See [Create and Update](rest-api.md#create-and-update). The required fields come from the catalog. For example, an invoice line requires `glAccount.id` and `txnAmount`. Each mapper reads the model of its object (one API transaction every 10 minutes).
+
+For example, these three rows give two invoices. The first invoice has two lines:
+
+| invoiceNumber | customerId | glAccount | amount |
+| ------------- | ---------- | --------- | ------ |
+| INV-1         | C-0001     | 10.100    | 10.00  |
+| INV-1         | C-0001     | 10.200    | 20.00  |
+| INV-2         | C-0002     | 10.100    | 5.00   |
+
+With **Group By** `{{ $json.invoiceNumber }}`, the header field `customer.id` set to `{{ $json.customerId }}`, and the line fields `glAccount.id` and `txnAmount` set to `{{ $json.glAccount }}` and `{{ $json.amount }}`, the body of the first invoice is:
+
+```json
+{
+	"customer": { "id": "C-0001" },
+	"lines": [
+		{ "glAccount": { "id": "10.100" }, "txnAmount": "10.00" },
+		{ "glAccount": { "id": "10.200" }, "txnAmount": "20.00" }
+	]
+}
+```
+
+### Options
+
+| Option                          | Use                                                                                                                 |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| Additional Header Fields (JSON) | More header fields as a JSON object. The value of the first row of each document merges over the Header Fields      |
+| Additional Line Fields (JSON)   | More line fields as a JSON object. The value of each row merges over the Line Fields                                |
+| Batch Size                      | The number of documents in one composite request, from 1 to 10. The default is 10                                   |
+| Check Accounts Exist            | Checks that the accounts of the lines exist. Only for objects with debit and credit lines                           |
+| Load Reference Values           | The field mappers show the values of dimension references. See [Reference values](rest-api.md#reference-values)     |
+| Output                          | **One Item per Document** (default) or **One Item per Row**                                                         |
+| Transaction Definition          | The transaction definition of an order entry, purchasing or inventory control document, for example `Sales Invoice` |
+| Validate Journal Entry          | Checks that the debits and the credits of each document are equal. Only for objects with debit and credit lines     |
+
+Nested objects of the JSON options merge with the mapper values. Arrays and other values replace them. The node always sets the line field to the lines of the rows, also when **Additional Header Fields (JSON)** has a line field.
+
+### Transaction definitions
+
+Order entry, purchasing and inventory control documents, for example `order-entry/document`, have no create request of their own. The REST API creates them with the transaction definition in the path, for example `POST /objects/order-entry/document::Sales%20Invoice`. Set the **Transaction Definition** option for these objects. Without it, the documents fail.
+
+### Journal entry checks
+
+The checks run before the node creates the first document. A document that fails a check is not created. All other documents continue.
+
+The checks are for objects with debit and credit lines: `general-ledger/journal-entry` and `general-ledger/recurring-journal-entry`. For other objects, the checks give an error.
+
+- **Validate Journal Entry**: each line must have `txnType` with the value `debit` or `credit` and a number in `txnAmount`. The sum of the debit amounts must be equal to the sum of the credit amounts. The node adds the amounts as exact decimals with up to six places.
+- **Check Accounts Exist**: the node reads the general ledger accounts of all lines with one query of `general-ledger/account` with an `$in` filter on `id`, for each 4000 accounts. A document with an account in `glAccount.id` that the query does not return fails. Lines that set the account by key are not checked.
+
+### Output and errors
+
+- **One Item per Document**: one item for each document with the result of the create request, for example `key` and `href`. Its `pairedItem` lists all rows of the document.
+- **One Item per Row**: one item for each row with the result of its document.
+
+**Continue On Fail** applies to each document. When a check or the create request of a document fails, each row of the document gives an error item with its own `pairedItem`. The other documents continue. Without Continue On Fail, the node stops with the first error in the order of the rows, but other documents of the same run can already be created.
+
+The node sends the documents in composite requests, as Create of the module resources does. A failed document does not stop the others, and the node sends the skipped documents again. See [Bulk writes with composite requests](rest-api.md#bulk-writes-with-composite-requests).
+
 ## API transactions
 
-| Action                                    | API transactions                                                                 |
-| ----------------------------------------- | -------------------------------------------------------------------------------- |
-| Get by key                                | 1                                                                                |
-| Get by ID                                 | 2: one query for the key, then the GET                                           |
-| Get when the response has no lines        | 2 more: the line model (kept for 10 minutes) and one line query                  |
-| Get Many                                  | 1 for each page of headers, and 1 line query for each page of up to 4000 headers |
-| Line query with more than 4000 lines      | 1 more for each 4000 lines                                                       |
-| Return All Fields, Return All Line Fields | 1 for the model of the header or the line object every 10 minutes                |
-| Object picker                             | 0. It uses the catalog                                                           |
+| Action                                    | API transactions                                                                         |
+| ----------------------------------------- | ---------------------------------------------------------------------------------------- |
+| Get by key                                | 1                                                                                        |
+| Get by ID                                 | 2: one query for the key, then the GET                                                   |
+| Get when the response has no lines        | 2 more: the line model (kept for 10 minutes) and one line query                          |
+| Get Many                                  | 1 for each page of headers, and 1 line query for each page of up to 4000 headers         |
+| Line query with more than 4000 lines      | 1 more for each 4000 lines                                                               |
+| Return All Fields, Return All Line Fields | 1 for the model of the header or the line object every 10 minutes                        |
+| Create From Rows                          | 1 for each composite request of up to 10 documents. A batch of one document is 1 request |
+| Check Accounts Exist                      | 1 more for each 4000 accounts                                                            |
+| Header Fields and Line Fields mappers     | 1 for the model of each object every 10 minutes                                          |
+| Object picker                             | 0. It uses the catalog                                                                   |
