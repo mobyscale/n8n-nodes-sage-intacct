@@ -44,7 +44,7 @@ The n8n node setting **Retry On Fail** runs the full node again for all input it
 
 Custom fields and objects are different in each company. The node finds them at run time. This package contains no custom names. Use the field and object pickers, or enter the name.
 
-- REST API: the **Custom Object** resource takes the path of a custom object. The field pickers and the field mappers read the object model from `services/core/model`. The model includes custom fields. See [REST API](rest-api.md#fields-and-custom-fields).
+- REST API: the **Custom Object** resource lists the custom objects of your company, or takes the path of a custom object. The field pickers and the field mappers read the object model from `services/core/model`. The model includes custom fields. See [REST API](rest-api.md#fields-and-custom-fields).
 - XML API: the object picker runs `inspect`, and the field pickers and the field mapper run `lookup`. Both include custom objects and custom fields. See [XML Web Services API](xml-api.md#objects-fields-and-custom-data).
 
 ## Dates and numbers

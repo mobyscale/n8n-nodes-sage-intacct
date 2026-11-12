@@ -10,6 +10,7 @@ import { getObject, getService } from '../catalog';
 import type { RestModelField } from '../discovery/rest';
 import { getObjectModel } from '../discovery/rest';
 import { getPickerRestPath } from '../shared/restObject';
+import { locatorValue } from '../shared/values';
 
 /**
  * Only fields with the date format use the date picker, and the node sends them as YYYY-MM-DD.
@@ -120,7 +121,7 @@ export async function getRestActionFields(
 	this: ILoadOptionsFunctions,
 ): Promise<ResourceMapperFields> {
 	const path = getPickerRestPath(this);
-	const actionName = String(this.getNodeParameter('restAction', '') ?? '');
+	const actionName = locatorValue(this.getNodeParameter('restAction', '', { extractValue: true }));
 	const action = path
 		? getObject(path)?.actions.find((entry) => entry.name === actionName)
 		: undefined;

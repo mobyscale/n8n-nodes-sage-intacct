@@ -9,7 +9,12 @@ import type {
 } from 'n8n-workflow';
 import { NodeConnectionTypes, NodeOperationError } from 'n8n-workflow';
 
-import { getRestActions, getRestFieldOptions } from './methods/restLoadOptions';
+import {
+	searchRestActions,
+	searchRestCustomObjects,
+	searchRestObjects,
+} from './methods/restListSearch';
+import { getRestFieldOptions } from './methods/restLoadOptions';
 import {
 	getRestActionFields,
 	getRestRecordFields,
@@ -106,8 +111,13 @@ export class SageIntacct implements INodeType {
 	};
 
 	methods = {
-		listSearch: { searchXmlObjects },
-		loadOptions: { getRestActions, getRestFieldOptions, getXmlFieldOptions },
+		listSearch: {
+			searchRestActions,
+			searchRestCustomObjects,
+			searchRestObjects,
+			searchXmlObjects,
+		},
+		loadOptions: { getRestFieldOptions, getXmlFieldOptions },
 		resourceMapping: {
 			getRestActionFields,
 			getRestRecordFields,

@@ -49,32 +49,35 @@ describe('REST description', () => {
 		expect(node.description.credentials?.[0]).toMatchObject({ name: 'sageIntacctOAuth2Api' });
 	});
 
-	it('lists one resource for each module plus Custom Object, Any Object and Service', () => {
+	it('lists one resource for each module plus Custom Object and Service', () => {
 		const resource = properties.find(
 			(property) =>
 				property.name === 'resource' &&
 				property.displayOptions?.show?.authentication?.includes('oAuth2'),
 		);
 		const values = (resource?.options ?? []).map((option) => (option as { value: string }).value);
-		expect(values).toHaveLength(getModules().length + 3);
+		expect(values).toHaveLength(getModules().length + 2);
 		expect(values).toContain('customObject');
-		expect(values).toContain('anyObject');
 		expect(values).toContain('service');
 		const names = (resource?.options ?? []).map((option) => option.name);
 		expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b)));
 		expect(values).toContain(resource?.default);
 	});
 
-	it('has one object property for each module with the catalog objects', () => {
+	it('has one object locator for the modules and one for Custom Object', () => {
 		const objectProperties = properties.filter((property) => property.name === 'object');
-		expect(objectProperties).toHaveLength(getModules().length);
-		const receivable = objectProperties.find((property) =>
-			property.displayOptions?.show?.resource?.includes('accounts-receivable'),
-		) as INodeProperties;
-		const values = (receivable.options ?? []).map((option) => (option as { value: string }).value);
-		expect(values).toContain('accounts-receivable/customer');
-		expect(values).toContain(receivable.default);
-		for (const property of objectProperties) expect(property.type).toBe('options');
+		expect(objectProperties).toHaveLength(2);
+		const [modules, custom] = objectProperties as INodeProperties[];
+		expect(modules.displayOptions?.show?.resource).toEqual(
+			getModules().map((module) => module.key),
+		);
+		expect(custom.displayOptions?.show?.resource).toEqual(['customObject']);
+		for (const property of objectProperties) {
+			expect(property.type).toBe('resourceLocator');
+			expect(property.modes?.map((mode) => mode.name)).toEqual(['list', 'path']);
+		}
+		expect(modules.modes?.[0].typeOptions?.searchListMethod).toBe('searchRestObjects');
+		expect(custom.modes?.[0].typeOptions?.searchListMethod).toBe('searchRestCustomObjects');
 	});
 
 	it('has the operations in alphabetical order', () => {
@@ -184,7 +187,7 @@ describe('Get', () => {
 				{
 					authentication: 'oAuth2',
 					resource: 'customObject',
-					objectPath: 'example_object',
+					object: { __rl: true, mode: 'path', value: 'example_object' },
 					operation: 'get',
 					key: '1',
 				},
@@ -562,10 +565,45 @@ describe('operation checks and errors', () => {
 		).rejects.toThrow(/does not support the operation "Delete"/);
 	});
 
-	it('rejects an object of another module', async () => {
+	it('accepts a typed path of any module and checks it against the catalog', async () => {
+		const { requests } = await run(
+			[
+				{
+					...customer,
+					resource: 'accounts-payable',
+					object: { __rl: true, mode: 'path', value: '/objects/accounts-receivable/customer/' },
+					operation: 'delete',
+					key: '1',
+				},
+			],
+			[{ statusCode: 204, body: '' }],
+		);
+		expect(requests[0]).toMatchObject({
+			method: 'DELETE',
+			path: '/objects/accounts-receivable/customer/1',
+		});
 		await expect(
-			run([{ ...customer, resource: 'accounts-payable', operation: 'delete', key: '1' }], []),
-		).rejects.toThrow('is not in the module "accounts-payable"');
+			run(
+				[
+					{
+						...customer,
+						object: { __rl: true, mode: 'path', value: 'accounts-payable/payment-detail' },
+						operation: 'delete',
+						key: '1',
+					},
+				],
+				[],
+			),
+		).rejects.toThrow(/does not support the operation "Delete"/);
+	});
+
+	it('rejects an empty or invalid object path', async () => {
+		await expect(
+			run([{ ...customer, object: '', operation: 'get', key: '1' }], []),
+		).rejects.toThrow('Select an object');
+		await expect(
+			run([{ ...customer, object: 'customer', operation: 'get', key: '1' }], []),
+		).rejects.toThrow('The object path "customer" is not valid');
 	});
 
 	it('returns the error with pairedItem and goes on with Continue On Fail', async () => {

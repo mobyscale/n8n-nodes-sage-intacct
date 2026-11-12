@@ -6,7 +6,7 @@ vi.mock('n8n-workflow', async (importOriginal) => ({
 }));
 
 import { clearRestDiscoveryCache } from '../../nodes/SageIntacct/discovery/rest';
-import { getRestActions } from '../../nodes/SageIntacct/methods/restLoadOptions';
+import { searchRestActions } from '../../nodes/SageIntacct/methods/restListSearch';
 import {
 	getRestActionFields,
 	toActionMapperType,
@@ -27,7 +27,7 @@ const invoice = {
 describe('Run Action pickers', () => {
 	it('lists the catalog actions without an API call', async () => {
 		const { ctx, requests } = createRestLoadOptionsContext(invoice, []);
-		const actions = await getRestActions.call(ctx);
+		const actions = (await searchRestActions.call(ctx)).results;
 		expect(actions.map((action) => action.value)).toContain('reverse');
 		expect(actions.find((action) => action.value === 'reverse')).toEqual({
 			name: 'Reverse an invoice',
@@ -39,7 +39,7 @@ describe('Run Action pickers', () => {
 
 	it('builds the action fields from the catalog', async () => {
 		const { ctx, requests } = createRestLoadOptionsContext(
-			{ ...invoice, restAction: 'reverse' },
+			{ ...invoice, restAction: { __rl: true, mode: 'list', value: 'reverse' } },
 			[],
 		);
 		const { fields } = await getRestActionFields.call(ctx);
@@ -53,7 +53,7 @@ describe('Run Action pickers', () => {
 
 	it('shows a notice for an action that the catalog does not know', async () => {
 		const { ctx } = createRestLoadOptionsContext(
-			{ resource: 'customObject', objectPath: 'example_object', restAction: 'submit' },
+			{ resource: 'customObject', object: 'example_object', restAction: 'submit' },
 			[],
 		);
 		const result = await getRestActionFields.call(ctx);
@@ -131,7 +131,7 @@ describe('Run Action', () => {
 				{
 					authentication: 'oAuth2',
 					resource: 'customObject',
-					objectPath: 'example_object',
+					object: { __rl: true, mode: 'path', value: 'example_object' },
 					operation: 'runAction',
 					restAction: 'submit',
 					additionalFieldsJson: '{"key": "5"}',

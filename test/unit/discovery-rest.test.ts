@@ -16,7 +16,7 @@ import {
 	requiredFieldPaths,
 	toRestMapperType,
 } from '../../nodes/SageIntacct/methods/restResourceMapping';
-import { normalizeObjectPath } from '../../nodes/SageIntacct/shared/restObject';
+import { normalizeObjectPath, OBJECT_PATH_REGEX } from '../../nodes/SageIntacct/shared/restObject';
 import { apiError, createRestLoadOptionsContext, customerModel, ok } from './rest-context';
 
 beforeEach(() => clearRestDiscoveryCache());
@@ -135,7 +135,7 @@ describe('REST pickers and field mappers', () => {
 	});
 
 	it('returns no options without an object', async () => {
-		const { ctx, requests } = createRestLoadOptionsContext({ resource: 'anyObject' }, []);
+		const { ctx, requests } = createRestLoadOptionsContext({ resource: 'accounts-receivable' }, []);
 		expect(await getRestFieldOptions.call(ctx)).toEqual([]);
 		expect(requests).toHaveLength(0);
 	});
@@ -174,7 +174,11 @@ describe('REST pickers and field mappers', () => {
 
 	it('reads the model of a custom object path that the user types', async () => {
 		const { ctx, requests } = createRestLoadOptionsContext(
-			{ resource: 'anyObject', objectPath: 'accounts-receivable/customer', operation: 'create' },
+			{
+				resource: 'accounts-payable',
+				object: { __rl: true, mode: 'path', value: 'accounts-receivable/customer' },
+				operation: 'create',
+			},
 			[ok(customerModel)],
 		);
 		await getRestRecordFields.call(ctx);
@@ -201,20 +205,35 @@ describe('REST pickers and field mappers', () => {
 
 describe('normalizeObjectPath', () => {
 	it('accepts module/object paths and adds the custom object module', () => {
-		expect(normalizeObjectPath('anyObject', ' accounts-receivable/customer ')).toBe(
+		expect(normalizeObjectPath(' accounts-receivable/customer ')).toBe(
 			'accounts-receivable/customer',
 		);
-		expect(normalizeObjectPath('anyObject', '/objects/accounts-receivable/customer/')).toBe(
+		expect(normalizeObjectPath('/objects/accounts-receivable/customer/')).toBe(
 			'accounts-receivable/customer',
 		);
-		expect(normalizeObjectPath('customObject', 'my_object')).toBe('platform-apps/my_object');
+		expect(normalizeObjectPath('my_object', true)).toBe('platform-apps/my_object');
 	});
 
 	it('rejects paths that are not valid', () => {
-		expect(normalizeObjectPath('anyObject', 'customer')).toBeUndefined();
-		expect(normalizeObjectPath('anyObject', 'a/b/c')).toBeUndefined();
-		expect(normalizeObjectPath('anyObject', 'a/../b')).toBeUndefined();
-		expect(normalizeObjectPath('anyObject', 'a/b?x=1')).toBeUndefined();
-		expect(normalizeObjectPath('anyObject', '')).toBeUndefined();
+		expect(normalizeObjectPath('customer')).toBeUndefined();
+		expect(normalizeObjectPath('a/b/c')).toBeUndefined();
+		expect(normalizeObjectPath('a/../b')).toBeUndefined();
+		expect(normalizeObjectPath('a/b?x=1')).toBeUndefined();
+		expect(normalizeObjectPath('')).toBeUndefined();
+		expect(normalizeObjectPath('my_object')).toBeUndefined();
+	});
+
+	it('reads the value of a locator object', () => {
+		expect(normalizeObjectPath({ __rl: true, mode: 'path', value: 'company-config/class' })).toBe(
+			'company-config/class',
+		);
+	});
+
+	it('checks typed paths in the UI with the same rules', () => {
+		const regex = new RegExp(OBJECT_PATH_REGEX);
+		expect(regex.test('accounts-receivable/customer')).toBe(true);
+		expect(regex.test('/objects/accounts-receivable/customer/')).toBe(true);
+		expect(regex.test('customer')).toBe(false);
+		expect(regex.test('a/b/c')).toBe(false);
 	});
 });

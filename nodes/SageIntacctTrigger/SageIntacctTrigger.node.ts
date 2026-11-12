@@ -11,7 +11,7 @@ import { searchXmlObjects } from '../SageIntacct/methods/xmlListSearch';
 import { REST_CREDENTIAL_TYPE, XML_CREDENTIAL_TYPE } from '../SageIntacct/shared/constants';
 import { toNodeError } from '../SageIntacct/shared/errors';
 import { DEFAULT_MAX_RECORDS, pollSource, readMaxRecords } from './poll';
-import { createRestSource, restProperties } from './rest';
+import { createRestSource, restProperties, searchRestTriggerObjects } from './rest';
 import type { TriggerEvent } from './state';
 import { createXmlSource, xmlProperties } from './xml';
 
@@ -155,7 +155,7 @@ export class SageIntacctTrigger implements INodeType {
 		],
 	};
 
-	methods = { listSearch: { searchXmlObjects } };
+	methods = { listSearch: { searchRestTriggerObjects, searchXmlObjects } };
 
 	async poll(this: IPollFunctions): Promise<INodeExecutionData[][] | null> {
 		try {

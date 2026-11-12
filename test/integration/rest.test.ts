@@ -38,8 +38,7 @@ describe.runIf(hasRest)('REST node, transport and trigger', () => {
 		const items = await runTrigger({
 			authentication: 'oAuth2',
 			event: 'createdOrUpdated',
-			module: 'accounts-receivable',
-			restObject: 'accounts-receivable/customer',
+			restObject: { __rl: true, mode: 'list', value: 'accounts-receivable/customer' },
 			options: {},
 		});
 		if (items === null) return;

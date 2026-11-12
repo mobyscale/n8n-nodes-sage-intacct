@@ -4,20 +4,24 @@ These resources use the **OAuth2** authentication and the **Sage Intacct OAuth2 
 
 ## Resources and objects
 
-| Resource      | Use                                                                                      |
-| ------------- | ---------------------------------------------------------------------------------------- |
-| A module      | One resource for each module of the REST API, for example Accounts Receivable            |
-| Custom Object | A custom object of the Platform Services. You type its path                              |
-| Any Object    | An object that the module lists do not show, for example a new object. You type its path |
-| Service       | A service of the REST API, for example a report. See [Services](#services)               |
+| Resource      | Use                                                                           |
+| ------------- | ----------------------------------------------------------------------------- |
+| A module      | One resource for each module of the REST API, for example Accounts Receivable |
+| Custom Object | A custom object of the Platform Services                                      |
+| Service       | A service of the REST API, for example a report. See [Services](#services)    |
 
-Each module resource has an **Object** picker. The picker lists the standard objects of the module with their descriptions. [REST objects](rest-objects.md) lists all objects with their operations, actions and default fields.
+Each resource has an **Object** picker with two modes:
 
-The objects come from a catalog in the package. A script builds the catalog from the public Sage Intacct OpenAPI spec. A new package version updates the catalog for each Sage Intacct release. See [Development](development.md#spec-catalog).
+- **From List**: for a module, the list shows the standard objects of the module from the catalog. The list does not call the API. For **Custom Object**, the list shows the custom objects of your company. See [Custom objects](#custom-objects). You can search the list by name and by path.
+- **By Path**: type the path of any object in the form `<module>/<object>`, for example `accounts-receivable/customer`. Use it for an object that the list does not show, for example a new object or an object of another module. A custom object has a path in the form `platform-apps/nsp::<name>`.
 
-For **Custom Object**, type the path in the form `platform-apps/nsp::<name>`. If you type only the name, the node adds `platform-apps/`. For **Any Object**, type the path in the form `<module>/<object>`, for example `accounts-receivable/customer`.
+The objects of the list come from a catalog in the package. A script builds the catalog from the public Sage Intacct OpenAPI spec. A new package version updates the catalog for each Sage Intacct release. See [Development](development.md#spec-catalog). [REST objects](rest-objects.md) lists all objects of the catalog with their operations, actions and default fields.
 
-The node checks that the selected catalog object supports the operation. For example, some objects are read-only. If the object does not support the operation, the item fails with a list of the supported operations. Custom Object and Any Object allow all operations, because the catalog does not know them.
+The node checks that a catalog object supports the operation. For example, some objects are read-only. If the object does not support the operation, the item fails with a list of the supported operations. Custom objects and other objects that are not in the catalog allow all operations, because the catalog does not know them.
+
+### Custom objects
+
+The **From List** mode of **Custom Object** reads the list of all objects from the model service, `GET /services/core/model?type=object`, and shows the objects of the `platform-apps` module. This is one API transaction. The node keeps the list in memory for 10 minutes for each credential. In **By Path** mode, type the path in the form `platform-apps/nsp::<name>`. If you type only the name, the node adds `platform-apps/`.
 
 ## Fields and custom fields
 
@@ -35,13 +39,13 @@ Lists of owned objects, for example the lines of an invoice, are not in the fiel
 
 Each model request is an API transaction. The node keeps the model in memory for 10 minutes for each credential and object. A change to the fields of an object in Sage Intacct can take up to 10 minutes to show in n8n. A restart of n8n clears the memory.
 
-These features read the model: the field pickers, the Create and Update field mapper, **Return All Fields** of Get Many, and the default fields of Custom Object and Any Object.
+These features read the model: the field pickers, the Create and Update field mapper, **Return All Fields** of Get Many, and the default fields of objects that are not in the catalog.
 
 ## Default fields
 
 Get and Get Many return a small default set of fields for each object. The set comes from the catalog. It starts with `key`, `id` and the name or description field, then `status`, up to six important fields such as dates and totals, `audit.modifiedDateTime` and `href`. [REST objects](rest-objects.md) shows the set for each object.
 
-For Custom Object and Any Object, the default set is `key`, `id`, `name`, `description` and `status`, if the model has them.
+For an object that is not in the catalog, the default set is `key`, `id`, `name`, `description` and `status`, if the model has them.
 
 Use the options to change the fields:
 
@@ -134,7 +138,7 @@ Deletes the record with the **Key**. It sends `DELETE /objects/<path>/<key>`. Th
 
 Runs a workflow action of an object, for example `submit`, `approve` or `reverse`. It sends `POST /workflows/<module>/<object>/<action>`.
 
-- The **Action** picker lists the actions of the object from the catalog. It does not call the API. For Custom Object and Any Object, type the action name with an expression.
+- The **Action** picker lists the actions of the object from the catalog. It does not call the API. For an object that is not in the catalog, use **By Name** and type the action name, for example `submit`.
 - **Action Fields** is a field mapper with the request fields of the action from the catalog. At first it shows only the required fields. Add other fields from the list. Most actions need the `key` of the record. Fields with a name that ends in `Date` show a date picker, and the node sends them as `YYYY-MM-DD`.
 - **Additional Fields (JSON)** merges more request fields over the action fields.
 
@@ -224,6 +228,8 @@ Rules of the Sage Intacct REST API for the header:
 | Return Full Record              | 1 more for each composite request or record       |
 | Run Action                      | 1                                                 |
 | Model of an object              | 1 for each credential and object every 10 minutes |
+| Object picker of a module       | 0. It uses the catalog                            |
+| Custom object list              | 1 for each credential every 10 minutes            |
 | Action picker and action fields | 0. They use the catalog                           |
 | Service call                    | 1                                                 |
 | Wait for Completion             | 1 for each status check, 1 for the download       |
