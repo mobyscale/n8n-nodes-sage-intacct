@@ -11,6 +11,7 @@ import {
 import {
 	buildCatalog,
 	containsForbidden,
+	createRequiredFields,
 	firstSentence,
 	parseObjectMap,
 	pickDefaultFields,
@@ -76,6 +77,11 @@ describe('generated catalog', () => {
 		expect(findObjectByXmlName('customer')?.path).toBe('accounts-receivable/customer');
 		expect(isStandardXmlObject('Vendor')).toBe(true);
 		expect(isStandardXmlObject('NOT_AN_OBJECT')).toBe(false);
+	});
+
+	it('lists the required create fields', () => {
+		expect(getObject('accounts-receivable/customer')?.requiredFields).toEqual(['name']);
+		expect(getObject('accounts-receivable/invoice')?.requiredFields).toContain('invoiceDate');
 	});
 
 	it('lists the query service', () => {
@@ -155,6 +161,30 @@ describe('catalog helpers', () => {
 			'audit.modifiedDateTime',
 			'href',
 		]);
+	});
+
+	it('reads the required create fields across allOf parts', () => {
+		const spec = {
+			components: {
+				schemas: {
+					base: { properties: { id: { type: 'string' }, name: { type: 'string' } } },
+					required: { required: ['name', 'customer'] },
+				},
+			},
+		};
+		const operation = {
+			requestBody: {
+				content: {
+					'application/json': {
+						schema: {
+							allOf: [{ $ref: '#/components/schemas/base' }, { $ref: '#/components/schemas/required' }],
+						},
+					},
+				},
+			},
+		};
+		expect(createRequiredFields(spec, operation)).toEqual(['customer', 'name']);
+		expect(createRequiredFields(spec, undefined)).toEqual([]);
 	});
 
 	it('builds a catalog from a small spec and skips custom objects', () => {

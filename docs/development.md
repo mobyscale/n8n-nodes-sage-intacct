@@ -83,11 +83,13 @@ The script prints the object counts and the SHA-256 of each source. The output h
 The catalog has these parts:
 
 - `modules`: the module key (first path segment) and the display name from the spec tag groups.
-- `objects`: path, name, description, XML object name, operations, key and ID fields, default fields and workflow actions with their request fields.
+- `objects`: path, name, description, XML object name, operations, key and ID fields, default fields, required create fields and workflow actions with their request fields.
 - `services`: each `/services/...` path.
 
 `nodes/SageIntacct/catalog/index.ts` has the typed accessors.
 
 Default fields for Get and Get Many come from the response schema of the GET-by-key operation. The order is `key`, `id`, the first of `name`, `description` or `title`, `status`, up to six more top-level scalar fields (names with `total`, `amount`, `currency` or `state`, then names that end in `Date`, then names that end in `Number`), `audit.modifiedDateTime` and `href`. Only fields in the schema are used.
+
+Required create fields come from the `required` lists of the create request schema. The model service always returns `required: false`, so the node uses this list to mark required fields in the Create field mapper.
 
 The catalog never has custom objects. The script excludes each path, object, field and example that contains `nsp::` or `platform-apps`. The node reads custom objects and fields at run time from `/services/core/model`.
