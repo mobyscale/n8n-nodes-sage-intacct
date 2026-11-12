@@ -144,6 +144,14 @@ function responseResultSchema(operation) {
 	return schema?.properties?.['ia::result'] ?? schema;
 }
 
+// The model service always returns required: false, so the create schema is the only source.
+export function createRequiredFields(spec, operation) {
+	const body = operation?.requestBody?.content?.['application/json']?.schema;
+	if (!body) return [];
+	const { required } = flattenSchema(spec, body);
+	return [...new Set(required)].filter((name) => !containsForbidden(name)).sort();
+}
+
 function buildActions(spec, path) {
 	const actions = [];
 	for (const [workflowPath, item] of Object.entries(spec.paths)) {
@@ -216,6 +224,8 @@ export function buildCatalog(spec, objectMapMarkdown, sourceInfo = {}) {
 		object.keyField = 'key';
 		if ('id' in properties) object.idField = 'id';
 		object.defaultFields = pickDefaultFields(spec, resultSchema);
+		const requiredFields = createRequiredFields(spec, collection.post);
+		if (requiredFields.length > 0) object.requiredFields = requiredFields;
 		object.actions = buildActions(spec, path);
 		objects.push(object);
 	}
