@@ -104,6 +104,8 @@ The `query` function needs a list of fields. If you do not set the **Field Names
 
 Some objects do not support the `query` function, or do not support all of their fields in it. If Sage Intacct rejects a query, set **API Function** to **Read By Query**. The node then converts the filter to the legacy query string, for example `(STATUS = 'active' AND CUSTOMERID IN ('C-0001','C-0002'))`. It escapes backslashes and single quotes in values. The legacy syntax has no "not equal" operator, so the node writes `NOT (FIELD = 'value')`.
 
+Read By Query does not work with **All Entities** or **Selected Entities**. The node stops with an error before it sends a request. The node signs in again for each entity, and the Sage Intacct docs do not confirm that `readMore` works with a result ID of a different sign-in. Use the Query function, or set **Entities** to **Current Entity**.
+
 ### Create and Update
 
 **Fields** is a field mapper. It loads the writable fields of the object from `lookup`:
@@ -124,11 +126,11 @@ Creates a record, or updates the record that has the same values in the match fi
 
 **Fields** is a field mapper with the fields of Create from `lookup`. Select one or more **Fields to Match On** in the mapper. The default is the ID field of the object, for example `CUSTOMERID`. Set a value for each match field in each item. **Additional Fields (JSON)** and **Document Type** work as in Create.
 
-For each batch of input items (**Batch Size**, default 50, maximum 100), the node:
+The node reads the input items in windows of up to 500 match values, for example 500 items with one match field or 250 items with two match fields. For each window, the node:
 
-1. Runs one `query` function that finds the records of all items of the batch. With one match field, the filter is one `in` condition with the values of all items. With more match fields, the filter is an `or` of one `and` group for each item. The query selects `RECORDNO` and the match fields. A page has up to 2000 records. Only a query that finds more records needs more pages.
-2. Compares the found records with the values of each item. Text values must be the same, also in case. A number value compares as a number, so `100` matches `100.00`.
-3. Sends the `create` and `update` functions of the batch in one XML request. See [Bulk and Batch Size](#bulk-and-batch-size). The request has no transaction and `uniqueid=true`. The node maps each result to its item by the control ID.
+1. Runs one `query` function that finds the records of all items of the window. With one match field, the filter is one `in` condition with the values of all items. With more match fields, the filter is an `or` of one `and` group for each item. The query selects `RECORDNO` and the match fields. A page has up to 2000 records. Only a query that finds more records needs more pages.
+2. Compares the found records with the values of each item. Text values must be the same, also in case. A number value compares as a number, so `100` matches `100.00`. The `query` function does not set `caseinsensitive`, so Sage Intacct compares text with case. The XML docs do not confirm this default for all objects. If the query ignores case, a record with a different case is found but does not match, and the node creates a record.
+3. Sends the `create` and `update` functions of the window in XML requests of up to **Batch Size** functions (default 50, maximum 100). See [Bulk and Batch Size](#bulk-and-batch-size). The request has no transaction and `uniqueid=true`. The node maps each result to its item by the control ID.
 
 | Records that match | Function                                                             |
 | ------------------ | -------------------------------------------------------------------- |
@@ -145,9 +147,9 @@ The **If Several Records Match** option sets what to do when more than one recor
 
 The output is the record that Sage Intacct returns, usually with the `RECORDNO`, and the field `operation`: `created` or `updated`.
 
-When two items in the same batch have the same match values, the second item goes to the next batch. Its query then finds the record that the first item created, and the second item updates it.
+When two items in the same window have the same match values, the second item goes to the next window. Its query then finds the record that the first item created, and the second item updates it.
 
-A batch needs 2 API calls: one request with the `query` function and one request with the write functions. Sage Intacct counts one API transaction for each function in a request. More than 100 functions, for example with **Update All**, need more requests.
+A window needs one request with the `query` function, and one request with the write functions for each batch. Sage Intacct counts one API transaction for each function in a request. More than 100 functions, for example with **Update All**, need more requests.
 
 The node does not lock the records. Another process can create a record with the same match values after the query and before the create. Then two records exist, or the create fails when Sage Intacct does not allow a second record with this value. Use match fields that have unique values in Sage Intacct, for example the ID field of the object.
 
@@ -199,7 +201,7 @@ The **Run** operation is for advanced users. It sends the filter as you write it
 | Sort      | The **Sort** option                                                                     | Not supported                                                                        |
 | Paging    | `offset`                                                                                | `readMore` with the result ID                                                        |
 
-Both functions use **Return All** or **Limit**, and the **Page Size** option (maximum 2000). Each page is one API transaction. Use the **Document Type** option for transaction objects. The **Entities** parameter runs the query in many entities. See [Across entities](multi-entity.md).
+Both functions use **Return All** or **Limit**, and the **Page Size** option (maximum 2000). Each page is one API transaction. Use the **Document Type** option for transaction objects. The **Entities** parameter runs the query in many entities. Only the Query function supports All Entities and Selected Entities. See [Across entities](multi-entity.md).
 
 In a Read By Query string, write dates as `MM/DD/YYYY`, quote text with single quotes and escape a single quote in a value with a backslash, for example `NAME = 'Example\'s Customer'`.
 

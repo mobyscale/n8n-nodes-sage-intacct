@@ -10,8 +10,9 @@ import type { IDataObject } from 'n8n-workflow';
 import { clearRestDiscoveryCache } from '../../nodes/SageIntacct/discovery/rest';
 import { buildMatchFilter } from '../../nodes/SageIntacct/resources/rest/upsert';
 import { SageIntacct } from '../../nodes/SageIntacct/SageIntacct.node';
+import { MATCH_QUERY_SIZE } from '../../nodes/SageIntacct/shared/upsert';
 import type { SentRequest } from './rest-context';
-import { createRestExecuteContext, ok, queryPage } from './rest-context';
+import { apiError, createRestExecuteContext, ok, queryPage } from './rest-context';
 
 beforeEach(() => clearRestDiscoveryCache());
 
@@ -59,6 +60,7 @@ describe('REST Create or Update', () => {
 				object: 'accounts-receivable/customer',
 				fields: ['key', 'id'],
 				filters: [{ $in: { id: ['C-0001'] } }],
+				filterParameters: { caseSensitiveComparison: true },
 				start: 1,
 				size: 4000,
 			},
@@ -240,7 +242,7 @@ describe('REST Create or Update', () => {
 		]);
 	});
 
-	it('sends one query and one composite request for each batch', async () => {
+	it('sends one query for the window and one composite request for each batch', async () => {
 		const ids = Array.from({ length: 12 }, (_, index) => `C-${String(index + 1).padStart(4, '0')}`);
 		const items = ids.map((id) => upsertItem({ id, name: 'Example Customer' }, { batchSize: 5 }));
 		const existing = new Set(ids.filter((_, index) => index % 2 === 0));
@@ -257,24 +259,41 @@ describe('REST Create or Update', () => {
 		};
 		const { ctx, requests } = createRestExecuteContext(
 			items,
-			Array.from({ length: 6 }, () => responder),
+			Array.from({ length: 4 }, () => responder),
 		);
 		const [output] = await node.execute.call(ctx);
 
-		expect(requests.map((request) => request.path)).toEqual([
-			QUERY,
-			COMPOSITE,
-			QUERY,
-			COMPOSITE,
-			QUERY,
-			COMPOSITE,
-		]);
-		expect(subRequests(requests[5])).toHaveLength(2);
+		expect(requests.map((request) => request.path)).toEqual([QUERY, COMPOSITE, COMPOSITE, COMPOSITE]);
+		expect((requests[0].body as { filters: Array<{ $in: { id: string[] } }> }).filters[0].$in.id).toEqual(
+			ids,
+		);
+		expect(subRequests(requests[3])).toHaveLength(2);
 		expect(output).toHaveLength(12);
 		expect(output.map((item) => item.pairedItem)).toEqual(ids.map((_, item) => ({ item })));
 		expect(output.map((item) => item.json.operation)).toEqual(
 			ids.map((_, index) => (index % 2 === 0 ? 'updated' : 'created')),
 		);
+	});
+
+	it('starts a new query window after the maximum number of match values', async () => {
+		const ids = Array.from(
+			{ length: MATCH_QUERY_SIZE + 1 },
+			(_, index) => `C-${String(index + 1).padStart(4, '0')}`,
+		);
+		const values = (request: SentRequest) =>
+			(request.body as { filters: Array<{ $in: { id: string[] } }> }).filters[0].$in.id;
+		const responder = (request: SentRequest) =>
+			queryPage(values(request).map((id) => ({ key: id.slice(2), id })));
+		const { ctx, requests } = createRestExecuteContext(
+			ids.map((id) => upsertItem({ id })),
+			[responder, responder],
+		);
+		const [output] = await node.execute.call(ctx);
+
+		expect(requests.map((request) => request.path)).toEqual([QUERY, QUERY]);
+		expect(values(requests[0])).toEqual(ids.slice(0, MATCH_QUERY_SIZE));
+		expect(values(requests[1])).toEqual([ids[MATCH_QUERY_SIZE]]);
+		expect(output).toHaveLength(ids.length);
 	});
 
 	it('continues with the other items when one item fails', async () => {
@@ -321,6 +340,71 @@ describe('REST Create or Update', () => {
 		const { ctx, requests } = createRestExecuteContext([item], []);
 		await expect(node.execute.call(ctx)).rejects.toThrow('Select at least one field to match on');
 		expect(requests).toHaveLength(0);
+	});
+
+	it('counts an update as done when only its full record read fails', async () => {
+		const { ctx } = createRestExecuteContext(
+			[
+				upsertItem(
+					{ id: 'C-0001', name: 'Example Customer' },
+					{ severalMatches: 'updateAll', returnFullRecord: true },
+				),
+			],
+			[
+				queryPage([
+					{ key: '10', id: 'C-0001' },
+					{ key: '11', id: 'C-0001' },
+				]),
+				ok({ 'ia::result': [subResult('10', 'C-0001'), subResult('11', 'C-0001')] }),
+				ok({
+					'ia::result': [
+						{ 'ia::result': { key: '10', id: 'C-0001' }, 'ia::status': 200 },
+						{
+							'ia::result': { 'ia::error': { code: 'notFound', message: 'Not found' } },
+							'ia::status': 404,
+						},
+					],
+				}),
+			],
+			{ continueOnFail: true },
+		);
+		const [output] = await node.execute.call(ctx);
+		expect(output).toHaveLength(1);
+		expect(output[0].json.error).toBe(
+			'The node updated 2 of 2 matching records. The node could not read 1 of the updated records: The record was written with key 11, but the node could not read it: notFound: Not found',
+		);
+	});
+
+	it('counts a failed update and an unread update apart', async () => {
+		const { ctx } = createRestExecuteContext(
+			[
+				upsertItem(
+					{ id: 'C-0001', name: 'Example Customer' },
+					{ severalMatches: 'updateAll', returnFullRecord: true },
+				),
+			],
+			[
+				queryPage([
+					{ key: '10', id: 'C-0001' },
+					{ key: '11', id: 'C-0001' },
+				]),
+				ok({
+					'ia::result': [
+						{
+							'ia::result': { 'ia::error': { code: 'invalidRequest', message: 'Bad value' } },
+							'ia::status': 400,
+						},
+						subResult('11', 'C-0001'),
+					],
+				}),
+				apiError(404, 'notFound', 'Not found'),
+			],
+			{ continueOnFail: true },
+		);
+		const [output] = await node.execute.call(ctx);
+		expect(output[0].json.error).toMatch(
+			/^The node updated 1 of 2 matching records\. .*Bad value.* The node could not read 1 of the updated records: The record was written with key 11/,
+		);
 	});
 
 	it('reads the full record with the operation', async () => {

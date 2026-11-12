@@ -55,6 +55,14 @@ describe('upsert helpers', () => {
 		expect(distinctValueSets([['A'], ['B'], ['A'], [1], ['1']])).toEqual([['A'], ['B'], [1]]);
 	});
 
+	it('takes entries until their weights reach the size, in input order', () => {
+		const weight = (entry: string) => entry.length;
+		const { batch, rest } = takeBatch(['AA', 'B', 'CC', 'D', 'E'], 4, (entry) => entry, weight);
+		expect(batch).toEqual(['AA', 'B']);
+		expect(rest).toEqual(['CC', 'D', 'E']);
+		expect(takeBatch(['AAAAA', 'B'], 4, (entry) => entry, weight).batch).toEqual(['AAAAA']);
+	});
+
 	it('moves an entry with a key that is already in the batch to the rest', () => {
 		const { batch, rest } = takeBatch(['A', 'B', 'A', 'C', 'D'], 3, (entry) => entry);
 		expect(batch).toEqual(['A', 'B', 'C']);

@@ -2,6 +2,7 @@ import type { IDataObject, IExecuteFunctions, INodeProperties } from 'n8n-workfl
 import { NodeOperationError } from 'n8n-workflow';
 
 import type { BulkItemOutcome, OperationResult } from '../resources/types';
+import { isWritten } from './bulk';
 import type { Values } from './values';
 import { isPlainObject } from './values';
 
@@ -161,22 +162,35 @@ export function describeMatch(columns: string[], values: MatchValue[]): string {
 }
 
 /**
- * Takes up to `size` entries in input order. An entry with the same key as an entry in the batch
- * waits for a later batch, so that its query finds the record that the first entry creates.
+ * The maximum number of match values in one match query. The writes of these items still go in
+ * batches of the Batch Size.
+ */
+export const MATCH_QUERY_SIZE = 500;
+
+/**
+ * Takes entries in input order until their weights reach `size`. The first entry always goes in. An
+ * entry with the same key as an entry in the batch waits for a later batch, so that its query finds
+ * the record that the first entry creates.
  */
 export function takeBatch<T>(
 	queue: T[],
 	size: number,
 	keyOf: (entry: T) => string,
+	weightOf: (entry: T) => number = () => 1,
 ): { batch: T[]; rest: T[] } {
 	const batch: T[] = [];
 	const rest: T[] = [];
 	const keys = new Set<string>();
+	let used = 0;
+	let full = false;
 	for (const entry of queue) {
 		const key = keyOf(entry);
-		if (batch.length < size && !keys.has(key)) {
+		const weight = weightOf(entry);
+		if (!full && batch.length > 0 && used + weight > size) full = true;
+		if (!full && !keys.has(key)) {
 			keys.add(key);
 			batch.push(entry);
+			used += weight;
 		} else {
 			rest.push(entry);
 		}
@@ -202,20 +216,30 @@ function severalMatchesError(
 	);
 }
 
-/** The error of an item with more than one write, when only some writes succeeded. */
+const messageOf = (error: unknown) => (error as Error | undefined)?.message ?? 'Unknown error';
+
+/**
+ * The error of an item with more than one write, when some writes failed. A write that succeeded
+ * before its full record read failed counts as updated.
+ */
 function partialUpdateError(
 	ctx: IExecuteFunctions,
 	errors: unknown[],
 	total: number,
 	itemIndex: number,
 ): unknown {
-	if (errors.length === total) return errors[0];
-	const message = (errors[0] as Error | undefined)?.message ?? 'Unknown error';
-	return new NodeOperationError(
-		ctx.getNode(),
-		`The node updated ${total - errors.length} of ${total} matching records. ${message}`,
-		{ itemIndex },
-	);
+	if (total === 1) return errors[0];
+	const failed = errors.filter((error) => !isWritten(error));
+	const unread = errors.filter(isWritten);
+	if (failed.length === total) return errors[0];
+	const parts = [`The node updated ${total - failed.length} of ${total} matching records.`];
+	if (failed.length > 0) parts.push(messageOf(failed[0]));
+	if (unread.length > 0) {
+		parts.push(
+			`The node could not read ${unread.length} of the updated records: ${messageOf(unread[0])}`,
+		);
+	}
+	return new NodeOperationError(ctx.getNode(), parts.join(' '), { itemIndex });
 }
 
 export interface UpsertItem {
@@ -297,13 +321,13 @@ async function runUpsertBatch<I extends UpsertItem, W>(
 }
 
 /**
- * Runs Create or Update in batches. For each batch, one query for each group finds the records that
- * match. Then the node sends the creates and updates of the batch together.
+ * Runs Create or Update in windows of up to MATCH_QUERY_SIZE match values. For each window, one
+ * query for each group finds the records that match. Then the node sends the creates and updates of
+ * the window, and `send` splits them into batches of the Batch Size.
  */
 export async function runUpsert<I extends UpsertItem, W>(
 	ctx: IExecuteFunctions,
 	items: I[],
-	batchSize: number,
 	steps: UpsertSteps<I, W>,
 ): Promise<BulkItemOutcome[]> {
 	const outcomes: BulkItemOutcome[] = [];
@@ -311,8 +335,9 @@ export async function runUpsert<I extends UpsertItem, W>(
 	while (queue.length > 0) {
 		const { batch, rest } = takeBatch(
 			queue,
-			batchSize,
+			MATCH_QUERY_SIZE,
 			(item) => `${steps.groupKey(item)}\n${matchKey(item.values)}`,
+			(item) => item.columns.length,
 		);
 		queue = rest;
 		outcomes.push(...(await runUpsertBatch(ctx, batch, steps)));

@@ -2,7 +2,11 @@ import type { IDisplayOptions, IExecuteFunctions, INodeProperties } from 'n8n-wo
 import { NodeOperationError } from 'n8n-workflow';
 
 import { getObjectFields } from '../../discovery/xml';
-import { acrossEntities, entityProperties } from '../../shared/acrossEntities';
+import {
+	acrossEntities,
+	entityProperties,
+	readByQueryAcrossEntitiesError,
+} from '../../shared/acrossEntities';
 import {
 	DEFAULT_PAGE_SIZE,
 	parseXmlFilterJson,
@@ -205,9 +209,15 @@ async function run(
 	);
 }
 
+function assertQueryFunction(ctx: IExecuteFunctions, itemIndex: number): void {
+	if (ctx.getNodeParameter('queryFunction', itemIndex, 'query') === 'readByQuery') {
+		throw readByQueryAcrossEntitiesError(ctx, itemIndex);
+	}
+}
+
 export const queryResource: ResourceModule = {
 	option: { name: 'Query', value: RESOURCE },
 	authentications: ['webServices'],
 	description,
-	operations: { run: acrossEntities(run) },
+	operations: { run: acrossEntities(run, assertQueryFunction) },
 };

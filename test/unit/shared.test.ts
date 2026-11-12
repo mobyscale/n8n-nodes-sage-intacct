@@ -107,7 +107,7 @@ describe('transport settings', () => {
 			getNode: () => ({ ...node, credentials: { sageIntacctApi: { id: 'c1', name: 'XML' } } }),
 		};
 		expect(getCredentialId(withCredential, 'sageIntacctApi')).toBe('c1');
-		expect(getCredentialId(ctx, 'sageIntacctApi')).toBe('default');
+		expect(getCredentialId(ctx, 'sageIntacctApi')).toBe('sageIntacctApi|node:Sage Intacct|');
 	});
 
 	it('reads the batch size within its limits', () => {

@@ -25,6 +25,8 @@
 - The node and the trigger share one set of helpers for values, Filter (JSON), caches, concurrency limits, batch sizes and constants. The behavior does not change.
 - Unused code is removed: the REST Create, Update and Delete handlers for one item (these operations always use the bulk path), and helpers that only tests used.
 - Across entities: the **Entities** parameter of REST Get Many, Document Get Many, XML Record Get Many and Query Run reads in the current entity (default), in all active entities, or in selected entities, one entity after the other. Each item gets `entityId`, and `entityName` with All Entities. Return All and Limit apply to each entity. **Skip Entities With Errors** adds a summary item with an `errors` array. REST requests send the `X-IA-API-Param-Entity` header. XML requests sign in to the entity with the login block and `locationid`, so the credential must sign in at the top level. The list of entities is one API transaction, kept for 10 minutes. Discovery and record picker caches are kept for each entity. See [Across entities](docs/multi-entity.md).
+- Across entities: Selected Entities compares the entity IDs without regard to case. `e100` and `E100` are one entity, and the node reads it one time with the first spelling.
+- When n8n gives no credential ID, the concurrency limits and the caches use a key for the node, the credential type and the credential name. Before, all such credentials shared the key `default`, so two REST credentials could share cached data.
 
 ### REST API
 
@@ -51,6 +53,9 @@
 - REST writes (POST and PATCH) send an `Idempotency-Key` header with one key for all tries. Each write sub-request of a composite request has its own key, and a skipped item keeps its key when the node sends it again.
 - REST writes go again only after HTTP 429, a refused connection or a DNS error. After a gateway error, a connection reset or a timeout, the item fails, because Sage Intacct possibly wrote the data.
 - Create or Update (upsert): the field mapper uses the upsert mode, and you select the fields to match on (default `id`). For each batch, one query finds the records that match. Then the node sends the creates and the updates in composite requests. The **If Several Records Match** option fails the item or updates all records. The output has `operation` set to `created`, `updated` or `unchanged`.
+- Create or Update sends `caseSensitiveComparison: true` in its match query. The query then uses the same text comparison as the node, which compares text with case.
+- Create or Update with Update All and Return Full Record: an update that succeeded counts as updated when only the read of its full record fails. The error tells how many records the node updated and how many of them it could not read.
+- Create or Update (REST and XML) finds the matching records with one query for up to 500 match values, not one query for each batch. The writes still go in batches of the Batch Size. This saves query calls for large inputs.
 - The catalog lists the lines of header objects: the line field, the line object and the field of a line with the key of its header, for example `lines`, `accounts-receivable/invoice-line` and `invoice.key`. Journal entry lines also have their debit and credit fields. The REST object page has a **Lines** column.
 - Document resource: Get reads a document with its lines by key or by ID. Get Many reads the headers with the filters of REST Get Many and the lines of each page of headers with one query. See [Documents](docs/documents.md).
 - Document resource: Create From Rows creates one document for each group of input rows, with one line for each row. The header comes from the first row of each document. The options can check the debits, the credits and the accounts of journal entries before any create. Continue On Fail applies to each document.
@@ -74,6 +79,7 @@
 - When the response shows that no function ran (throttled, or a failed session), the next try has a new control ID, so `uniqueid=true` does not reject it.
 - XML credentials of the same company share one concurrency limit. The lowest Max Concurrent Requests of these credentials applies.
 - Custom XML Function rejects `getAPISession`. The catalog does not list the REST session service `services/core/session/id`. A session ID is a credential and must not go to the node output.
+- Record Get Many and Query Run stop with an error when Read By Query runs with All Entities or Selected Entities. The node signs in again for each entity, and the docs do not confirm that `readMore` works after a new sign-in. The Query function and Current Entity do not change.
 
 ### Trigger
 

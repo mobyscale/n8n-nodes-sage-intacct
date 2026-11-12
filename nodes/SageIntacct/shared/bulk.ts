@@ -1,5 +1,5 @@
 import type { IExecuteFunctions, INodeExecutionData } from 'n8n-workflow';
-import { NodeOperationError } from 'n8n-workflow';
+import { NodeApiError, NodeOperationError } from 'n8n-workflow';
 
 import type {
 	Authentication,
@@ -9,6 +9,22 @@ import type {
 } from '../resources/types';
 import { toErrorJson, toNodeError } from './errors';
 import { toExecutionData } from './utils';
+
+/**
+ * Marks the error of an item when Sage Intacct did the write, but a later step failed, for example
+ * the read of the full record.
+ */
+export function markWritten<E extends NodeApiError | NodeOperationError>(error: E): E {
+	error.context.written = true;
+	return error;
+}
+
+export function isWritten(error: unknown): boolean {
+	return (
+		(error instanceof NodeApiError || error instanceof NodeOperationError) &&
+		error.context.written === true
+	);
+}
 
 /** Splits the entries into chunks of at most `size` entries. */
 export function chunk<T>(entries: T[], size: number): T[][] {

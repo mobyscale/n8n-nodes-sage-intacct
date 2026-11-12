@@ -211,7 +211,7 @@ describe('Record: Create or Update', () => {
 		expect(output.map((item) => item.json.operation)).toEqual(['updated', 'created']);
 	});
 
-	it('sends one query and one write request for each batch', async () => {
+	it('sends one query for the window and one write request for each batch', async () => {
 		const ids = ['C-0001', 'C-0002', 'C-0003', 'C-0004', 'C-0005'];
 		const items = ids.map((id) =>
 			upsertItem({ CUSTOMERID: id, NAME: 'Example Customer' }, { batchSize: 2 }),
@@ -221,17 +221,16 @@ describe('Record: Create or Update', () => {
 			const controlIds = [...body.matchAll(/controlid="(item-\d+)"/g)].map((match) => match[1]);
 			return response(controlIds.map((id, index) => written('create', id, index + 1)).join(''));
 		};
-		const { ctx, bodies } = createExecuteContext(items, [query, write, query, write, query, write]);
+		const { ctx, bodies } = createExecuteContext(items, [query, write, write, write]);
 		const output = await run(ctx);
 
 		expect(bodies.map((body) => (body.includes('<query>') ? 'query' : 'write'))).toEqual([
 			'query',
 			'write',
-			'query',
 			'write',
-			'query',
 			'write',
 		]);
+		expect(bodies[0]).toContain('C-0005');
 		expect(output.map((item) => [item.json.operation, item.pairedItem])).toEqual(
 			ids.map((_, item) => ['created', { item }]),
 		);

@@ -8,7 +8,11 @@ import type {
 import { NodeOperationError } from 'n8n-workflow';
 
 import { getObjectFields, listObjects, toFieldTypes } from '../../discovery/xml';
-import { acrossEntities, entityProperties } from '../../shared/acrossEntities';
+import {
+	acrossEntities,
+	entityProperties,
+	readByQueryAcrossEntitiesError,
+} from '../../shared/acrossEntities';
 import {
 	DEFAULT_PAGE_SIZE,
 	parseXmlFilterJson,
@@ -567,6 +571,12 @@ async function getAll(
 	return records.map((record) => applyFieldTypes(record, types));
 }
 
+function assertQueryFunction(ctx: IExecuteFunctions, itemIndex: number): void {
+	if (readOptions(ctx, itemIndex).apiFunction === 'readByQuery') {
+		throw readByQueryAcrossEntitiesError(ctx, itemIndex);
+	}
+}
+
 async function getFields(
 	this: IExecuteFunctions,
 	{ itemIndex }: OperationContext,
@@ -597,7 +607,7 @@ export const recordResource: ResourceModule = {
 	description,
 	operations: {
 		get,
-		getAll: acrossEntities(getAll),
+		getAll: acrossEntities(getAll, assertQueryFunction),
 		getFields,
 		listObjects: listObjectsOperation,
 	},

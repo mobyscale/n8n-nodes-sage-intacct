@@ -2,7 +2,7 @@ import type { IDataObject, IExecuteFunctions } from 'n8n-workflow';
 import { NodeOperationError } from 'n8n-workflow';
 import { randomUUID } from 'node:crypto';
 
-import { readBatchSize } from '../../shared/bulk';
+import { markWritten, readBatchSize } from '../../shared/bulk';
 import type { RestOperation } from '../../shared/restObject';
 import { assertOperationSupported, getRestTarget } from '../../shared/restObject';
 import { IDEMPOTENCY_KEY_HEADER, restRequest, toRestApiError } from '../../transport/rest';
@@ -236,12 +236,14 @@ export async function sendWrites(
 			continue;
 		}
 		outcomes.set(read.prepared, {
-			error: new NodeOperationError(
-				ctx.getNode(),
-				`The record was written with key ${read.key}, but the node could not read it: ${
-					(outcome?.error as Error | undefined)?.message ?? 'no result'
-				}`,
-				{ itemIndex: read.entry.itemIndex },
+			error: markWritten(
+				new NodeOperationError(
+					ctx.getNode(),
+					`The record was written with key ${read.key}, but the node could not read it: ${
+						(outcome?.error as Error | undefined)?.message ?? 'no result'
+					}`,
+					{ itemIndex: read.entry.itemIndex },
+				),
 			),
 		});
 	}

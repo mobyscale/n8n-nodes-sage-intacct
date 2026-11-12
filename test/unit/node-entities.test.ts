@@ -129,7 +129,7 @@ describe('REST Get Many across entities', () => {
 					selectedEntities: {
 						entities: [{ entity: { __rl: true, mode: 'list', value: 'E100' } }],
 					},
-					entityIdList: 'E200, E100,',
+					entityIdList: 'E200, e100, E100,',
 				},
 			],
 			[queryPage([{ id: 'C-0001' }]), queryPage([{ id: 'C-0002' }])],
@@ -293,6 +293,46 @@ describe('XML Record Get Many and Query across entities', () => {
 			false,
 		]);
 		expect(output.map((item) => item.json.entityId)).toEqual(['E100', 'E200']);
+	});
+
+	it('rejects Read By Query across entities before a request', async () => {
+		const items = [
+			{ ...record, entityMode: 'all', recordOptions: { apiFunction: 'readByQuery' } },
+			{
+				authentication: 'webServices',
+				resource: 'query',
+				operation: 'run',
+				xmlObject: locator('CUSTOMER'),
+				queryFunction: 'readByQuery',
+				entityMode: 'selected',
+				entityIdList: 'E100',
+			},
+		];
+		for (const item of items) {
+			const { ctx, bodies } = createExecuteContext([item], []);
+			await expect(runXml(ctx)).rejects.toThrow(
+				'Read By Query does not work with All Entities or Selected Entities',
+			);
+			expect(bodies).toHaveLength(0);
+		}
+	});
+
+	it('runs Read By Query in the current entity', async () => {
+		const { ctx, bodies } = createExecuteContext(
+			[{ ...record, recordOptions: { ...record.recordOptions, apiFunction: 'readByQuery' } }],
+			[
+				response(
+					result(
+						'readByQuery',
+						'f1',
+						'<data listtype="CUSTOMER" count="1" totalcount="1" numremaining="0"><CUSTOMER><CUSTOMERID>C-0001</CUSTOMERID></CUSTOMER></data>',
+					),
+				),
+			],
+		);
+		const output = await runXml(ctx);
+		expect(bodies[0]).toContain('<readByQuery>');
+		expect(output.map((item) => item.json)).toEqual([{ CUSTOMERID: 'C-0001' }]);
 	});
 
 	it('works only with a credential that signs in at the top level', async () => {
