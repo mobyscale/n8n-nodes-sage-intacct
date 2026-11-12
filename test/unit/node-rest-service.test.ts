@@ -308,13 +308,25 @@ describe('Service: Call', () => {
 		await expect(node.execute.call(ctx)).rejects.toThrow('is not in the catalog');
 	});
 
-	it('marks only the query service as safe to send again', async () => {
+	it('sends the query service again without an Idempotency-Key', async () => {
 		const { ctx, requests } = createRestExecuteContext(
 			[base(QUERY, { additionalFieldsJson: '{"object": "accounts-receivable/customer"}' })],
 			[{ statusCode: 503, body: '' }, json({ 'ia::result': [] })],
 		);
 		await node.execute.call(ctx);
 		expect(requests).toHaveLength(2);
+		expect(requests[0].headers?.['Idempotency-Key']).toBeUndefined();
+	});
+
+	it('sends a POST service again with the same Idempotency-Key', async () => {
+		const { ctx, requests } = createRestExecuteContext(
+			[base(TRIAL_BALANCE, { serviceFields: trialBalanceFields })],
+			[{ statusCode: 502, body: '' }, json(submitted, 202)],
+		);
+		await node.execute.call(ctx);
+		expect(requests).toHaveLength(2);
+		expect(requests[0].headers?.['Idempotency-Key']).toBeDefined();
+		expect(requests[1].headers?.['Idempotency-Key']).toBe(requests[0].headers?.['Idempotency-Key']);
 	});
 });
 

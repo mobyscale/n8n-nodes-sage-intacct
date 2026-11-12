@@ -1,4 +1,4 @@
-import type { IExecuteFunctions, IN8nHttpFullResponse } from 'n8n-workflow';
+import type { IExecuteFunctions, IHttpRequestOptions, IN8nHttpFullResponse } from 'n8n-workflow';
 import { NodeApiError, NodeOperationError, sleep } from 'n8n-workflow';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -135,16 +135,71 @@ describe('restRequest', () => {
 		expect(sleep).toHaveBeenCalledTimes(1);
 	});
 
-	it('does not retry a POST request on 502', async () => {
-		const { ctx, httpRequestWithAuthentication } = createContext([ok(errorBody, 502), ok({})]);
-		await expect(
-			restRequest.call(ctx, {
-				method: 'POST',
-				path: '/objects/accounts-receivable/customer',
-				body: {},
+	it('sends one Idempotency-Key on each try of a POST write and retries 502', async () => {
+		const { ctx, httpRequestWithAuthentication } = createContext([
+			ok(errorBody, 502),
+			ok('', 504),
+			ok({ 'ia::result': { key: '1' } }),
+		]);
+		await restRequest.call(ctx, {
+			method: 'POST',
+			path: '/objects/accounts-receivable/customer',
+			body: { name: 'Example Customer' },
+		});
+		expect(httpRequestWithAuthentication).toHaveBeenCalledTimes(3);
+		const keys = httpRequestWithAuthentication.mock.calls.map(
+			(call) => (call as unknown as [string, IHttpRequestOptions])[1].headers?.['Idempotency-Key'],
+		);
+		expect(keys[0]).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/);
+		expect(new Set(keys).size).toBe(1);
+	});
+
+	it('makes a new Idempotency-Key for each logical request', async () => {
+		const { ctx, httpRequestWithAuthentication } = createContext([ok({}), ok({})]);
+		const write = { method: 'PATCH' as const, path: '/objects/accounts-receivable/customer/1' };
+		await restRequest.call(ctx, { ...write, body: { name: 'A' } });
+		await restRequest.call(ctx, { ...write, body: { name: 'B' } });
+		const keys = httpRequestWithAuthentication.mock.calls.map(
+			(call) => (call as unknown as [string, IHttpRequestOptions])[1].headers?.['Idempotency-Key'],
+		);
+		expect(keys[0]).toBeDefined();
+		expect(keys[1]).toBeDefined();
+		expect(keys[0]).not.toBe(keys[1]);
+	});
+
+	it('uses the Idempotency-Key of the caller', async () => {
+		const { ctx, httpRequestWithAuthentication } = createContext([ok({})]);
+		await restRequest.call(ctx, {
+			method: 'POST',
+			path: '/objects/accounts-receivable/customer',
+			body: {},
+			idempotencyKey: '00000000-0000-0000-0000-000000000000',
+		});
+		expect(httpRequestWithAuthentication).toHaveBeenCalledWith(
+			'sageIntacctOAuth2Api',
+			expect.objectContaining({
+				headers: { 'Idempotency-Key': '00000000-0000-0000-0000-000000000000' },
 			}),
-		).rejects.toBeInstanceOf(NodeApiError);
-		expect(httpRequestWithAuthentication).toHaveBeenCalledTimes(1);
+		);
+	});
+
+	it('sends no Idempotency-Key for GET, DELETE and queries', async () => {
+		const { ctx, httpRequestWithAuthentication } = createContext([ok({}), ok({}), ok({})]);
+		await restRequest.call(ctx, { method: 'GET', path: '/services/core/model' });
+		await restRequest.call(ctx, {
+			method: 'DELETE',
+			path: '/objects/accounts-receivable/customer/1',
+			idempotencyKey: 'ignored',
+		});
+		await restRequest.call(ctx, {
+			method: 'POST',
+			path: '/services/core/query',
+			body: { object: 'accounts-receivable/customer' },
+			idempotent: true,
+		});
+		for (const call of httpRequestWithAuthentication.mock.calls) {
+			expect((call as unknown as [string, IHttpRequestOptions])[1].headers).toBeUndefined();
+		}
 	});
 
 	it('retries a POST request on 502 when it is marked idempotent', async () => {
@@ -177,21 +232,19 @@ describe('restRequest', () => {
 		);
 	});
 
-	it('retries a connection reset for GET but not for POST', async () => {
+	it('retries a connection reset for GET and for a POST write with a key', async () => {
 		const reset = () => Object.assign(new Error('reset'), { code: 'ECONNRESET' });
 		const get = createContext([reset(), ok({})]);
 		await restRequest.call(get.ctx, { method: 'GET', path: '/services/core/model' });
 		expect(get.httpRequestWithAuthentication).toHaveBeenCalledTimes(2);
 
 		const post = createContext([reset(), ok({})]);
-		await expect(
-			restRequest.call(post.ctx, {
-				method: 'POST',
-				path: '/objects/accounts-receivable/customer',
-				body: {},
-			}),
-		).rejects.toBeInstanceOf(NodeApiError);
-		expect(post.httpRequestWithAuthentication).toHaveBeenCalledTimes(1);
+		await restRequest.call(post.ctx, {
+			method: 'POST',
+			path: '/objects/accounts-receivable/customer',
+			body: {},
+		});
+		expect(post.httpRequestWithAuthentication).toHaveBeenCalledTimes(2);
 	});
 
 	it('stops after the maximum number of retries', async () => {
