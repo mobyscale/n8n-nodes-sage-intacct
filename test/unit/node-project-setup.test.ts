@@ -10,6 +10,7 @@ import { clearRestDiscoveryCache, flattenModel } from '../../nodes/SageIntacct/d
 import type { TemplateTask } from '../../nodes/SageIntacct/resources/projectSetup/template';
 import {
 	daysBetween,
+	loopReference,
 	orderTaskLevels,
 	shiftDate,
 	shiftDates,
@@ -401,7 +402,7 @@ describe('Project Setup: Create From Template', () => {
 			expect.objectContaining({
 				templateKey: '102',
 				error:
-					'The node did not create this task, because Sage Intacct possibly created its parent or predecessor task (template key 101), and the node does not know its new key',
+					'The node did not create this task, because it does not know the new key of its parent or predecessor task (template key 101)',
 			}),
 			expect.objectContaining({ templateKey: '103' }),
 		]);
@@ -430,6 +431,68 @@ describe('Project Setup: Create From Template', () => {
 			/^Sage Intacct may have done this write\. Check before you run the item again\. Look for the project with ID "P-0001"/,
 		);
 		expect(output[0].json.possiblyWritten).toBe(true);
+	});
+
+	it('drops a parent or predecessor reference to the task itself', async () => {
+		const { requests } = await run(
+			[createItem({ restOptions: { copyResources: false } })],
+			[
+				...readResponses([
+					task('101', 'T1', { 'parent.key': '101', 'dependentOn.key': '101' }),
+				]).slice(0, 4),
+				ok({ 'ia::result': { key: '20', id: 'P-0001' } }, 201),
+				ok(created('301'), 201),
+			],
+		);
+		const body = requests[5].body as IDataObject;
+		expect(body.parent).toBeUndefined();
+		expect(body.dependentOn).toBeUndefined();
+		expect(body.project).toEqual({ key: '20' });
+	});
+
+	it('lists a task that Sage Intacct created without a key as uncertain', async () => {
+		const { output } = await run(
+			[createItem({ restOptions: { copyResources: false } })],
+			[
+				...readResponses().slice(0, 4),
+				ok({ 'ia::result': { key: '20', id: 'P-0001' } }, 201),
+				ok({ 'ia::result': { id: 'T1' } }, 201),
+			],
+		);
+		const json = output[0].json;
+		expect(json.complete).toBe(false);
+		expect(json.uncertainTasks).toEqual([
+			{
+				templateKey: '101',
+				id: 'T1',
+				name: 'Task T1',
+				error: 'Sage Intacct created this task, but returned no key',
+			},
+		]);
+		expect((json.failedTasks as IDataObject[]).map((failure) => failure.error)).toEqual([
+			'The node did not create this task, because it does not know the new key of its parent or predecessor task (template key 101)',
+			'The node did not create this task, because it does not know the new key of its parent or predecessor task (template key 101)',
+		]);
+	});
+
+	it('says which tasks are in a loop and which are below a loop', async () => {
+		const { output, requests } = await run(
+			[createItem({ restOptions: { copyResources: false } })],
+			[
+				...readResponses([
+					task('101', 'T1', { 'parent.key': '102' }),
+					task('102', 'T2', { 'dependentOn.key': '101' }),
+					task('103', 'T3', { 'parent.key': '101' }),
+				]).slice(0, 4),
+				ok({ 'ia::result': { key: '20', id: 'P-0001' } }, 201),
+			],
+		);
+		expect(requests).toHaveLength(5);
+		expect((output[0].json.failedTasks as IDataObject[]).map((failure) => failure.error)).toEqual([
+			'The node did not create this task, because its references form a loop',
+			'The node did not create this task, because its references form a loop',
+			'The node did not create this task, because its parent or predecessor task (template key 101) is in a reference loop or below one',
+		]);
 	});
 
 	it('checks the options before it sends a request', async () => {
@@ -513,5 +576,24 @@ describe('Project template helpers', () => {
 			['4'],
 		]);
 		expect(unordered.map((entry) => entry.key)).toEqual(['6', '7']);
+	});
+
+	it('finds the reference that puts a task below a loop', () => {
+		const make = (key: string, parentKey?: string, dependentOnKey?: string): TemplateTask => ({
+			key,
+			parentKey,
+			dependentOnKey,
+			fields: {},
+		});
+		const tasks = [make('1', '2'), make('2', '1'), make('3', '1'), make('4', '0', '3'), make('0')];
+		const keys = new Set(tasks.map((entry) => entry.key));
+		const { unordered } = orderTaskLevels(tasks);
+		expect(unordered.map((entry) => entry.key)).toEqual(['1', '2', '3', '4']);
+		expect(unordered.map((entry) => loopReference(entry, unordered, keys))).toEqual([
+			undefined,
+			undefined,
+			'1',
+			'3',
+		]);
 	});
 });
