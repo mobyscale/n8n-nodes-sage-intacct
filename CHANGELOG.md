@@ -18,3 +18,7 @@
 - Get Many uses the `query` function with offset paging, or the legacy `readByQuery` function with `readMore`.
 - Create, Update and Delete send many input items in one XML request. The Batch Size option sets the number.
 - Query resource: run the `query` function with a filter tree, or `readByQuery` with a query string that you write.
+
+### Trigger
+
+- Sage Intacct Trigger: a polling trigger for created, or created or updated, records of one object. It uses the REST query service or the XML `query` function, and keeps a timestamp mark from Sage Intacct.
