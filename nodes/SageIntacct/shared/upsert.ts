@@ -3,6 +3,7 @@ import { NodeOperationError } from 'n8n-workflow';
 
 import type { BulkItemOutcome, OperationResult } from '../resources/types';
 import { isWritten } from './bulk';
+import { isPossiblyWritten, markPossiblyWritten } from './errors';
 import type { Values } from './values';
 import { isPlainObject } from './values';
 
@@ -239,7 +240,8 @@ function partialUpdateError(
 			`The node could not read ${unread.length} of the updated records: ${messageOf(unread[0])}`,
 		);
 	}
-	return new NodeOperationError(ctx.getNode(), parts.join(' '), { itemIndex });
+	const error = new NodeOperationError(ctx.getNode(), parts.join(' '), { itemIndex });
+	return failed.some(isPossiblyWritten) ? markPossiblyWritten(error) : error;
 }
 
 export interface UpsertItem {

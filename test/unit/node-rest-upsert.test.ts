@@ -407,6 +407,32 @@ describe('REST Create or Update', () => {
 		);
 	});
 
+	it('keeps the possibly written marker when only some updates fail', async () => {
+		const { ctx } = createRestExecuteContext(
+			[upsertItem({ id: 'C-0001', name: 'Example Customer' }, { severalMatches: 'updateAll' })],
+			[
+				queryPage([
+					{ key: '10', id: 'C-0001' },
+					{ key: '11', id: 'C-0001' },
+				]),
+				ok({
+					'ia::result': [
+						subResult('10', 'C-0001'),
+						{
+							'ia::result': { 'ia::error': { code: 'serviceUnavailable', message: 'Try later' } },
+							'ia::status': 503,
+						},
+					],
+				}),
+			],
+			{ continueOnFail: true },
+		);
+		const [output] = await node.execute.call(ctx);
+		expect(output[0].json.error).toMatch(/^The node updated 1 of 2 matching records\./);
+		expect(output[0].json.description).toMatch(/^Sage Intacct may have done this write\./);
+		expect(output[0].json.possiblyWritten).toBe(true);
+	});
+
 	it('reads the full record with the operation', async () => {
 		const { ctx, requests } = createRestExecuteContext(
 			[upsertItem({ id: 'C-0001', name: 'Example Customer' }, { returnFullRecord: true })],
