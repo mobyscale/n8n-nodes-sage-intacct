@@ -1,24 +1,28 @@
 import type { IDisplayOptions, INodeProperties } from 'n8n-workflow';
 
-import { getModules, getObjects } from '../../catalog';
+import { getModules } from '../../catalog';
 import { FILTER_OPERATORS } from '../../shared/restQuery';
-import { ANY_OBJECT_RESOURCE, CUSTOM_OBJECT_RESOURCE } from '../../shared/restObject';
+import {
+	CUSTOM_OBJECT_RESOURCE,
+	REST_OBJECT_PARAMETER,
+	restObjectLocator,
+} from '../../shared/restObject';
 import { returnAllProperties } from '../../shared/xmlRead';
 import { DEFAULT_BATCH_SIZE, MAX_BATCH_SIZE } from './bulk';
 
-export const REST_RESOURCES = [
-	...getModules().map((module) => module.key),
-	CUSTOM_OBJECT_RESOURCE,
-	ANY_OBJECT_RESOURCE,
-];
+const MODULE_RESOURCES = getModules().map((module) => module.key);
+
+export const REST_RESOURCES = [...MODULE_RESOURCES, CUSTOM_OBJECT_RESOURCE];
 
 const show = (operation: string[], extra: IDisplayOptions['show'] = {}): IDisplayOptions => ({
 	show: { resource: REST_RESOURCES, operation, ...extra },
 });
 
+const OBJECT_DEPENDENCY = `${REST_OBJECT_PARAMETER}.value`;
+
 const fieldPicker = {
 	loadOptionsMethod: 'getRestFieldOptions',
-	loadOptionsDependsOn: ['object', 'objectPath'],
+	loadOptionsDependsOn: [OBJECT_DEPENDENCY],
 };
 
 const PICKER_DESCRIPTION =
@@ -71,47 +75,27 @@ const operationProperty: INodeProperties = {
 	default: 'get',
 };
 
-function objectProperties(): INodeProperties[] {
-	return getModules().map((module) => {
-		const options = getObjects(module.key)
-			.map((object) => ({ name: object.name, value: object.path, description: object.description }))
-			.sort((a, b) => a.name.localeCompare(b.name));
-		const first = options[0]?.value ?? '';
-		return {
-			displayName: 'Object',
-			name: 'object',
-			type: 'options',
-			noDataExpression: true,
-			options,
-			default: first,
-			description: 'The standard object of the module',
-			displayOptions: { show: { resource: [module.key] } },
-		};
-	});
-}
-
-const objectPathProperties: INodeProperties[] = [
+const objectProperties: INodeProperties[] = [
 	{
-		displayName: 'Custom Object',
-		name: 'objectPath',
-		type: 'string',
-		required: true,
-		default: '',
-		placeholder: 'e.g. platform-apps/nsp::<name>',
-		description:
-			'The REST path of the custom object. A name without a module gets the platform-apps module.',
-		displayOptions: { show: { resource: [CUSTOM_OBJECT_RESOURCE] } },
+		...restObjectLocator({
+			name: REST_OBJECT_PARAMETER,
+			description: 'The object of the module. By Path takes any object path.',
+			searchListMethod: 'searchRestObjects',
+			listHint:
+				'The standard objects of the module from the catalog. The list does not call the API.',
+		}),
+		displayOptions: { show: { resource: MODULE_RESOURCES } },
 	},
 	{
-		displayName: 'Object Path',
-		name: 'objectPath',
-		type: 'string',
-		required: true,
-		default: '',
-		placeholder: 'e.g. accounts-receivable/customer',
-		description:
-			'The REST path of the object in the form module/object. Use it for objects that the module lists do not show.',
-		displayOptions: { show: { resource: [ANY_OBJECT_RESOURCE] } },
+		...restObjectLocator({
+			name: REST_OBJECT_PARAMETER,
+			description: 'A custom object of the Platform Services',
+			searchListMethod: 'searchRestCustomObjects',
+			listHint:
+				'The custom objects of your company from the model service. This is one API transaction every 10 minutes.',
+			customObject: true,
+		}),
+		displayOptions: { show: { resource: [CUSTOM_OBJECT_RESOURCE] } },
 	},
 ];
 
@@ -363,7 +347,7 @@ const writeProperties: INodeProperties[] = [
 		default: { mappingMode: 'defineBelow', value: null },
 		required: true,
 		typeOptions: {
-			loadOptionsDependsOn: ['object', 'objectPath', 'operation'],
+			loadOptionsDependsOn: [OBJECT_DEPENDENCY, 'operation'],
 			resourceMapper: {
 				resourceMapperMethod: 'getRestRecordFields',
 				mode: 'add',
@@ -416,18 +400,37 @@ const writeProperties: INodeProperties[] = [
 
 const runActionProperties: INodeProperties[] = [
 	{
-		displayName: 'Action Name or ID',
+		displayName: 'Action',
 		name: 'restAction',
-		type: 'options',
-		typeOptions: {
-			loadOptionsMethod: 'getRestActions',
-			loadOptionsDependsOn: ['object', 'objectPath'],
-		},
+		type: 'resourceLocator',
+		default: { mode: 'list', value: '' },
 		required: true,
-		default: '',
-		description:
-			'Choose from the list, or specify an ID using an <a href="https://docs.n8n.io/code/expressions/">expression</a>',
-		hint: 'For a custom object or Any Object, type the action name with an expression, for example submit',
+		description: 'The workflow action to run',
+		modes: [
+			{
+				displayName: 'From List',
+				name: 'list',
+				type: 'list',
+				hint: 'The actions of the object from the catalog. The list does not call the API.',
+				typeOptions: { searchListMethod: 'searchRestActions', searchable: true },
+			},
+			{
+				displayName: 'By Name',
+				name: 'name',
+				type: 'string',
+				placeholder: 'e.g. submit',
+				hint: 'The action name, also for an object that is not in the catalog',
+				validation: [
+					{
+						type: 'regex',
+						properties: {
+							regex: '^\\s*[A-Za-z0-9_][A-Za-z0-9_-]*\\s*$',
+							errorMessage: 'Not a valid action name',
+						},
+					},
+				],
+			},
+		],
 		displayOptions: show(['runAction']),
 	},
 	{
@@ -438,7 +441,7 @@ const runActionProperties: INodeProperties[] = [
 		default: { mappingMode: 'defineBelow', value: null },
 		required: true,
 		typeOptions: {
-			loadOptionsDependsOn: ['object', 'objectPath', 'restAction'],
+			loadOptionsDependsOn: [OBJECT_DEPENDENCY, 'restAction.value'],
 			resourceMapper: {
 				resourceMapperMethod: 'getRestActionFields',
 				mode: 'add',
@@ -464,8 +467,7 @@ const runActionProperties: INodeProperties[] = [
 export function restDescription(): INodeProperties[] {
 	return [
 		operationProperty,
-		...objectProperties(),
-		...objectPathProperties,
+		...objectProperties,
 		...getProperties,
 		...getManyProperties,
 		...writeProperties,

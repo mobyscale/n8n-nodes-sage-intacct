@@ -47,6 +47,15 @@ export function toFieldList(value: unknown): string[] {
 	return [...new Set(entries.map((entry) => String(entry).trim()).filter(Boolean))];
 }
 
+/**
+ * The value of a resource locator. It also takes the plain value that `extractValue` gives, and the
+ * locator object of a locator inside a collection, which `extractValue` does not resolve.
+ */
+export function locatorValue(raw: unknown): string {
+	if (isPlainObject(raw) && 'value' in raw) return String(raw.value ?? '').trim();
+	return String(raw ?? '').trim();
+}
+
 /** Parses a JSON parameter. An empty text gives undefined. Values that are not text stay as they are. */
 export function parseJsonValue(
 	ctx: NodeContext,

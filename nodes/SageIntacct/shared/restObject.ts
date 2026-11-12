@@ -1,12 +1,13 @@
-import type { IExecuteFunctions, ILoadOptionsFunctions } from 'n8n-workflow';
+import type { IExecuteFunctions, ILoadOptionsFunctions, INodeProperties } from 'n8n-workflow';
 import { NodeOperationError } from 'n8n-workflow';
 
 import type { CatalogObject, CatalogOperation } from '../catalog';
 import { getObject } from '../catalog';
+import { locatorValue } from './values';
 
 export const CUSTOM_OBJECT_RESOURCE = 'customObject';
-export const ANY_OBJECT_RESOURCE = 'anyObject';
 export const CUSTOM_OBJECT_PREFIX = 'platform-apps/';
+export const REST_OBJECT_PARAMETER = 'object';
 
 export type RestOperation = CatalogOperation | 'runAction';
 
@@ -16,63 +17,93 @@ export interface RestTarget {
 	catalog?: CatalogObject;
 }
 
-const SEGMENT = /^[A-Za-z0-9_][A-Za-z0-9_.:-]*$/;
+const SEGMENT_PATTERN = '[A-Za-z0-9_][A-Za-z0-9_.:-]*';
+const SEGMENT = new RegExp(`^${SEGMENT_PATTERN}$`);
 
-export function isFreeTextResource(resource: string): boolean {
-	return resource === CUSTOM_OBJECT_RESOURCE || resource === ANY_OBJECT_RESOURCE;
-}
+/** The UI check of a typed path. The node checks the path again with `normalizeObjectPath`. */
+export const OBJECT_PATH_REGEX = `^\\s*/?(objects/)?${SEGMENT_PATTERN}/${SEGMENT_PATTERN}/?\\s*$`;
+const CUSTOM_OBJECT_PATH_REGEX = `^\\s*/?(objects/)?(${SEGMENT_PATTERN}/)?${SEGMENT_PATTERN}/?\\s*$`;
 
 /**
- * Returns the object path in the form `<module>/<object>`, or undefined when it is not valid. A custom
- * object name without a module gets the `platform-apps/` module.
+ * Returns the object path in the form `<module>/<object>`, or undefined when it is not valid. With
+ * `customObject`, a name without a module gets the `platform-apps/` module.
  */
-export function normalizeObjectPath(resource: string, value: unknown): string | undefined {
-	let path = String(value ?? '')
-		.trim()
-		.replace(/^\/+|\/+$/g, '');
+export function normalizeObjectPath(value: unknown, customObject = false): string | undefined {
+	let path = locatorValue(value).replace(/^\/+|\/+$/g, '');
 	if (path.startsWith('objects/')) path = path.slice('objects/'.length);
-	if (resource === CUSTOM_OBJECT_RESOURCE && !path.includes('/') && path) {
-		path = `${CUSTOM_OBJECT_PREFIX}${path}`;
-	}
+	if (customObject && !path.includes('/') && path) path = `${CUSTOM_OBJECT_PREFIX}${path}`;
 	const segments = path.split('/');
 	if (segments.length !== 2 || !segments.every((segment) => SEGMENT.test(segment)))
 		return undefined;
 	return path;
 }
 
-function selectedPath(resource: string, objectValue: unknown, objectPathValue: unknown): string {
-	return isFreeTextResource(resource)
-		? (normalizeObjectPath(resource, objectPathValue) ?? '')
-		: String(objectValue ?? '');
+interface ObjectLocatorOptions {
+	name: string;
+	description: string;
+	searchListMethod: string;
+	listHint: string;
+	customObject?: boolean;
+}
+
+/** An object picker with a searchable list and a "By Path" mode for any object path. */
+export function restObjectLocator(options: ObjectLocatorOptions): INodeProperties {
+	return {
+		displayName: 'Object',
+		name: options.name,
+		type: 'resourceLocator',
+		default: { mode: 'list', value: '' },
+		required: true,
+		description: options.description,
+		modes: [
+			{
+				displayName: 'From List',
+				name: 'list',
+				type: 'list',
+				hint: options.listHint,
+				typeOptions: { searchListMethod: options.searchListMethod, searchable: true },
+			},
+			{
+				displayName: 'By Path',
+				name: 'path',
+				type: 'string',
+				placeholder: options.customObject
+					? 'e.g. platform-apps/nsp::<name>'
+					: 'e.g. accounts-receivable/customer',
+				hint: options.customObject
+					? 'The path of the custom object. A name without a module gets the platform-apps module.'
+					: 'Any object path in the form module/object, also a custom object (platform-apps/nsp::<name>)',
+				validation: [
+					{
+						type: 'regex',
+						properties: {
+							regex: options.customObject ? CUSTOM_OBJECT_PATH_REGEX : OBJECT_PATH_REGEX,
+							errorMessage: 'Not a valid object path',
+						},
+					},
+				],
+			},
+		],
+	};
 }
 
 /** The object of an item. Throws when the object is not set or not valid. */
 export function getRestTarget(ctx: IExecuteFunctions, itemIndex: number): RestTarget {
 	const resource = ctx.getNodeParameter('resource', itemIndex) as string;
-	const free = isFreeTextResource(resource);
-	const raw = free
-		? ctx.getNodeParameter('objectPath', itemIndex, '')
-		: ctx.getNodeParameter('object', itemIndex, '');
-	const path = free ? normalizeObjectPath(resource, raw) : String(raw ?? '').trim();
+	const raw = ctx.getNodeParameter(REST_OBJECT_PARAMETER, itemIndex, '', { extractValue: true });
+	const path = normalizeObjectPath(raw, resource === CUSTOM_OBJECT_RESOURCE);
 	if (!path) {
+		const text = locatorValue(raw);
 		throw new NodeOperationError(
 			ctx.getNode(),
-			`The object path "${String(raw ?? '')}" is not valid`,
+			text ? `The object path "${text.slice(0, 80)}" is not valid` : 'Select an object',
 			{
 				itemIndex,
 				description: 'Use the form <module>/<object>, for example accounts-receivable/customer.',
 			},
 		);
 	}
-	const catalog = getObject(path);
-	if (!free && (!catalog || catalog.module !== resource)) {
-		throw new NodeOperationError(
-			ctx.getNode(),
-			`The object "${path}" is not in the module "${resource}"`,
-			{ itemIndex },
-		);
-	}
-	return { path, catalog };
+	return { path, catalog: getObject(path) };
 }
 
 const OPERATION_NAMES: Record<RestOperation, string> = {
@@ -113,13 +144,9 @@ export function assertOperationSupported(
 /** The object path that the pickers and field mappers use. It is undefined when no object is set. */
 export function getPickerRestPath(ctx: ILoadOptionsFunctions): string | undefined {
 	const resource = String(ctx.getNodeParameter('resource', '') ?? '');
-	const path = selectedPath(
-		resource,
-		isFreeTextResource(resource) ? undefined : ctx.getNodeParameter('object', ''),
-		isFreeTextResource(resource) ? ctx.getNodeParameter('objectPath', '') : undefined,
-	);
-	if (!path || path.startsWith('=')) return undefined;
-	return path;
+	const raw = locatorValue(ctx.getNodeParameter(REST_OBJECT_PARAMETER, '', { extractValue: true }));
+	if (!raw || raw.startsWith('=')) return undefined;
+	return normalizeObjectPath(raw, resource === CUSTOM_OBJECT_RESOURCE);
 }
 
 export function encodeKey(key: string): string {

@@ -6,6 +6,7 @@ import {
 	DISCOVERY_CACHE_TTL_MS,
 	REST_CREDENTIAL_TYPE,
 } from '../shared/constants';
+import { CUSTOM_OBJECT_PREFIX } from '../shared/restObject';
 import { getCredentialId } from '../transport/common';
 import type { RestContext } from '../transport/rest';
 import { restRequest } from '../transport/rest';
@@ -128,5 +129,31 @@ export async function getObjectModel(
 			itemIndex,
 		});
 		return flattenModel(path, response['ia::result']);
+	});
+}
+
+/** The custom object paths in a short model list, for example `platform-apps/nsp::<name>`. */
+export function toCustomObjectPaths(result: unknown): string[] {
+	if (!Array.isArray(result)) return [];
+	const paths = result
+		.map((entry) => (isObject(entry) && typeof entry.apiObject === 'string' ? entry.apiObject : ''))
+		.map((name) => name.replace(/^\/?objects\//, ''))
+		.filter((path) => path.startsWith(CUSTOM_OBJECT_PREFIX) && path.split('/').length === 2);
+	return [...new Set(paths)].sort((a, b) => a.localeCompare(b));
+}
+
+/**
+ * Lists the custom objects of the company from the short model list of all objects. This is one API
+ * transaction. The result is kept for 10 minutes for each credential.
+ */
+export async function listCustomObjects(ctx: RestContext): Promise<string[]> {
+	const key = `${getCredentialId(ctx, REST_CREDENTIAL_TYPE)}|#custom-objects`;
+	return await cache.get(key, async () => {
+		const response = await restRequest.call(ctx, {
+			method: 'GET',
+			path: MODEL_PATH,
+			qs: { type: 'object' },
+		});
+		return toCustomObjectPaths(response['ia::result']);
 	});
 }

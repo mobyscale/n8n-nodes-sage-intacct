@@ -1,17 +1,20 @@
 import type {
 	IDataObject,
+	ILoadOptionsFunctions,
+	INodeListSearchResult,
 	INodeProperties,
-	INodePropertyOptions,
 	IPollFunctions,
 } from 'n8n-workflow';
 import { NodeOperationError } from 'n8n-workflow';
 
+import type { CatalogObject } from '../SageIntacct/catalog';
 import { getModules, getObject, getObjects } from '../SageIntacct/catalog';
+import { searchCatalogObjects } from '../SageIntacct/methods/restListSearch';
 import { QUERY_PATH } from '../SageIntacct/shared/constants';
 import type { RestFilterJson } from '../SageIntacct/shared/restQuery';
 import { parseRestFilterJson } from '../SageIntacct/shared/restQuery';
-import { ANY_OBJECT_RESOURCE, normalizeObjectPath } from '../SageIntacct/shared/restObject';
-import { toFieldList } from '../SageIntacct/shared/values';
+import { normalizeObjectPath, restObjectLocator } from '../SageIntacct/shared/restObject';
+import { locatorValue, toFieldList } from '../SageIntacct/shared/values';
 import { restRequest } from '../SageIntacct/transport/rest';
 import type { PageRequest, TriggerSource } from './poll';
 import type { TriggerEvent } from './state';
@@ -28,84 +31,41 @@ export const REST_TIMESTAMP_FIELDS: Record<TriggerEvent, string> = {
 /** The query service has no not-null operator. A floor date removes records with an empty timestamp. */
 const TIMESTAMP_FLOOR = '1970-01-01T00:00:00Z';
 
-const showRest = { authentication: ['oAuth2'] };
+const REST_OBJECT_PARAMETER = 'restObject';
 
-const EVENTS = Object.keys(REST_TIMESTAMP_FIELDS) as TriggerEvent[];
-
-/** The catalog objects of a module that have the timestamp field of the event. */
-export function watchableObjects(moduleKey: string, event: TriggerEvent): INodePropertyOptions[] {
+/** The catalog objects that have the timestamp field of the event. */
+export function watchableObjects(event: TriggerEvent): CatalogObject[] {
 	const field = REST_TIMESTAMP_FIELDS[event];
-	return getObjects(moduleKey)
-		.filter((object) => object.timestampFields?.includes(field))
-		.map((object) => ({ name: object.name, value: object.path }))
-		.sort((a, b) => a.name.localeCompare(b.name));
+	return getObjects().filter((object) => object.timestampFields?.includes(field));
 }
 
-const watchableModules = getModules().filter((module) =>
-	EVENTS.some((event) => watchableObjects(module.key, event).length > 0),
-);
+const moduleNames = new Map(getModules().map((module) => [module.key, module.name]));
 
-const moduleOptions: INodePropertyOptions[] = [
-	...watchableModules.map((module) => ({ name: module.name, value: module.key })),
-	{
-		name: 'Any Object (Enter Path)',
-		value: ANY_OBJECT_RESOURCE,
-		description: 'An object that is not in the list, for example a custom object',
-	},
-];
-
-function objectProperty(
-	moduleKey: string,
-	options: INodePropertyOptions[],
-	events?: TriggerEvent[],
-): INodeProperties {
-	return {
-		displayName: 'Object',
-		name: 'restObject',
-		type: 'options',
-		noDataExpression: true,
-		displayOptions: {
-			show: { ...showRest, module: [moduleKey], ...(events ? { event: events } : {}) },
-		},
-		options,
-		default: String(options[0]?.value ?? ''),
-		description:
-			'The object to watch. The list shows only objects with the audit timestamp fields.',
-	};
-}
-
-/** One object list for each module. A module gets one list for each event only when the lists differ. */
-function objectProperties(moduleKey: string): INodeProperties[] {
-	const lists = EVENTS.map((event) => watchableObjects(moduleKey, event));
-	const same = lists.every((list) => JSON.stringify(list) === JSON.stringify(lists[0]));
-	if (same) return [objectProperty(moduleKey, lists[0])];
-	return EVENTS.map((event, index) => objectProperty(moduleKey, lists[index], [event])).filter(
-		(property) => (property.options ?? []).length > 0,
+/** The catalog objects with the timestamp field of the selected event. It does not call the API. */
+export async function searchRestTriggerObjects(
+	this: ILoadOptionsFunctions,
+	filter?: string,
+	paginationToken?: string,
+): Promise<INodeListSearchResult> {
+	const event = this.getNodeParameter('event', 'createdOrUpdated') as TriggerEvent;
+	return searchCatalogObjects(
+		watchableObjects(REST_TIMESTAMP_FIELDS[event] ? event : 'createdOrUpdated'),
+		filter,
+		paginationToken,
+		(object) => `${object.name} (${moduleNames.get(object.module) ?? object.module})`,
 	);
 }
 
 export const restProperties: INodeProperties[] = [
 	{
-		displayName: 'Module',
-		name: 'module',
-		type: 'options',
-		noDataExpression: true,
-		displayOptions: { show: showRest },
-		options: moduleOptions,
-		default: 'accounts-receivable',
-		description: 'The Sage Intacct application of the object',
-	},
-	...watchableModules.flatMap((module) => objectProperties(module.key)),
-	{
-		displayName: 'Object Path',
-		name: 'objectPath',
-		type: 'string',
-		required: true,
-		displayOptions: { show: { ...showRest, module: [ANY_OBJECT_RESOURCE] } },
-		default: '',
-		placeholder: 'e.g. accounts-receivable/customer',
-		description:
-			'The path of the object in the form application/object, as in the REST API. For a custom object, use the path from the object model.',
+		...restObjectLocator({
+			name: REST_OBJECT_PARAMETER,
+			description: 'The object to watch',
+			searchListMethod: 'searchRestTriggerObjects',
+			listHint:
+				'The standard objects with the audit timestamp fields, from the catalog. The list does not call the API.',
+		}),
+		displayOptions: { show: { authentication: ['oAuth2'] } },
 	},
 ];
 
@@ -139,14 +99,10 @@ export function mergeRestFilters(
 }
 
 function getObjectPath(ctx: IPollFunctions): string {
-	const module = ctx.getNodeParameter('module') as string;
-	const value = ctx.getNodeParameter(
-		module === ANY_OBJECT_RESOURCE ? 'objectPath' : 'restObject',
-		'',
-	);
-	const path = normalizeObjectPath(ANY_OBJECT_RESOURCE, value);
+	const value = ctx.getNodeParameter(REST_OBJECT_PARAMETER, '', { extractValue: true });
+	const path = normalizeObjectPath(value);
 	if (!path) {
-		const text = String(value ?? '').trim();
+		const text = locatorValue(value);
 		throw new NodeOperationError(
 			ctx.getNode(),
 			text ? `Not a valid object path: "${text.slice(0, 80)}"` : 'Select an object',

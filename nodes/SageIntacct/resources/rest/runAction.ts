@@ -3,6 +3,7 @@ import { NodeOperationError } from 'n8n-workflow';
 
 import { assertOperationSupported, getRestTarget } from '../../shared/restObject';
 import { readMappedBody } from '../../shared/restValues';
+import { locatorValue } from '../../shared/values';
 import { restRequest } from '../../transport/rest';
 import type { OperationContext, OperationResult } from '../types';
 import { resultOf } from './operations';
@@ -16,7 +17,9 @@ export async function runAction(
 ): Promise<OperationResult> {
 	const target = getRestTarget(this, itemIndex);
 	assertOperationSupported(this, target, 'runAction', itemIndex);
-	const name = String(this.getNodeParameter('restAction', itemIndex, '') ?? '').trim();
+	const name = locatorValue(
+		this.getNodeParameter('restAction', itemIndex, '', { extractValue: true }),
+	);
 	if (!ACTION_NAME.test(name)) {
 		throw new NodeOperationError(this.getNode(), `The action name "${name}" is not valid`, {
 			itemIndex,

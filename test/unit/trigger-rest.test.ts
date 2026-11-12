@@ -9,8 +9,13 @@ vi.mock('n8n-workflow', async (importOriginal) => ({
 
 import { getObject } from '../../nodes/SageIntacct/catalog';
 import { parseRestFilterJson } from '../../nodes/SageIntacct/shared/restQuery';
-import { mergeRestFilters, watchableObjects } from '../../nodes/SageIntacctTrigger/rest';
+import {
+	mergeRestFilters,
+	searchRestTriggerObjects,
+	watchableObjects,
+} from '../../nodes/SageIntacctTrigger/rest';
 import { SageIntacctTrigger } from '../../nodes/SageIntacctTrigger/SageIntacctTrigger.node';
+import { createRestLoadOptionsContext } from './rest-context';
 import { createPollContext, outputJson, poll } from './trigger-context';
 
 const CUSTOMER = 'accounts-receivable/customer';
@@ -21,8 +26,7 @@ const FLOOR_FILTER = { $gte: { [MODIFIED]: '1970-01-01T00:00:00Z' } };
 const params = (extra: IDataObject = {}): IDataObject => ({
 	authentication: 'oAuth2',
 	event: 'createdOrUpdated',
-	module: 'accounts-receivable',
-	restObject: CUSTOMER,
+	restObject: { __rl: true, mode: 'list', value: CUSTOMER },
 	options: {},
 	...extra,
 });
@@ -62,49 +66,46 @@ describe('Sage Intacct Trigger description', () => {
 		expect(description.outputs).toHaveLength(1);
 	});
 
-	it('has one object property for each module with the same name', () => {
+	it('has one object locator with a list and a path mode', () => {
 		const objects = description.properties.filter((property) => property.name === 'restObject');
-		expect(objects.length).toBeGreaterThan(5);
-		for (const property of objects) {
-			expect(property.type).toBe('options');
-			const values = (property.options ?? []).map((option) => (option as IDataObject).value);
-			expect(values).toContain(property.default);
-		}
-		const ar = objects.find((property) =>
-			property.displayOptions?.show?.module?.includes('accounts-receivable'),
-		);
-		expect((ar?.options ?? []).map((option) => (option as IDataObject).value)).toContain(CUSTOMER);
+		expect(objects).toHaveLength(1);
+		expect(objects[0].type).toBe('resourceLocator');
+		expect(objects[0].modes?.map((mode) => mode.name)).toEqual(['list', 'path']);
+		expect(description.properties.find((property) => property.name === 'module')).toBeUndefined();
 	});
 });
 
 describe('REST trigger object list', () => {
-	const { description } = new SageIntacctTrigger();
-	const objects = description.properties.filter((property) => property.name === 'restObject');
-	const listed = objects.flatMap((property) =>
-		(property.options ?? []).map((option) => String((option as IDataObject).value)),
-	);
+	const search = async (event: string, filter?: string, token?: string) => {
+		const { ctx } = createRestLoadOptionsContext({ event }, []);
+		return await searchRestTriggerObjects.call(ctx, filter, token);
+	};
 
-	it('lists only objects with the audit timestamp fields', () => {
+	it('lists only objects with the audit timestamp fields', async () => {
+		const listed: string[] = [];
+		let token: string | undefined;
+		do {
+			const page = await search('createdOrUpdated', undefined, token);
+			listed.push(...page.results.map((entry) => String(entry.value)));
+			token = page.paginationToken;
+		} while (token);
+		expect(listed).toHaveLength(watchableObjects('createdOrUpdated').length);
 		expect(listed).toContain(CUSTOMER);
 		for (const path of listed) {
-			expect(getObject(path)?.timestampFields).toEqual(expect.arrayContaining([CREATED, MODIFIED]));
+			expect(getObject(path)?.timestampFields).toEqual(expect.arrayContaining([MODIFIED]));
 		}
 		expect(getObject('accounts-receivable/shipping-method')?.timestampFields).toBeUndefined();
 		expect(listed).not.toContain('accounts-receivable/shipping-method');
 	});
 
-	it('keeps Any Object in the module list', () => {
-		const module = description.properties.find((property) => property.name === 'module');
-		const values = (module?.options ?? []).map((option) => (option as IDataObject).value);
-		expect(values[values.length - 1]).toBe('anyObject');
-		expect(values).toContain(module?.default);
-	});
-
-	it('lists the watchable objects of a module for each event', () => {
-		const created = watchableObjects('accounts-receivable', 'created');
-		const updated = watchableObjects('accounts-receivable', 'createdOrUpdated');
-		expect(created.map((option) => option.value)).toContain(CUSTOMER);
-		expect(updated.map((option) => option.value)).toContain(CUSTOMER);
+	it('shows the module in the name and searches by name and path', async () => {
+		const page = await search('created', 'accounts-receivable/customer');
+		expect(page.results).toContainEqual({
+			name: 'Customer (Accounts Receivable)',
+			value: CUSTOMER,
+		});
+		const created = watchableObjects('created').map((object) => object.path);
+		expect(created).toContain(CUSTOMER);
 	});
 });
 
@@ -278,8 +279,7 @@ describe('REST trigger: later polls', () => {
 	it('adds the Additional Fields and keeps the key and timestamp fields', async () => {
 		const { ctx, requests } = createPollContext(
 			params({
-				module: 'anyObject',
-				objectPath: '/accounts-receivable/customer/',
+				restObject: { __rl: true, mode: 'path', value: '/accounts-receivable/customer/' },
 				options: { additionalFields: 'name, totalDue,,key' },
 			}),
 			[page([])],
@@ -298,8 +298,7 @@ describe('REST trigger: later polls', () => {
 	it('uses only the key, the timestamp and Additional Fields for an object path outside the catalog', async () => {
 		const { ctx, requests } = createPollContext(
 			params({
-				module: 'anyObject',
-				objectPath: 'example-app/example-object',
+				restObject: { __rl: true, mode: 'path', value: 'example-app/example-object' },
 				options: { additionalFields: 'id' },
 			}),
 			[page([])],
@@ -311,7 +310,7 @@ describe('REST trigger: later polls', () => {
 
 	it('normalizes the object path and accepts nested audit values', async () => {
 		const { ctx, staticData, requests } = createPollContext(
-			params({ module: 'anyObject', objectPath: '/objects/accounts-receivable/customer/' }),
+			params({ restObject: '/objects/accounts-receivable/customer/' }),
 			[page([{ key: '1', audit: { modifiedDateTime: '2026-04-30T10:00:00Z' } }])],
 		);
 		expect(await poll(ctx)).toBeNull();
@@ -321,7 +320,7 @@ describe('REST trigger: later polls', () => {
 
 	it('rejects an object path that is not valid', async () => {
 		for (const objectPath of ['', 'customer', 'a/../b', 'a/b c']) {
-			const { ctx } = createPollContext(params({ module: 'anyObject', objectPath }), []);
+			const { ctx } = createPollContext(params({ restObject: objectPath }), []);
 			await expect(poll(ctx)).rejects.toThrow(NodeOperationError);
 		}
 	});

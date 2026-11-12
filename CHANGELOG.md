@@ -26,7 +26,9 @@
 ### REST API
 
 - OAuth2 is the first and default authentication of the node.
-- One resource for each REST module, plus Custom Object and Any Object for paths that you type.
+- One resource for each REST module, plus Custom Object.
+- The Object picker is a resource locator. **From List** searches the catalog objects of the module by name and path, without an API call. **By Path** takes any object path. Custom Object lists the custom objects of the company from the model service (one API transaction every 10 minutes). Any Object is removed, because By Path covers it. The node description is much smaller, because it no longer holds one object list for each module.
+- The Action picker of Run Action is a resource locator: the catalog actions of the object, or an action name that you type.
 - Operations: Create, Delete, Get, Get Many, Run Action and Update. The node checks the operation against the catalog.
 - Fields come from the model service at run time, also custom fields. The node keeps each model for 10 minutes.
 - Get and Get Many return a default field set for each object. Additional fields and Return All Fields change the set.
@@ -58,5 +60,6 @@
 ### Trigger
 
 - Sage Intacct Trigger: a polling trigger for created, or created or updated, records of one object. It uses the REST query service or the XML `query` function, and keeps a timestamp mark from Sage Intacct.
-- The REST object list of the trigger shows only objects with the audit timestamp field of the event. The catalog lists these fields for each object. Any Object (Enter Path) stays for other objects.
-- The trigger skips records with an empty timestamp in the first poll and in manual mode. Any Object (Enter Path) is the last entry of the Module list. The object path uses the same check as the REST resources.
+- The REST object list of the trigger shows only objects with the audit timestamp field of the event. The catalog lists these fields for each object.
+- The REST object of the trigger is one resource locator without a Module parameter. **From List** searches the catalog objects of all modules. **By Path** takes the path of any other object, for example a custom object.
+- The trigger skips records with an empty timestamp in the first poll and in manual mode. The object path uses the same check as the REST resources.
