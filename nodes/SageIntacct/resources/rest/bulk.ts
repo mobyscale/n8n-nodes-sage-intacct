@@ -5,6 +5,7 @@ import { randomUUID } from 'node:crypto';
 import { markWritten, readBatchSize } from '../../shared/bulk';
 import type { RestOperation } from '../../shared/restObject';
 import { assertOperationSupported, getRestTarget } from '../../shared/restObject';
+import { markFailedWrite } from '../../transport/possiblyWritten';
 import { IDEMPOTENCY_KEY_HEADER, restRequest, toRestApiError } from '../../transport/rest';
 import type { BulkItemOutcome, BulkOperationContext, OperationResult } from '../types';
 import { objectPath, readKey, readRestOptions, readWriteBody, resultOf } from './operations';
@@ -126,7 +127,8 @@ export async function runComposite(
 			}
 			const status = Number(result['ia::status']);
 			if (status >= 400 || firstError(result)) {
-				outcomes.set(entry, { error: subRequestError(ctx, result, entry.itemIndex) });
+				const error = subRequestError(ctx, result, entry.itemIndex);
+				outcomes.set(entry, { error: markFailedWrite(error, { write: isWrite(entry.request) }) });
 				return;
 			}
 			const value = result['ia::result'];

@@ -88,6 +88,24 @@ describe('xmlRequest', () => {
 		);
 	});
 
+	it('marks a write that Sage Intacct possibly did, but not a read', async () => {
+		const reset = Object.assign(new Error('socket hang up'), { code: 'ETIMEDOUT' });
+		for (const response of [reply('', 504), reset]) {
+			const { ctx } = createContext([response]);
+			const caught = (await xmlRequest
+				.call(ctx, { functions: [fn()], write: true })
+				.catch((value: unknown) => value)) as NodeApiError;
+			expect(caught.context.possiblyWritten).toBe(true);
+			expect(caught.description).toMatch(/^Sage Intacct may have done this write\./);
+		}
+
+		const read = createContext(Array.from({ length: 6 }, () => reply('', 504)));
+		const readError = (await xmlRequest
+			.call(read.ctx, { functions: [fn()] })
+			.catch((value: unknown) => value)) as NodeApiError;
+		expect(readError.context.possiblyWritten).toBeUndefined();
+	});
+
 	it('retries a throttled response', async () => {
 		const throttled = `<response>${control()}<operation>${auth()}<result><status>failure</status><function>readByQuery</function><controlid>f1</controlid>${error('GW-0010', 'Rate limit exceeded')}</result></operation></response>`;
 		const { ctx } = createContext([reply(throttled), reply(successBody)]);
