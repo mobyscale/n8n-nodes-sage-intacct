@@ -80,6 +80,15 @@ node scripts/generate-catalog.mjs --spec <path-or-url> --map <path-or-url>
 
 The script prints the object counts and the SHA-256 of each source. The output has no timestamp and is sorted. A new run on the same sources gives no diff.
 
+After each catalog update, also regenerate the object reference page `docs/rest-objects.md`:
+
+```bash
+node scripts/generate-docs.mjs           # writes docs/rest-objects.md from the catalog
+node scripts/generate-docs.mjs --check   # fails when the page is not up to date
+```
+
+Do not edit `docs/rest-objects.md` by hand.
+
 The catalog has these parts:
 
 - `modules`: the module key (first path segment) and the display name from the spec tag groups.
