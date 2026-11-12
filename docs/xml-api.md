@@ -157,3 +157,10 @@ In a Read By Query string, write dates as `MM/DD/YYYY`, quote text with single q
 ## Custom XML Function
 
 Sends one XML function that you write, for example a `readByQuery` element. n8n adds the function element, the control block and the authentication. Turn on **Write Operation** for functions that change data.
+
+The node rejects custom XML that:
+
+- Has more or fewer than one root element, an XML declaration or a DOCTYPE.
+- Is a `<function>` or a `<request>` element. Write only the content of the function.
+- Contains `<!--n8n:`. The credential uses these placeholders.
+- Calls `getAPISession`. The session ID is a credential. The credential gets and keeps the session, so the node does not show it in the output.

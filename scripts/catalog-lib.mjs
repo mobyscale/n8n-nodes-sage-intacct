@@ -6,6 +6,8 @@ const NAME_FIELDS = ['name', 'description', 'title'];
 const MAX_EXTRA_FIELDS = 6;
 const MAX_DESCRIPTION = 200;
 const FORBIDDEN = /nsp::|platform-apps/;
+// The session service returns a credential that could reach the output of a workflow.
+const EXCLUDED_SERVICES = new Set(['/services/core/session/id']);
 
 export function containsForbidden(value) {
 	return FORBIDDEN.test(typeof value === 'string' ? value : JSON.stringify(value));
@@ -316,6 +318,7 @@ export function buildCatalog(spec, objectMapMarkdown, sourceInfo = {}) {
 	const services = [];
 	for (const [servicePath, item] of Object.entries(spec.paths)) {
 		if (!servicePath.startsWith('/services/') || containsForbidden(servicePath)) continue;
+		if (EXCLUDED_SERVICES.has(servicePath)) continue;
 		for (const method of ['get', 'post']) {
 			if (!item[method]) continue;
 			services.push(buildService(spec, servicePath, method, item));

@@ -314,7 +314,7 @@ describe('catalog helpers', () => {
 		expect(flat.required).toEqual([]);
 	});
 
-	it('builds a catalog from a small spec and skips custom objects', () => {
+	it('builds a catalog from a small spec and skips custom objects and the session service', () => {
 		const item = (method: string, summary: string, tag: string) => ({
 			[method]: { summary, tags: [tag] },
 		});
@@ -361,6 +361,7 @@ describe('catalog helpers', () => {
 					},
 				},
 				'/services/core/query': item('post', 'Query an object', 'AP_Bills'),
+				'/services/core/session/id': item('get', 'Get an XML API session ID', 'AP_Bills'),
 			},
 		};
 		const catalog = buildCatalog(spec, '| Bills | APBILL | [accounts-payable/bill](/x) |');

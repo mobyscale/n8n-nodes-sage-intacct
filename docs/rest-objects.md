@@ -707,7 +707,7 @@ Resource: `time`. Objects: 6.
 
 ## Services
 
-The **Service** resource calls these 46 services. See [REST API](rest-api.md#services).
+The **Service** resource calls these 45 services. See [REST API](rest-api.md#services).
 
 | Path | Method | Summary | Query parameters | Body fields |
 | --- | --- | --- | --- | --- |
@@ -742,7 +742,6 @@ The **Service** resource calls these 46 services. See [REST API](rest-api.md#ser
 | `services/core/export` | POST | Export objects |  | `fileType`, `query` |
 | `services/core/model` | GET | Get an object model definition | `name`, `type`, `version`, `schema`, `description`, `filter`, `descriptionFilter`, `tags` |  |
 | `services/core/query` | POST | Query an object |  | `object`, `fields`, `filters`, `filterExpression`, `filterParameters`, `orderBy`, `start`, `size` |
-| `services/core/session/id` | GET | Get an XML API session ID |  |  |
 | `services/core/view` | POST | Execute a view |  | `key` (required), `viewType` (required), `filterParameters`, `start`, `size` |
 | `services/reports/cancel` | POST | Cancel a report |  | `reportId` (required), `outputType` (required), `outputLocation` (required) |
 | `services/reports/cash-management/bank-register` | POST | Run the bank register report |  | `title1`, `title2`, `footerText`, `scheduledReportDate`, `reportName` (required), `outputType`, `outputLocation`, `cloudStoreParameters`, `parameters` |
