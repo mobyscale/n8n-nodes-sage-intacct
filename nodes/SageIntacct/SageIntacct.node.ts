@@ -1,0 +1,119 @@
+import type {
+	IExecuteFunctions,
+	INodeCredentialDescription,
+	INodeExecutionData,
+	INodeProperties,
+	INodePropertyOptions,
+	INodeType,
+	INodeTypeDescription,
+} from 'n8n-workflow';
+import { NodeConnectionTypes, NodeOperationError } from 'n8n-workflow';
+
+import { resources } from './resources';
+import type { Authentication } from './resources/types';
+import { toNodeError } from './shared/errors';
+import { toExecutionData } from './shared/utils';
+
+const resourceMap = new Map(resources.map((resource) => [resource.option.value, resource]));
+
+const AUTHENTICATIONS: Array<{
+	value: Authentication;
+	name: string;
+	credential: string;
+}> = [
+	{ value: 'webServices', name: 'Web Services (XML)', credential: 'sageIntacctApi' },
+];
+
+const availableAuthentications = AUTHENTICATIONS.filter((authentication) =>
+	resources.some((resource) => resource.authentications.includes(authentication.value)),
+);
+
+const credentials: INodeCredentialDescription[] = availableAuthentications.map(
+	(authentication) => ({
+		name: authentication.credential,
+		required: true,
+		displayOptions: { show: { authentication: [authentication.value] } },
+	}),
+);
+
+function resourceOptions(authentication: Authentication): INodePropertyOptions[] {
+	return resources
+		.filter((resource) => resource.authentications.includes(authentication))
+		.map((resource) => resource.option);
+}
+
+// Each authentication has its own resource list, because the REST API and the XML API do not
+// support the same resources.
+const resourceProperties: INodeProperties[] = [
+	{
+		displayName: 'Resource',
+		name: 'resource',
+		type: 'options',
+		noDataExpression: true,
+		displayOptions: { show: { authentication: ['webServices'] } },
+		options: resourceOptions('webServices'),
+		default: 'customXml',
+	},
+];
+
+export class SageIntacct implements INodeType {
+	description: INodeTypeDescription = {
+		displayName: 'Sage Intacct',
+		name: 'sageIntacct',
+		icon: { light: 'file:sage-intacct.svg', dark: 'file:sage-intacct.svg' },
+		group: ['transform'],
+		version: 1,
+		subtitle: '={{$parameter["operation"] + ": " + $parameter["resource"]}}',
+		description: 'Work with Sage Intacct data through the REST API and the XML Web Services API',
+		defaults: { name: 'Sage Intacct' },
+		usableAsTool: true,
+		inputs: [NodeConnectionTypes.Main],
+		outputs: [NodeConnectionTypes.Main],
+		credentials,
+		properties: [
+			{
+				displayName: 'Authentication',
+				name: 'authentication',
+				type: 'options',
+				options: availableAuthentications.map(({ name, value }) => ({ name, value })),
+				default: 'webServices',
+			},
+			...resourceProperties,
+			...resources.flatMap((resource) => resource.description),
+		],
+	};
+
+	async execute(this: IExecuteFunctions): Promise<INodeExecutionData[][]> {
+		const items = this.getInputData();
+		const output: INodeExecutionData[] = [];
+
+		for (let itemIndex = 0; itemIndex < items.length; itemIndex++) {
+			try {
+				const authentication = this.getNodeParameter('authentication', itemIndex) as Authentication;
+				const resourceName = this.getNodeParameter('resource', itemIndex) as string;
+				const operationName = this.getNodeParameter('operation', itemIndex) as string;
+				const resource = resourceMap.get(resourceName);
+				const handler = resource?.operations[operationName];
+				if (!resource || !handler || !resource.authentications.includes(authentication)) {
+					throw new NodeOperationError(
+						this.getNode(),
+						`The operation "${operationName}" is not supported for "${resourceName}"`,
+						{ itemIndex },
+					);
+				}
+
+				const result = await handler.call(this, { itemIndex, authentication });
+				output.push(...toExecutionData(result, itemIndex));
+			} catch (error) {
+				const nodeError = toNodeError(this.getNode(), error, itemIndex);
+				if (this.continueOnFail()) {
+					output.push({ json: { error: nodeError.message }, pairedItem: { item: itemIndex } });
+					continue;
+				}
+				throw nodeError;
+			}
+		}
+
+		return [output];
+	}
+}
