@@ -35,10 +35,20 @@ The package is meant for n8n Cloud verification (`"strict": true` in `package.js
 
 `npm run test:integration` runs tests against a real Sage Intacct company. CI does not run them. Sage Intacct counts each call as an API transaction, so run them only with explicit approval of the maintainer.
 
-- The tests are read-only by default and make few calls.
-- Write tests run only with `RUN_WRITE_TESTS=true`.
-- A write test acts only on records that the test created. The records have the prefix `__n8n-test-<timestamp>`. The test removes them at the end.
+Setup:
+
+1. Copy `.env.example` to `.env`. Git ignores `.env`. Never commit it.
+2. Fill in the five required XML values (`INTACCT_SENDER_ID`, `INTACCT_SENDER_PASSWORD`, `INTACCT_COMPANY_ID`, `INTACCT_USER_ID`, `INTACCT_USER_PASSWORD`). For the REST tests, fill in `INTACCT_OAUTH_ACCESS_TOKEN`. You get this REST access token by hand with the OAuth 2.0 flow. The harness sends it as a bearer token and does not renew it.
+3. Run `npm run test:integration`.
+
+A group of tests runs only when its values are present. Without a `.env` file, all suites are skipped.
+
+- The tests are read-only by default. A read-only run makes about 8 to 10 API calls: one session call, one call for each read test, and one shared `lookup` call.
+- Write tests run only with `RUN_WRITE_TESTS=true`. They create, change, read and delete one `CLASS` record. The ID and the name of the record start with `__n8n-test-<timestamp>`. The timestamp is in base 36, because a `CLASS` ID has at most 20 characters. `afterAll` deletes the record, also when a test fails. The write tests add about 5 calls.
 - Never read, change or delete other records.
+- The tests check the structure of the results (types, keys, arrays). They never check or print values.
+- The harness (`test/integration/harness.ts`) builds a fake n8n context and sends each request with `fetch`. It uses the real credential class for the XML session and the XML placeholders. The test setup prints the number of HTTP calls after each file. The last number is the total of the run.
+- The lint rules do not allow `process` or `fs` in test files. So `vitest.integration.config.mts` reads `.env` and passes the values to the tests with `provide`.
 
 ## Forbidden-term guard
 
