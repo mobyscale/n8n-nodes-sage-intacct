@@ -88,6 +88,7 @@ describe('REST description', () => {
 		);
 		expect(operation?.options?.map((option) => option.name)).toEqual([
 			'Create',
+			'Create or Update',
 			'Delete',
 			'Get',
 			'Get Many',

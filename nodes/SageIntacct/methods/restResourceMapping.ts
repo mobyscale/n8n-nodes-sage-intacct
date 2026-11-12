@@ -94,8 +94,8 @@ function loadReferenceValues(ctx: ILoadOptionsFunctions): boolean {
 }
 
 /**
- * Fields for Create and Update from the model service. Read-only fields are left out. Update also
- * leaves out fields that cannot change after create. Required fields come from the catalog and the
+ * Fields for Create, Update and Create or Update from the model service. Read-only fields are left
+ * out. Update also leaves out fields that cannot change after create. Required fields come from the catalog and the
  * model. The spec says that the model service always returns required: false, so the catalog is the
  * main source. With Load Reference Values, the ID field of a small dimension, for example
  * `department.id`, shows the values of the dimension.
@@ -111,7 +111,7 @@ export async function getRestRecordFields(
 		(field) => !field.readOnly && (operation !== 'update' || field.mutable),
 	);
 	const required =
-		operation === 'create'
+		operation === 'create' || operation === 'upsert'
 			? requiredFieldPaths(
 					[
 						...(getObject(path)?.requiredFields ?? []),
@@ -132,7 +132,16 @@ export async function getRestRecordFields(
 			),
 		)
 		.sort((a, b) => Number(b.required) - Number(a.required) || a.id.localeCompare(b.id));
-	return { fields };
+	return { fields: operation === 'upsert' ? fields.map(toMatchField) : fields };
+}
+
+/** Create or Update can match on each field with one value. The `id` field is the default. */
+function toMatchField(field: ResourceMapperField): ResourceMapperField {
+	return {
+		...field,
+		canBeUsedToMatch: field.type !== 'array' && field.type !== 'object',
+		defaultMatch: field.id === 'id',
+	};
 }
 
 /** The mapper type of an action field. Text fields with a name that ends in "Date" use the date picker. */
