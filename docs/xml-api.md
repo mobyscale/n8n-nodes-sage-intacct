@@ -1,0 +1,143 @@
+# XML Web Services API
+
+These resources use the **Web Services (XML)** authentication and the **Sage Intacct API (XML Web Services)** credential. See [Credentials](credentials.md).
+
+| Resource            | Use                                                                        |
+| ------------------- | -------------------------------------------------------------------------- |
+| Record              | Get, create, update and delete records of any object. Read object metadata |
+| Custom XML Function | Send one XML function that you write yourself                              |
+
+## Objects, fields and custom data
+
+The node does not contain a list of objects or fields for the XML API. It reads them from your company at run time:
+
+- The **Object** picker runs the `inspect` function for all objects (`*`). The list shows standard objects and custom objects. You can also enter an object name in **By Name** mode, for example `CUSTOMER` or `SODOCUMENT`.
+- Field pickers, filter fields, sort fields and the Create and Update field mapper run the `lookup` function for the selected object. The result includes custom fields.
+- Field IDs with a dot, for example `DISPLAYCONTACT.EMAIL1`, are nested fields. The node writes them as nested XML elements, for example `<DISPLAYCONTACT><EMAIL1>...</EMAIL1></DISPLAYCONTACT>`.
+
+### API transaction cost
+
+Each `inspect` and `lookup` call is an API transaction. The node keeps the results in memory for 10 minutes for each credential, object and document type. A change to the fields of an object in Sage Intacct can take up to 10 minutes to show in n8n. A restart of n8n clears the memory.
+
+Operations that use the field types (**Convert Types**) or all fields of an object also run `lookup`. The same 10 minute memory applies.
+
+## Record
+
+### Object and Document Type
+
+All Record operations except **List Objects** use the **Object** parameter.
+
+Transaction objects such as `SODOCUMENT` and `PODOCUMENT` have a transaction definition. Enter it in the **Document Type** option (`docparid`). The fields of a transaction object can be different for each document type.
+
+### Get
+
+Reads one record:
+
+- **Record Number**: the `read` function with the `RECORDNO` of the record.
+- **Name or ID**: the `readByName` function with the value of the name or ID field of the object, for example the `CUSTOMERID` of a customer.
+
+The node returns all fields (`*`). Use the **Fields** option to return only some fields. If no record is found, the item fails.
+
+### Get Many
+
+Reads many records. Use **Return All** or **Limit** (default 50). Each page is one API transaction. The **Page Size** option sets the number of records in one page (default 1000, maximum 2000).
+
+**Filters** holds a list of conditions. **Match** sets whether a record must match all conditions or any condition.
+
+| Operator                            | Value                           |
+| ----------------------------------- | ------------------------------- |
+| Equal, Not Equal                    | One value                       |
+| Less Than, Less Than or Equal       | One value                       |
+| Greater Than, Greater Than or Equal | One value                       |
+| Like, Not Like                      | One value. `%` matches any text |
+| In, Not In                          | Values separated by commas      |
+| Between                             | **Value** and **To Value**      |
+| Is Empty, Is Not Empty              | No value                        |
+
+Write dates as `YYYY-MM-DD` or `MM/DD/YYYY`. The node converts ISO dates to the Sage Intacct format `MM/DD/YYYY` (and `MM/DD/YYYY HH:MM:SS` for date and time fields). There is no time zone conversion.
+
+The **Filter (JSON)** option takes a filter tree for complex conditions. A record must match the Filters and the Filter (JSON). The tree has these nodes:
+
+```json
+{
+	"and": [
+		{ "field": "STATUS", "op": "equalto", "value": "active" },
+		{
+			"or": [
+				{ "field": "NAME", "op": "like", "value": "Example%" },
+				{ "field": "CUSTOMERID", "op": "in", "values": ["C-0001", "C-0002"] }
+			]
+		},
+		{ "field": "WHENMODIFIED", "op": "between", "values": ["01/01/2026", "01/31/2026"] },
+		{ "field": "DISPLAYCONTACT.EMAIL1", "op": "isnotnull" }
+	]
+}
+```
+
+Operators: `equalto`, `notequalto`, `lessthan`, `lessthanorequalto`, `greaterthan`, `greaterthanorequalto`, `like`, `notlike` (with `value`), `in`, `notin`, `between` (with `values`), `isnull`, `isnotnull` (no value). An `and` or `or` node needs at least two children.
+
+**Sort** sets the order of the records. You can add more than one rule.
+
+#### API Function
+
+| Function               | Paging                                            | Notes                                                                            |
+| ---------------------- | ------------------------------------------------- | -------------------------------------------------------------------------------- |
+| Query (default)        | `offset` paging                                   | Supports Sort, Case Insensitive and Show Private. Needs a field list (see below) |
+| Read By Query (legacy) | `readByQuery`, then `readMore` with the result ID | No Sort. Returns all fields (`*`) if you do not set fields                       |
+
+The `query` function needs a list of fields. If you do not set the **Fields** option, the node runs `lookup` and selects all fields of the object.
+
+Some objects do not support the `query` function, or do not support all of their fields in it. If Sage Intacct rejects a query, set **API Function** to **Read By Query**. The node then converts the filter to the legacy query string, for example `(STATUS = 'active' AND CUSTOMERID IN ('C-0001','C-0002'))`. It escapes backslashes and single quotes in values. The legacy syntax has no "not equal" operator, so the node writes `NOT (FIELD = 'value')`.
+
+### Create and Update
+
+**Fields** is a field mapper. It loads the writable fields of the object from `lookup`:
+
+- Required fields of the object are required in Create.
+- Update adds `RECORDNO`. The node identifies the record to update by `RECORDNO`, so this field is required.
+- Empty mapper values are not sent. To clear a field, set it to an empty string in **Additional Fields (JSON)**.
+- Dates from the date picker are written as `MM/DD/YYYY`, without a time zone conversion. Date and time (`TIMESTAMP`) fields are text fields in the mapper. Write them in the Sage Intacct format.
+
+**Additional Fields (JSON)** is an object with more fields. Its values replace mapper values with the same name. Nested objects become nested XML elements. An array becomes repeated elements, for example for transaction lines.
+
+The output of each item is the record that Sage Intacct returns, usually with the `RECORDNO` of the record.
+
+### Delete
+
+**Record Numbers** holds the `RECORDNO` of each record to delete. Separate more than one with commas (maximum 100 for each item).
+
+### Bulk and Batch Size
+
+Create, Update and Delete send many input items in one XML request. The **Batch Size** option sets the number of items in one request (default 50, maximum 100). Each request is one API transaction for each function in it.
+
+- The request has no transaction (`transaction="false"`). Each function has its own result. A failed item does not stop the other items of the batch.
+- The node sends `uniqueid=true`, so Sage Intacct rejects a second copy of the same request. The node does not send a write again after a network error.
+- The node maps each function result to its input item by the control ID. Each output item keeps its paired item.
+- With **Continue On Fail**, a failed item returns `error` and `description`. The description holds the Sage Intacct error number and text. Without it, the node stops at the first failed item after it sent all batches.
+- The object can be different for each item.
+
+### Get Fields
+
+Returns the field definitions from `lookup`, one item for each field: `id`, `label`, `description`, `required`, `readOnly`, `dataType`, `validValues` and `isCustom` (if Sage Intacct sends it). The **Include Relationships** option adds one item for each relationship with `kind` set to `relationship`.
+
+### List Objects
+
+Returns the objects of the company from `inspect`, one item for each object with `name` and `label`.
+
+### Convert Types
+
+Sage Intacct sends all values as text. With **Convert Types** (default on), the node uses the field types from `lookup`:
+
+| Intacct type                                | n8n value                           |
+| ------------------------------------------- | ----------------------------------- |
+| INTEGER, DECIMAL, CURRENCY, PERCENT, NUMBER | Number                              |
+| BOOLEAN                                     | `true` or `false`                   |
+| DATE                                        | `YYYY-MM-DD`                        |
+| TIMESTAMP                                   | `YYYY-MM-DDTHH:MM:SS`, no time zone |
+| Other                                       | Text                                |
+
+Numbers with more than 15 digits stay text, because they can lose precision. Turn the option off to keep all values as Sage Intacct sends them. This also saves the `lookup` call.
+
+## Custom XML Function
+
+Sends one XML function that you write, for example a `readByQuery` element. n8n adds the function element, the control block and the authentication. Turn on **Write Operation** for functions that change data.
