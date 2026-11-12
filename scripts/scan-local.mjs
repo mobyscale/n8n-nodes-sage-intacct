@@ -21,7 +21,8 @@ try {
 
 	const extractDir = join(tmp, 'extracted');
 	mkdirSync(extractDir);
-	execFileSync('tar', ['-xzf', join(tmp, filename), '-C', extractDir]);
+	// Relative paths, because GNU tar on Windows reads a drive letter as a remote host.
+	execFileSync('tar', ['-xzf', filename, '-C', 'extracted'], { cwd: tmp });
 
 	const packageDir = join(extractDir, readdirSync(extractDir)[0]);
 	const result = await analyzePackage(packageDir, ['**/*.js', 'package.json']);
