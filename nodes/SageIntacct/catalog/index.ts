@@ -1,0 +1,80 @@
+import catalogData from './catalog.json';
+
+export type CatalogModule = { key: string; name: string };
+
+export type CatalogActionField = {
+	name: string;
+	type: string;
+	required: boolean;
+	description?: string;
+};
+
+export type CatalogAction = {
+	name: string;
+	path: string;
+	summary: string;
+	fields: CatalogActionField[];
+};
+
+export type CatalogOperation = 'get' | 'getMany' | 'create' | 'update' | 'delete';
+
+export type CatalogObject = {
+	path: string;
+	module: string;
+	name: string;
+	description: string;
+	xmlObject?: string;
+	operations: CatalogOperation[];
+	keyField: string;
+	idField?: string;
+	defaultFields: string[];
+	actions: CatalogAction[];
+};
+
+export type CatalogService = { path: string; method: 'GET' | 'POST'; summary: string };
+
+type CatalogFile = {
+	source: {
+		specVersion: string;
+		specSha256: string;
+		mapSha256: string;
+		generatedFrom: { spec: string; map: string };
+	};
+	modules: CatalogModule[];
+	objects: CatalogObject[];
+	services: CatalogService[];
+};
+
+const catalog = catalogData as CatalogFile;
+
+const objectsByPath = new Map(catalog.objects.map((object) => [object.path, object]));
+const objectsByXmlName = new Map<string, CatalogObject>();
+for (const object of catalog.objects) {
+	if (object.xmlObject) objectsByXmlName.set(object.xmlObject.toUpperCase(), object);
+}
+
+export function getModules(): CatalogModule[] {
+	return catalog.modules;
+}
+
+export function getObjects(moduleKey?: string): CatalogObject[] {
+	return moduleKey
+		? catalog.objects.filter((object) => object.module === moduleKey)
+		: catalog.objects;
+}
+
+export function getObject(path: string): CatalogObject | undefined {
+	return objectsByPath.get(path);
+}
+
+export function findObjectByXmlName(name: string): CatalogObject | undefined {
+	return objectsByXmlName.get(name.toUpperCase());
+}
+
+export function isStandardXmlObject(name: string): boolean {
+	return objectsByXmlName.has(name.toUpperCase());
+}
+
+export function getServices(): CatalogService[] {
+	return catalog.services;
+}

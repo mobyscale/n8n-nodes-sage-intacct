@@ -68,3 +68,26 @@ Read `CLAUDE.md` before you change code. The main rules:
 - Run `npm run lint`, `npm run build`, `npm run scan` and `npm test` before each commit.
 - This is a public package. Never write company data, custom objects or custom field names in code, tests, docs, commits or pull requests. Use placeholders such as `My Company` and `C-0001`.
 - Write in Simplified Technical English. Do not use em dashes.
+
+## Spec catalog
+
+`nodes/SageIntacct/catalog/catalog.json` lists the standard REST objects. The node uses it for the Module, Object and Operation pickers. A script builds it from two public sources: the Sage Intacct REST OpenAPI spec and the XML-to-REST object map. The raw spec is not committed.
+
+```bash
+node scripts/generate-catalog.mjs                                  # downloads both sources
+node scripts/generate-catalog.mjs --spec <path-or-url> --map <path-or-url>
+```
+
+The script prints the object counts and the SHA-256 of each source. The output has no timestamp and is sorted. A new run on the same sources gives no diff.
+
+The catalog has these parts:
+
+- `modules`: the module key (first path segment) and the display name from the spec tag groups.
+- `objects`: path, name, description, XML object name, operations, key and ID fields, default fields and workflow actions with their request fields.
+- `services`: each `/services/...` path.
+
+`nodes/SageIntacct/catalog/index.ts` has the typed accessors.
+
+Default fields for Get and Get Many come from the response schema of the GET-by-key operation. The order is `key`, `id`, the first of `name`, `description` or `title`, `status`, up to six more top-level scalar fields (names with `total`, `amount`, `currency` or `state`, then names that end in `Date`, then names that end in `Number`), `audit.modifiedDateTime` and `href`. Only fields in the schema are used.
+
+The catalog never has custom objects. The script excludes each path, object, field and example that contains `nsp::` or `platform-apps`. The node reads custom objects and fields at run time from `/services/core/model`.
