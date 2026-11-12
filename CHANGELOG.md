@@ -74,6 +74,7 @@
 - When the response shows that no function ran (throttled, or a failed session), the next try has a new control ID, so `uniqueid=true` does not reject it.
 - XML credentials of the same company share one concurrency limit. The lowest Max Concurrent Requests of these credentials applies.
 - Custom XML Function rejects `getAPISession`. The catalog does not list the REST session service `services/core/session/id`. A session ID is a credential and must not go to the node output.
+- Record Get Many and Query Run stop with an error when Read By Query runs with All Entities or Selected Entities. The node signs in again for each entity, and the docs do not confirm that `readMore` works after a new sign-in. The Query function and Current Entity do not change.
 
 ### Trigger
 

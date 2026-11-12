@@ -104,6 +104,8 @@ The `query` function needs a list of fields. If you do not set the **Field Names
 
 Some objects do not support the `query` function, or do not support all of their fields in it. If Sage Intacct rejects a query, set **API Function** to **Read By Query**. The node then converts the filter to the legacy query string, for example `(STATUS = 'active' AND CUSTOMERID IN ('C-0001','C-0002'))`. It escapes backslashes and single quotes in values. The legacy syntax has no "not equal" operator, so the node writes `NOT (FIELD = 'value')`.
 
+Read By Query does not work with **All Entities** or **Selected Entities**. The node stops with an error before it sends a request. The node signs in again for each entity, and the Sage Intacct docs do not confirm that `readMore` works with a result ID of a different sign-in. Use the Query function, or set **Entities** to **Current Entity**.
+
 ### Create and Update
 
 **Fields** is a field mapper. It loads the writable fields of the object from `lookup`:
@@ -199,7 +201,7 @@ The **Run** operation is for advanced users. It sends the filter as you write it
 | Sort      | The **Sort** option                                                                     | Not supported                                                                        |
 | Paging    | `offset`                                                                                | `readMore` with the result ID                                                        |
 
-Both functions use **Return All** or **Limit**, and the **Page Size** option (maximum 2000). Each page is one API transaction. Use the **Document Type** option for transaction objects. The **Entities** parameter runs the query in many entities. See [Across entities](multi-entity.md).
+Both functions use **Return All** or **Limit**, and the **Page Size** option (maximum 2000). Each page is one API transaction. Use the **Document Type** option for transaction objects. The **Entities** parameter runs the query in many entities. Only the Query function supports All Entities and Selected Entities. See [Across entities](multi-entity.md).
 
 In a Read By Query string, write dates as `MM/DD/YYYY`, quote text with single quotes and escape a single quote in a value with a backslash, for example `NAME = 'Example\'s Customer'`.
 

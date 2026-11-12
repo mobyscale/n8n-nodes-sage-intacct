@@ -21,6 +21,8 @@ The **Entities** parameter is on these operations:
 
 **Selected Entities** has a picker for each entity. **From List** shows the entities of the company, also inactive entities. **By ID** takes an entity ID, for example `E100`. **Entity IDs (Comma-Separated)** takes more IDs, for example `E100, E200`, also from an expression. The node reads each entity one time, in the order of the parameters.
 
+On the XML Record and Query resources, All Entities and Selected Entities work only with the Query function. With Read By Query, the node stops with an error before it sends a request, because the Sage Intacct docs do not confirm that `readMore` paging works after a new sign-in to an entity.
+
 ## Output
 
 Each output item gets the field `entityId`. With **All Entities**, the item also gets `entityName`. With **Selected Entities**, the node does not read the names, because that is one more API transaction.

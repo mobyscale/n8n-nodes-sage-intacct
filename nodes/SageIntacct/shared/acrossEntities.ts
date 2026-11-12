@@ -172,16 +172,40 @@ function entityFields(entity: TargetEntity): IDataObject {
 }
 
 /**
+ * The error of Read By Query with All Entities or Selected Entities. Sage Intacct possibly keeps the
+ * result ID of `readMore` for one session only, and the node signs in again for each entity.
+ */
+export function readByQueryAcrossEntitiesError(
+	ctx: Pick<IExecuteFunctions, 'getNode'>,
+	itemIndex: number,
+): NodeOperationError {
+	return new NodeOperationError(
+		ctx.getNode(),
+		'Read By Query does not work with All Entities or Selected Entities',
+		{
+			itemIndex,
+			description:
+				'Use the Query function, or set Entities to Current Entity. The readMore paging of Read By Query is not confirmed for entity sign-ins.',
+		},
+	);
+}
+
+/**
  * Runs a read handler once in each entity of the Entities parameter, one entity after the other.
  * Each output item gets the entity ID, and the entity name when the node knows it. Current Entity
- * runs the handler once, without a change.
+ * runs the handler once, without a change. `assertSupported` runs before the first request, only
+ * for All Entities and Selected Entities.
  */
-export function acrossEntities(handler: OperationHandler): OperationHandler {
+export function acrossEntities(
+	handler: OperationHandler,
+	assertSupported?: (ctx: IExecuteFunctions, itemIndex: number) => void,
+): OperationHandler {
 	return async function (this: IExecuteFunctions, context: OperationContext) {
 		const { itemIndex } = context;
 		const mode = this.getNodeParameter('entityMode', itemIndex, 'current') as string;
 		if (mode !== 'all' && mode !== 'selected') return await handler.call(this, context);
 
+		assertSupported?.(this, itemIndex);
 		await assertTopLevel(this, context);
 		const targets = await readTargets(this, mode, context);
 		const skipErrors = this.getNodeParameter('skipEntityErrors', itemIndex, false) === true;
