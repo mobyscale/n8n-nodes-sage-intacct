@@ -20,7 +20,10 @@ Sage Intacct limits the number of requests for each company. The credential has 
 
 When Sage Intacct throttles a request, the node waits and tries again. The wait time grows with each try. After the last try, the node returns the error.
 
-Details follow in a later release.
+The node also tries again after a gateway error (HTTP 502, 503 or 504) or a network error, but only when a second try cannot write the data two times:
+
+- REST API: reads and deletes are safe. Each POST and PATCH write has an `Idempotency-Key` header with one key for all tries of the request. Sage Intacct returns the first response again for the same key. See [REST API](rest-api.md#retries-and-idempotency-key).
+- XML API: the node does not send a write again after a network error. Writes use `uniqueid=true` and a stable control ID, so Sage Intacct rejects a second copy of the same request. See [XML Web Services API](xml-api.md).
 
 ## Custom fields and objects
 

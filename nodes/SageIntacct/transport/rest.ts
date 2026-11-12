@@ -10,6 +10,7 @@ import type {
 	JsonObject,
 } from 'n8n-workflow';
 import { NodeApiError, NodeOperationError, sleep } from 'n8n-workflow';
+import { randomUUID } from 'node:crypto';
 import {
 	getRetryDelayMs,
 	isRetryableNetworkError,
@@ -24,6 +25,7 @@ export type RestContext =
 export const REST_BASE_URL = 'https://api.intacct.com/ia/api/v1';
 export const REST_CREDENTIAL_TYPE = 'sageIntacctOAuth2Api';
 export const DEFAULT_MAX_CONCURRENT_REQUESTS = 2;
+export const IDEMPOTENCY_KEY_HEADER = 'Idempotency-Key';
 
 const LIMIT_CACHE_TTL_MS = 60_000;
 const limitCache = new Map<string, { limit: number; expiresAt: number }>();
@@ -36,6 +38,11 @@ export interface RestRequestOptions {
 	itemIndex?: number;
 	/** Set to true for a POST request that is safe to send again, such as a query. */
 	idempotent?: boolean;
+	/**
+	 * The Idempotency-Key of a POST or PATCH write. The node makes one when it is not set. Sage Intacct
+	 * returns the first response again for a request with the same key, so a retry cannot write twice.
+	 */
+	idempotencyKey?: string;
 	/** Returns the body as a Buffer and accepts any content type, for example for a file download. */
 	binaryResponse?: boolean;
 	/** Set to false to get a redirect response instead of the response of the redirect target. */
@@ -59,7 +66,18 @@ export function assertValidPath(ctx: RestContext, path: string, itemIndex?: numb
 	}
 }
 
-function isIdempotent(options: RestRequestOptions): boolean {
+/**
+ * The key for a POST or PATCH write. Sage Intacct rejects the header on GET and DELETE. A request that
+ * is idempotent by itself, such as a query, does not need a key.
+ */
+function getIdempotencyKey(options: RestRequestOptions): string | undefined {
+	if (options.method !== 'POST' && options.method !== 'PATCH') return undefined;
+	if (options.idempotencyKey) return options.idempotencyKey;
+	return options.idempotent === true ? undefined : randomUUID();
+}
+
+function isIdempotent(options: RestRequestOptions, idempotencyKey: string | undefined): boolean {
+	if (idempotencyKey) return true;
 	return options.idempotent ?? options.method !== 'POST';
 }
 
@@ -144,7 +162,8 @@ export async function restRequestFull(
 	options: RestRequestOptions,
 ): Promise<IN8nHttpFullResponse> {
 	assertValidPath(this, options.path, options.itemIndex);
-	const idempotent = isIdempotent(options);
+	const idempotencyKey = getIdempotencyKey(options);
+	const idempotent = isIdempotent(options, idempotencyKey);
 	const { key, limit } = await getConcurrencySettings(this);
 
 	const requestOptions: IHttpRequestOptions = {
@@ -156,10 +175,13 @@ export async function restRequestFull(
 	};
 	if (options.qs && Object.keys(options.qs).length > 0) requestOptions.qs = options.qs;
 	if (options.body !== undefined) requestOptions.body = options.body;
+	const headers: IDataObject = {};
+	if (idempotencyKey) headers[IDEMPOTENCY_KEY_HEADER] = idempotencyKey;
 	if (options.binaryResponse) {
 		requestOptions.encoding = 'arraybuffer';
-		requestOptions.headers = { Accept: 'application/json, */*;q=0.8' };
+		headers.Accept = 'application/json, */*;q=0.8';
 	}
+	if (Object.keys(headers).length > 0) requestOptions.headers = headers;
 	if (options.followRedirects === false) requestOptions.disableFollowRedirect = true;
 
 	const send = async (overrides?: Partial<IHttpRequestOptions>) =>

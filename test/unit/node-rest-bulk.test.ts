@@ -104,6 +104,10 @@ describe('REST bulk operations', () => {
 		expect(output[1].pairedItem).toEqual({ item: 1 });
 		expect(output[1].json.error).toContain('invalidRequest');
 		expect(output[2]).toEqual({ json: { key: '3' }, pairedItem: { item: 2 } });
+		const keys = requests.map((request) => request.headers?.['Idempotency-Key']);
+		expect(keys[0]).toBeDefined();
+		expect(keys[1]).toBeDefined();
+		expect(keys[1]).not.toBe(keys[0]);
 	});
 
 	it('throws the first item error without Continue On Fail', async () => {
