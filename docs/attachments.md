@@ -79,7 +79,9 @@ A record that has an attachment gets the new attachment when **Add to Existing A
 
 ### Partial failure
 
-If the record update of step 6 fails, the attachment already exists. The item fails with the message `The attachment (key <key>, ID <ID>) exists, but the node could not link it to the record (key <key>)`. Do not run the item again, because the next run creates a second attachment or fails on the same ID. Fix the cause, then set `attachment.id` of the record with the **Update** operation of its module resource, or delete the attachment.
+If Sage Intacct rejects the record update of step 6 with HTTP 4xx, for example HTTP 404 for a record key that does not exist, the node deletes the new attachment with `DELETE /objects/company-config/attachment/<key>` (one more API transaction). The item fails with the message `The node could not link the attachment to the record (key <key>), so it deleted the new attachment`. Sage Intacct has no change, so fix the cause and run the item again.
+
+If the delete also fails, or the record update fails in a different way, for example with HTTP 500, the attachment still exists. The item fails with the message `The attachment (key <key>, ID <ID>) exists, but the node could not link it to the record (key <key>)`, and the description gives the error of the delete when there is one. Do not run the item again, because the next run creates a second attachment or fails on the same ID. Fix the cause, then set `attachment.id` of the record with the **Update** operation of its module resource, or delete the attachment.
 
 When a step before step 6 fails, the node does not change the record. A folder that step 4 created stays.
 
@@ -102,13 +104,13 @@ The output items have the binary field that **Attach File to Record** reads. To 
 
 ## API transactions
 
-| Action                                      | API transactions                                   |
-| ------------------------------------------- | -------------------------------------------------- |
-| Attach File to Record                       | 2: create the attachment and update the record     |
-| Record By ID or Add to Existing Attachment  | 1 more query. Both options together need one query |
-| Add to existing attachment                  | 2: the query and the attachment update             |
-| Create Folder If Missing                    | 1 more query, and 1 more when the node creates it  |
-| Add to Existing with only the attachment ID | 1 more query for the attachment key                |
-| Download Attachment Files                   | 1. 1 more for By ID and for each file without data |
-| Object picker                               | 0. It uses the list in the package                 |
-| Record, Folder and Attachment pickers       | 1 for each page and search text every 2 minutes    |
+| Action                                      | API transactions                                                                                                           |
+| ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| Attach File to Record                       | 2: create the attachment and update the record. 1 more to delete the attachment when the record update fails with HTTP 4xx |
+| Record By ID or Add to Existing Attachment  | 1 more query. Both options together need one query                                                                         |
+| Add to existing attachment                  | 2: the query and the attachment update                                                                                     |
+| Create Folder If Missing                    | 1 more query, and 1 more when the node creates it                                                                          |
+| Add to Existing with only the attachment ID | 1 more query for the attachment key                                                                                        |
+| Download Attachment Files                   | 1. 1 more for By ID and for each file without data                                                                         |
+| Object picker                               | 0. It uses the list in the package                                                                                         |
+| Record, Folder and Attachment pickers       | 1 for each page and search text every 2 minutes                                                                            |

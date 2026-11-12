@@ -68,6 +68,8 @@
 - Payment resource: two items of one run for the same customer or vendor do not apply the same open amount. The node keeps the open amount that each document has left after each payment of the run and uses the lower of this amount and the amount of the query. A create that surely failed gives the amount back.
 - Payment resource: Additional Fields (JSON) cannot set `paymentDetails`, `details` or `overPaymentAmount`. These fields come from the applied amounts. The item fails before the query.
 - Document resource: Create From Rows reads the models of the header object and the line object, and sends each `decimal-precision-2` field as text with two decimals, rounded half away from zero. Validate Journal Entry adds the rounded amounts in whole cents.
+- Attachment resource: when Sage Intacct rejects the link of a new attachment to the record with HTTP 4xx, for example for a wrong record key, the node deletes the new attachment and says so. When the delete fails, the error gives the attachment key.
+- Project Setup resource: a task that references itself as its parent or predecessor gets no such reference. A task that Sage Intacct created without a key is in `uncertainTasks`. A task below a reference loop names the task in the loop or below it in its error.
 
 ### XML Web Services API
 
