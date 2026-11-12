@@ -34,7 +34,8 @@ User documentation is in `README.md` and `docs/`. `AGENTS.md` and `.agents/*.md`
 - `n8n-node lint` also scans `.claude/worktrees` if agent worktrees exist. Use
   `npx eslint . --ignore-pattern ".claude/**"` in that case.
 - Run `npm run lint`, `npm run build`, `npm run scan` and `npm test` before each commit. CI
-  (`.github/workflows/ci.yml`) runs the same steps. `.github/workflows/publish.yml` publishes to npm with provenance.
+  (`.github/workflows/ci.yml`) runs the same steps. `.github/workflows/publish.yml` runs the tests, the build and
+  the scan, then publishes to npm with provenance.
 
 ## Architecture
 
