@@ -1,0 +1,231 @@
+import { describe, expect, it } from 'vitest';
+
+import {
+	findObjectByXmlName,
+	getModules,
+	getObject,
+	getObjects,
+	getServices,
+	isStandardXmlObject,
+} from '../../nodes/SageIntacct/catalog';
+import {
+	buildCatalog,
+	containsForbidden,
+	firstSentence,
+	parseObjectMap,
+	pickDefaultFields,
+	serializeCatalog,
+	singularize,
+	stripMarkdown,
+} from '../../scripts/catalog-lib.mjs';
+
+const OPERATIONS = ['get', 'getMany', 'create', 'update', 'delete'];
+
+describe('generated catalog', () => {
+	it('has many modules and objects', () => {
+		expect(getModules().length).toBeGreaterThan(10);
+		expect(getObjects().length).toBeGreaterThan(400);
+		expect(getServices().length).toBeGreaterThan(5);
+	});
+
+	it('contains no custom object marker', () => {
+		expect(JSON.stringify(getModules())).not.toMatch(/nsp::|platform-apps/);
+		expect(JSON.stringify(getObjects())).not.toMatch(/nsp::|platform-apps/);
+		expect(JSON.stringify(getServices())).not.toMatch(/nsp::|platform-apps/);
+	});
+
+	it('uses the module/object form for each path', () => {
+		const moduleKeys = new Set(getModules().map((module) => module.key));
+		for (const object of getObjects()) {
+			expect(object.path).toMatch(/^[a-z0-9-]+\/[a-z0-9-]+$/);
+			expect(object.path.startsWith(`${object.module}/`)).toBe(true);
+			expect(moduleKeys.has(object.module)).toBe(true);
+		}
+	});
+
+	it('uses only the five operations', () => {
+		for (const object of getObjects()) {
+			expect(object.operations.every((operation) => OPERATIONS.includes(operation))).toBe(true);
+		}
+	});
+
+	it('starts the default fields with key when the object has a Get operation', () => {
+		for (const object of getObjects().filter((entry) => entry.operations.includes('get'))) {
+			expect(object.defaultFields).toContain('key');
+		}
+	});
+
+	it('contains known standard objects', () => {
+		expect(getObject('accounts-receivable/customer')?.operations).toContain('create');
+		expect(getObject('accounts-payable/vendor')?.name).toBe('Vendor');
+		expect(getObject('general-ledger/journal-entry')).toBeDefined();
+		const invoice = getObject('accounts-receivable/invoice');
+		const reverse = invoice?.actions.find((action) => action.name === 'reverse');
+		expect(reverse?.path).toBe('accounts-receivable/invoice/reverse');
+		expect(reverse?.fields.some((field) => field.name === 'key' && field.required)).toBe(true);
+	});
+
+	it('filters objects by module', () => {
+		const objects = getObjects('accounts-payable');
+		expect(objects.length).toBeGreaterThan(5);
+		expect(objects.every((object) => object.module === 'accounts-payable')).toBe(true);
+	});
+
+	it('maps XML object names', () => {
+		expect(findObjectByXmlName('CUSTOMER')?.path).toBe('accounts-receivable/customer');
+		expect(findObjectByXmlName('customer')?.path).toBe('accounts-receivable/customer');
+		expect(isStandardXmlObject('Vendor')).toBe(true);
+		expect(isStandardXmlObject('NOT_AN_OBJECT')).toBe(false);
+	});
+
+	it('lists the query service', () => {
+		expect(getServices()).toContainEqual(
+			expect.objectContaining({ path: 'services/core/query', method: 'POST' }),
+		);
+	});
+});
+
+describe('catalog helpers', () => {
+	it('strips markdown and takes the first sentence', () => {
+		expect(stripMarkdown('A [link](https://example.com) with `code` and **bold**')).toBe(
+			'A link with code and bold',
+		);
+		expect(firstSentence('First one. Second one.\n\n**When to use:** later')).toBe('First one.');
+		expect(firstSentence(`${'word '.repeat(80)}end`, 50).length).toBeLessThanOrEqual(50);
+	});
+
+	it('singularizes display names', () => {
+		expect(singularize('Invoices')).toBe('Invoice');
+		expect(singularize('Employee types')).toBe('Employee type');
+		expect(singularize('Categories')).toBe('Category');
+		expect(singularize('Classes')).toBe('Class');
+		expect(singularize('Taxes')).toBe('Tax');
+		expect(singularize('Status')).toBe('Status');
+	});
+
+	it('detects custom object markers', () => {
+		expect(containsForbidden('platform-apps/x')).toBe(true);
+		expect(containsForbidden({ a: ['nsp::x'] })).toBe(true);
+		expect(containsForbidden('accounts-payable/bill')).toBe(false);
+	});
+
+	it('parses object map rows', () => {
+		const map = parseObjectMap(
+			[
+				'| Object name | XML object | REST object |',
+				'| --- | --- | --- |',
+				'| Bills | APBILL | [accounts-payable/bill](/x) |',
+				'| Adjustments | No equivalent | [accounts-payable/adjustment-tax-entry](/y) |',
+				'| Report | REPORT | [services/reports/status](/z) |',
+			].join('\n'),
+		);
+		expect([...map.entries()]).toEqual([['accounts-payable/bill', 'APBILL']]);
+	});
+
+	it('picks default fields in a fixed order', () => {
+		const spec = {
+			components: {
+				schemas: {
+					audit: { type: 'object', properties: { modifiedDateTime: { type: 'string' } } },
+				},
+			},
+		};
+		const schema = {
+			properties: {
+				key: { type: 'string' },
+				id: { type: 'string' },
+				lines: { type: 'array' },
+				description: { type: 'string' },
+				name: { type: 'string' },
+				status: { type: 'string' },
+				dueDate: { type: 'string' },
+				totalAmount: { type: 'string' },
+				customer: { type: 'object', properties: {} },
+				audit: { $ref: '#/components/schemas/audit' },
+				href: { type: 'string' },
+			},
+		};
+		expect(pickDefaultFields(spec, schema)).toEqual([
+			'key',
+			'id',
+			'name',
+			'status',
+			'totalAmount',
+			'dueDate',
+			'audit.modifiedDateTime',
+			'href',
+		]);
+	});
+
+	it('builds a catalog from a small spec and skips custom objects', () => {
+		const item = (method: string, summary: string, tag: string) => ({
+			[method]: { summary, tags: [tag] },
+		});
+		const spec = {
+			info: { version: '1' },
+			'x-tagGroups': [{ name: 'Accounts Payable', tags: ['AP_Bills'] }],
+			tags: [{ name: 'AP_Bills', 'x-displayName': 'Bills', description: 'A bill. More text.' }],
+			paths: {
+				'/objects/accounts-payable/bill': {
+					...item('get', 'List', 'AP_Bills'),
+					...item('post', 'Create', 'AP_Bills'),
+				},
+				'/objects/accounts-payable/bill/{key}': {
+					get: {
+						tags: ['AP_Bills'],
+						responses: {
+							'200': {
+								content: {
+									'application/json': {
+										schema: {
+											properties: {
+												'ia::result': {
+													properties: { key: { type: 'string' }, id: { type: 'string' } },
+												},
+											},
+										},
+									},
+								},
+							},
+						},
+					},
+				},
+				'/objects/platform-apps/nsp::thing': item('get', 'List', 'AP_Bills'),
+				'/workflows/accounts-payable/bill/approve': {
+					post: {
+						summary: 'Approve a bill',
+						requestBody: {
+							content: {
+								'application/json': {
+									schema: { required: ['key'], properties: { key: { type: 'string' } } },
+								},
+							},
+						},
+					},
+				},
+				'/services/core/query': item('post', 'Query an object', 'AP_Bills'),
+			},
+		};
+		const catalog = buildCatalog(spec, '| Bills | APBILL | [accounts-payable/bill](/x) |');
+		expect(catalog.modules).toEqual([{ key: 'accounts-payable', name: 'Accounts Payable' }]);
+		expect(catalog.objects).toHaveLength(1);
+		expect(catalog.objects[0]).toMatchObject({
+			path: 'accounts-payable/bill',
+			name: 'Bill',
+			description: 'A bill.',
+			xmlObject: 'APBILL',
+			operations: ['get', 'getMany', 'create'],
+			idField: 'id',
+			defaultFields: ['key', 'id'],
+		});
+		expect(catalog.objects[0].actions[0]).toMatchObject({
+			name: 'approve',
+			fields: [{ name: 'key', required: true }],
+		});
+		expect(catalog.services).toEqual([
+			{ path: 'services/core/query', method: 'POST', summary: 'Query an object' },
+		]);
+		expect(serializeCatalog(catalog)).toBe(serializeCatalog(JSON.parse(JSON.stringify(catalog))));
+		expect(() => JSON.parse(serializeCatalog(catalog))).not.toThrow();
+	});
+});
