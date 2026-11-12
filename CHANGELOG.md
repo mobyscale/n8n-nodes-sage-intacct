@@ -41,6 +41,7 @@
 
 - Record resource for any object, also custom objects: Get, Get Many, Create, Update, Delete, Get Fields and List Objects.
 - Objects and fields come from `inspect` and `lookup` at run time. The node keeps the results for 10 minutes for each credential, company and entity.
+- Convert Types keeps a number field value with a leading zero, for example `0042`, as text. Only `0` and `0.x` values become numbers.
 - Get Many uses the `query` function with offset paging, or the legacy `readByQuery` function with `readMore`.
 - Create, Update and Delete send many input items in one XML request. The Batch Size option sets the number.
 - Query resource: run the `query` function with a filter tree, or `readByQuery` with a query string that you write.

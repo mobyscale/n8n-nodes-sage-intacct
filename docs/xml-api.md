@@ -138,7 +138,7 @@ Sage Intacct sends all values as text. With **Convert Types** (default on), the 
 | TIMESTAMP                                   | `YYYY-MM-DDTHH:MM:SS`, no time zone |
 | Other                                       | Text                                |
 
-Numbers with more than 15 digits stay text, because they can lose precision. Turn the option off to keep all values as Sage Intacct sends them. This also saves the `lookup` call.
+Numbers with more than 15 digits stay text, because they can lose precision. Numbers with a leading zero, for example `0042`, also stay text, because the zero is part of the value. Turn the option off to keep all values as Sage Intacct sends them. This also saves the `lookup` call.
 
 ## Query
 
