@@ -20,10 +20,10 @@ Each output item is one record. A record that changes two times between two poll
 
 ### REST API
 
-- **Module** and **Object** show the standard objects of the catalog, for example **Accounts Receivable** and **Customer** (`accounts-receivable/customer`).
+- **Module** and **Object** show the standard objects of the catalog, for example **Accounts Receivable** and **Customer** (`accounts-receivable/customer`). The list shows only the objects that have the timestamp field of the event in the public OpenAPI spec (`audit.createdDateTime` or `audit.modifiedDateTime`). Some objects, for example line and setup objects, do not have them. A module without such objects is not in the Module list.
 - **Any Object (Enter Path)** shows **Object Path**. Enter the path of an object that is not in the catalog, for example a custom object. Custom objects have a path in the form `platform-apps/nsp::<object name>`. The `/services/core/model` service shows the path.
 - The trigger uses the query service (`POST /services/core/query`). It reads the `key` field, the default fields of the catalog object and the timestamp field. Use **Additional Fields** for more fields, separated by commas. For an object path that is not in the catalog, the trigger reads only `key`, the timestamp field and the Additional Fields.
-- The object must have the `audit` timestamp fields. Most standard objects have them. If an object does not have them, Sage Intacct returns an error.
+- The object must have the `audit` timestamp fields. If an object does not have them, Sage Intacct returns an error. If the spec does not show the fields of an object, but your company has them, use **Any Object (Enter Path)** with the path of the object.
 
 ### XML API
 

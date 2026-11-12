@@ -19,6 +19,7 @@ import {
 	flattenBodySchema,
 	parseObjectMap,
 	pickDefaultFields,
+	pickTimestampFields,
 	serializeCatalog,
 	singularize,
 	stripMarkdown,
@@ -81,6 +82,14 @@ describe('generated catalog', () => {
 		expect(findObjectByXmlName('customer')?.path).toBe('accounts-receivable/customer');
 		expect(isStandardXmlObject('Vendor')).toBe(true);
 		expect(isStandardXmlObject('NOT_AN_OBJECT')).toBe(false);
+	});
+
+	it('lists the audit timestamp fields of an object', () => {
+		expect(getObject('accounts-receivable/customer')?.timestampFields).toEqual([
+			'audit.createdDateTime',
+			'audit.modifiedDateTime',
+		]);
+		expect(getObject('accounts-receivable/shipping-method')?.timestampFields).toBeUndefined();
 	});
 
 	it('lists the required create fields', () => {
@@ -197,6 +206,20 @@ describe('catalog helpers', () => {
 			'audit.modifiedDateTime',
 			'href',
 		]);
+	});
+
+	it('picks the audit timestamp fields that the schema has', () => {
+		const spec = {
+			components: {
+				schemas: {
+					audit: { properties: { modifiedDateTime: { type: 'string' }, createdBy: {} } },
+				},
+			},
+		};
+		expect(
+			pickTimestampFields(spec, { properties: { audit: { $ref: '#/components/schemas/audit' } } }),
+		).toEqual(['audit.modifiedDateTime']);
+		expect(pickTimestampFields(spec, { properties: { key: { type: 'string' } } })).toEqual([]);
 	});
 
 	it('reads the required create fields across allOf parts', () => {

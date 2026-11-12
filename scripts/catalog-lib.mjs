@@ -110,6 +110,16 @@ export function pickDefaultFields(spec, schema) {
 	return chosen;
 }
 
+const TIMESTAMP_FIELDS = ['createdDateTime', 'modifiedDateTime'];
+
+// The trigger reads these audit fields. Objects without them cannot be watched by timestamp.
+export function pickTimestampFields(spec, schema) {
+	const { properties } = flattenSchema(spec, schema);
+	if (!('audit' in properties)) return [];
+	const audit = flattenSchema(spec, properties.audit).properties;
+	return TIMESTAMP_FIELDS.filter((name) => name in audit).map((name) => `audit.${name}`);
+}
+
 export function parseObjectMap(markdown) {
 	const map = new Map();
 	for (const line of markdown.split('\n')) {
@@ -277,6 +287,8 @@ export function buildCatalog(spec, objectMapMarkdown, sourceInfo = {}) {
 		object.keyField = 'key';
 		if ('id' in properties) object.idField = 'id';
 		object.defaultFields = pickDefaultFields(spec, resultSchema);
+		const timestampFields = pickTimestampFields(spec, resultSchema);
+		if (timestampFields.length > 0) object.timestampFields = timestampFields;
 		const requiredFields = createRequiredFields(spec, collection.post);
 		if (requiredFields.length > 0) object.requiredFields = requiredFields;
 		object.actions = buildActions(spec, path);

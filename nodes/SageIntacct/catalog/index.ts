@@ -28,6 +28,8 @@ export type CatalogObject = {
 	keyField: string;
 	idField?: string;
 	defaultFields: string[];
+	/** The audit timestamp fields of the object, for example `audit.modifiedDateTime`. */
+	timestampFields?: string[];
 	/** Top-level fields that the create request requires. A name can be a reference, for example `customer`. */
 	requiredFields?: string[];
 	actions: CatalogAction[];

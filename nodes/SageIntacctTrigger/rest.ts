@@ -26,30 +26,58 @@ const OBJECT_PATH = /^[A-Za-z0-9_-]+(\/[A-Za-z0-9_:-]+)+$/;
 
 const showRest = { authentication: ['oAuth2'] };
 
+const EVENTS = Object.keys(REST_TIMESTAMP_FIELDS) as TriggerEvent[];
+
+/** The catalog objects of a module that have the timestamp field of the event. */
+export function watchableObjects(moduleKey: string, event: TriggerEvent): INodePropertyOptions[] {
+	const field = REST_TIMESTAMP_FIELDS[event];
+	return getObjects(moduleKey)
+		.filter((object) => object.timestampFields?.includes(field))
+		.map((object) => ({ name: object.name, value: object.path }))
+		.sort((a, b) => a.name.localeCompare(b.name));
+}
+
+const watchableModules = getModules().filter((module) =>
+	EVENTS.some((event) => watchableObjects(module.key, event).length > 0),
+);
+
 const moduleOptions: INodePropertyOptions[] = [
 	{
 		name: 'Any Object (Enter Path)',
 		value: ANY_OBJECT,
 		description: 'An object that is not in the list, for example a custom object',
 	},
-	...getModules().map((module) => ({ name: module.name, value: module.key })),
+	...watchableModules.map((module) => ({ name: module.name, value: module.key })),
 ];
 
-function objectProperty(moduleKey: string): INodeProperties {
-	const options: INodePropertyOptions[] = getObjects(moduleKey)
-		.map((object) => ({ name: object.name, value: object.path }))
-		.sort((a, b) => a.name.localeCompare(b.name));
-	const firstObject = String(options[0]?.value ?? '');
+function objectProperty(
+	moduleKey: string,
+	options: INodePropertyOptions[],
+	events?: TriggerEvent[],
+): INodeProperties {
 	return {
 		displayName: 'Object',
 		name: 'restObject',
 		type: 'options',
 		noDataExpression: true,
-		displayOptions: { show: { ...showRest, module: [moduleKey] } },
+		displayOptions: {
+			show: { ...showRest, module: [moduleKey], ...(events ? { event: events } : {}) },
+		},
 		options,
-		default: firstObject,
-		description: 'The object to watch',
+		default: String(options[0]?.value ?? ''),
+		description:
+			'The object to watch. The list shows only objects with the audit timestamp fields.',
 	};
+}
+
+/** One object list for each module. A module gets one list for each event only when the lists differ. */
+function objectProperties(moduleKey: string): INodeProperties[] {
+	const lists = EVENTS.map((event) => watchableObjects(moduleKey, event));
+	const same = lists.every((list) => JSON.stringify(list) === JSON.stringify(lists[0]));
+	if (same) return [objectProperty(moduleKey, lists[0])];
+	return EVENTS.map((event, index) => objectProperty(moduleKey, lists[index], [event])).filter(
+		(property) => (property.options ?? []).length > 0,
+	);
 }
 
 export const restProperties: INodeProperties[] = [
@@ -63,7 +91,7 @@ export const restProperties: INodeProperties[] = [
 		default: 'accounts-receivable',
 		description: 'The Sage Intacct application of the object',
 	},
-	...getModules().map((module) => objectProperty(module.key)),
+	...watchableModules.flatMap((module) => objectProperties(module.key)),
 	{
 		displayName: 'Object Path',
 		name: 'objectPath',

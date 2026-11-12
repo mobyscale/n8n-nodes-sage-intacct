@@ -8,7 +8,11 @@ vi.mock('n8n-workflow', async (importOriginal) => ({
 }));
 
 import { getObject } from '../../nodes/SageIntacct/catalog';
-import { mergeRestFilters, parseRestFilter } from '../../nodes/SageIntacctTrigger/rest';
+import {
+	mergeRestFilters,
+	parseRestFilter,
+	watchableObjects,
+} from '../../nodes/SageIntacctTrigger/rest';
 import { SageIntacctTrigger } from '../../nodes/SageIntacctTrigger/SageIntacctTrigger.node';
 import { createPollContext, outputJson, poll } from './trigger-context';
 
@@ -71,6 +75,37 @@ describe('Sage Intacct Trigger description', () => {
 			property.displayOptions?.show?.module?.includes('accounts-receivable'),
 		);
 		expect((ar?.options ?? []).map((option) => (option as IDataObject).value)).toContain(CUSTOMER);
+	});
+});
+
+describe('REST trigger object list', () => {
+	const { description } = new SageIntacctTrigger();
+	const objects = description.properties.filter((property) => property.name === 'restObject');
+	const listed = objects.flatMap((property) =>
+		(property.options ?? []).map((option) => String((option as IDataObject).value)),
+	);
+
+	it('lists only objects with the audit timestamp fields', () => {
+		expect(listed).toContain(CUSTOMER);
+		for (const path of listed) {
+			expect(getObject(path)?.timestampFields).toEqual(expect.arrayContaining([CREATED, MODIFIED]));
+		}
+		expect(getObject('accounts-receivable/shipping-method')?.timestampFields).toBeUndefined();
+		expect(listed).not.toContain('accounts-receivable/shipping-method');
+	});
+
+	it('keeps Any Object in the module list', () => {
+		const module = description.properties.find((property) => property.name === 'module');
+		const values = (module?.options ?? []).map((option) => (option as IDataObject).value);
+		expect(values[0]).toBe('anyObject');
+		expect(values).toContain(module?.default);
+	});
+
+	it('lists the watchable objects of a module for each event', () => {
+		const created = watchableObjects('accounts-receivable', 'created');
+		const updated = watchableObjects('accounts-receivable', 'createdOrUpdated');
+		expect(created.map((option) => option.value)).toContain(CUSTOMER);
+		expect(updated.map((option) => option.value)).toContain(CUSTOMER);
 	});
 });
 
