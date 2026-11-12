@@ -1,0 +1,14 @@
+{
+	"node": "@mobyscale/n8n-nodes-sage-intacct.sageIntacctTrigger",
+	"nodeVersion": "1.0",
+	"codexVersion": "1.0",
+	"categories": ["Finance & Accounting"],
+	"resources": {
+		"credentialDocumentation": [
+			{ "url": "https://github.com/mobyscale/n8n-nodes-sage-intacct/blob/main/docs/credentials.md" }
+		],
+		"primaryDocumentation": [
+			{ "url": "https://github.com/mobyscale/n8n-nodes-sage-intacct/blob/main/docs/trigger.md" }
+		]
+	}
+}
