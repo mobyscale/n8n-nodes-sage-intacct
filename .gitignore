@@ -20,4 +20,6 @@ certs/
 # Private list of terms that must never be published.
 .forbidden-terms
 
-.claude/
+# Local Claude Code files. The repo skills are committed.
+.claude/*
+!.claude/skills/
