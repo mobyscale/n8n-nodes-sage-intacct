@@ -162,22 +162,35 @@ export function describeMatch(columns: string[], values: MatchValue[]): string {
 }
 
 /**
- * Takes up to `size` entries in input order. An entry with the same key as an entry in the batch
- * waits for a later batch, so that its query finds the record that the first entry creates.
+ * The maximum number of match values in one match query. The writes of these items still go in
+ * batches of the Batch Size.
+ */
+export const MATCH_QUERY_SIZE = 500;
+
+/**
+ * Takes entries in input order until their weights reach `size`. The first entry always goes in. An
+ * entry with the same key as an entry in the batch waits for a later batch, so that its query finds
+ * the record that the first entry creates.
  */
 export function takeBatch<T>(
 	queue: T[],
 	size: number,
 	keyOf: (entry: T) => string,
+	weightOf: (entry: T) => number = () => 1,
 ): { batch: T[]; rest: T[] } {
 	const batch: T[] = [];
 	const rest: T[] = [];
 	const keys = new Set<string>();
+	let used = 0;
+	let full = false;
 	for (const entry of queue) {
 		const key = keyOf(entry);
-		if (batch.length < size && !keys.has(key)) {
+		const weight = weightOf(entry);
+		if (!full && batch.length > 0 && used + weight > size) full = true;
+		if (!full && !keys.has(key)) {
 			keys.add(key);
 			batch.push(entry);
+			used += weight;
 		} else {
 			rest.push(entry);
 		}
@@ -308,13 +321,13 @@ async function runUpsertBatch<I extends UpsertItem, W>(
 }
 
 /**
- * Runs Create or Update in batches. For each batch, one query for each group finds the records that
- * match. Then the node sends the creates and updates of the batch together.
+ * Runs Create or Update in windows of up to MATCH_QUERY_SIZE match values. For each window, one
+ * query for each group finds the records that match. Then the node sends the creates and updates of
+ * the window, and `send` splits them into batches of the Batch Size.
  */
 export async function runUpsert<I extends UpsertItem, W>(
 	ctx: IExecuteFunctions,
 	items: I[],
-	batchSize: number,
 	steps: UpsertSteps<I, W>,
 ): Promise<BulkItemOutcome[]> {
 	const outcomes: BulkItemOutcome[] = [];
@@ -322,8 +335,9 @@ export async function runUpsert<I extends UpsertItem, W>(
 	while (queue.length > 0) {
 		const { batch, rest } = takeBatch(
 			queue,
-			batchSize,
+			MATCH_QUERY_SIZE,
 			(item) => `${steps.groupKey(item)}\n${matchKey(item.values)}`,
+			(item) => item.columns.length,
 		);
 		queue = rest;
 		outcomes.push(...(await runUpsertBatch(ctx, batch, steps)));

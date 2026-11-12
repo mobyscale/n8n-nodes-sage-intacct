@@ -137,7 +137,7 @@ export async function upsertMany(
 	if (items.length === 0) return outcomes;
 
 	const batchSize = readRecordBatchSize(this, items[0].itemIndex);
-	const written = await runUpsert(this, items, batchSize, {
+	const written = await runUpsert(this, items, {
 		groupKey: (item) => `${item.object}\n${item.docparid ?? ''}\n${item.columns.join('\n')}`,
 		find: async (group) => {
 			const [{ object, docparid, columns, itemIndex }] = group;

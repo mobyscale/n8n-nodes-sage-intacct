@@ -10,6 +10,7 @@ import type { IDataObject } from 'n8n-workflow';
 import { clearRestDiscoveryCache } from '../../nodes/SageIntacct/discovery/rest';
 import { buildMatchFilter } from '../../nodes/SageIntacct/resources/rest/upsert';
 import { SageIntacct } from '../../nodes/SageIntacct/SageIntacct.node';
+import { MATCH_QUERY_SIZE } from '../../nodes/SageIntacct/shared/upsert';
 import type { SentRequest } from './rest-context';
 import { apiError, createRestExecuteContext, ok, queryPage } from './rest-context';
 
@@ -241,7 +242,7 @@ describe('REST Create or Update', () => {
 		]);
 	});
 
-	it('sends one query and one composite request for each batch', async () => {
+	it('sends one query for the window and one composite request for each batch', async () => {
 		const ids = Array.from({ length: 12 }, (_, index) => `C-${String(index + 1).padStart(4, '0')}`);
 		const items = ids.map((id) => upsertItem({ id, name: 'Example Customer' }, { batchSize: 5 }));
 		const existing = new Set(ids.filter((_, index) => index % 2 === 0));
@@ -258,24 +259,41 @@ describe('REST Create or Update', () => {
 		};
 		const { ctx, requests } = createRestExecuteContext(
 			items,
-			Array.from({ length: 6 }, () => responder),
+			Array.from({ length: 4 }, () => responder),
 		);
 		const [output] = await node.execute.call(ctx);
 
-		expect(requests.map((request) => request.path)).toEqual([
-			QUERY,
-			COMPOSITE,
-			QUERY,
-			COMPOSITE,
-			QUERY,
-			COMPOSITE,
-		]);
-		expect(subRequests(requests[5])).toHaveLength(2);
+		expect(requests.map((request) => request.path)).toEqual([QUERY, COMPOSITE, COMPOSITE, COMPOSITE]);
+		expect((requests[0].body as { filters: Array<{ $in: { id: string[] } }> }).filters[0].$in.id).toEqual(
+			ids,
+		);
+		expect(subRequests(requests[3])).toHaveLength(2);
 		expect(output).toHaveLength(12);
 		expect(output.map((item) => item.pairedItem)).toEqual(ids.map((_, item) => ({ item })));
 		expect(output.map((item) => item.json.operation)).toEqual(
 			ids.map((_, index) => (index % 2 === 0 ? 'updated' : 'created')),
 		);
+	});
+
+	it('starts a new query window after the maximum number of match values', async () => {
+		const ids = Array.from(
+			{ length: MATCH_QUERY_SIZE + 1 },
+			(_, index) => `C-${String(index + 1).padStart(4, '0')}`,
+		);
+		const values = (request: SentRequest) =>
+			(request.body as { filters: Array<{ $in: { id: string[] } }> }).filters[0].$in.id;
+		const responder = (request: SentRequest) =>
+			queryPage(values(request).map((id) => ({ key: id.slice(2), id })));
+		const { ctx, requests } = createRestExecuteContext(
+			ids.map((id) => upsertItem({ id })),
+			[responder, responder],
+		);
+		const [output] = await node.execute.call(ctx);
+
+		expect(requests.map((request) => request.path)).toEqual([QUERY, QUERY]);
+		expect(values(requests[0])).toEqual(ids.slice(0, MATCH_QUERY_SIZE));
+		expect(values(requests[1])).toEqual([ids[MATCH_QUERY_SIZE]]);
+		expect(output).toHaveLength(ids.length);
 	});
 
 	it('continues with the other items when one item fails', async () => {

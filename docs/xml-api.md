@@ -126,11 +126,11 @@ Creates a record, or updates the record that has the same values in the match fi
 
 **Fields** is a field mapper with the fields of Create from `lookup`. Select one or more **Fields to Match On** in the mapper. The default is the ID field of the object, for example `CUSTOMERID`. Set a value for each match field in each item. **Additional Fields (JSON)** and **Document Type** work as in Create.
 
-For each batch of input items (**Batch Size**, default 50, maximum 100), the node:
+The node reads the input items in windows of up to 500 match values, for example 500 items with one match field or 250 items with two match fields. For each window, the node:
 
-1. Runs one `query` function that finds the records of all items of the batch. With one match field, the filter is one `in` condition with the values of all items. With more match fields, the filter is an `or` of one `and` group for each item. The query selects `RECORDNO` and the match fields. A page has up to 2000 records. Only a query that finds more records needs more pages.
+1. Runs one `query` function that finds the records of all items of the window. With one match field, the filter is one `in` condition with the values of all items. With more match fields, the filter is an `or` of one `and` group for each item. The query selects `RECORDNO` and the match fields. A page has up to 2000 records. Only a query that finds more records needs more pages.
 2. Compares the found records with the values of each item. Text values must be the same, also in case. A number value compares as a number, so `100` matches `100.00`. The `query` function does not set `caseinsensitive`, so Sage Intacct compares text with case. The XML docs do not confirm this default for all objects. If the query ignores case, a record with a different case is found but does not match, and the node creates a record.
-3. Sends the `create` and `update` functions of the batch in one XML request. See [Bulk and Batch Size](#bulk-and-batch-size). The request has no transaction and `uniqueid=true`. The node maps each result to its item by the control ID.
+3. Sends the `create` and `update` functions of the window in XML requests of up to **Batch Size** functions (default 50, maximum 100). See [Bulk and Batch Size](#bulk-and-batch-size). The request has no transaction and `uniqueid=true`. The node maps each result to its item by the control ID.
 
 | Records that match | Function                                                             |
 | ------------------ | -------------------------------------------------------------------- |
@@ -147,9 +147,9 @@ The **If Several Records Match** option sets what to do when more than one recor
 
 The output is the record that Sage Intacct returns, usually with the `RECORDNO`, and the field `operation`: `created` or `updated`.
 
-When two items in the same batch have the same match values, the second item goes to the next batch. Its query then finds the record that the first item created, and the second item updates it.
+When two items in the same window have the same match values, the second item goes to the next window. Its query then finds the record that the first item created, and the second item updates it.
 
-A batch needs 2 API calls: one request with the `query` function and one request with the write functions. Sage Intacct counts one API transaction for each function in a request. More than 100 functions, for example with **Update All**, need more requests.
+A window needs one request with the `query` function, and one request with the write functions for each batch. Sage Intacct counts one API transaction for each function in a request. More than 100 functions, for example with **Update All**, need more requests.
 
 The node does not lock the records. Another process can create a record with the same match values after the query and before the create. Then two records exist, or the create fails when Sage Intacct does not allow a second record with this value. Use match fields that have unique values in Sage Intacct, for example the ID field of the object.
 

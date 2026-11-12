@@ -170,11 +170,11 @@ Creates a record, or updates the record that has the same values in the match fi
 
 **Fields** is a field mapper with the fields of Create. Select one or more **Fields to Match On** in the mapper. The default is `id`. You can match on each field with one value, for example `id`, `name` or a reference field such as `customer.id`. Set a value for each match field in each item. The other features of the Create mapper also apply, for example **Additional Fields (JSON)** and **Load Reference Values**.
 
-For each batch of input items (**Batch Size**, default and maximum 10), the node:
+The node reads the input items in windows of up to 500 match values, for example 500 items with one match field or 250 items with two match fields. For each window, the node:
 
-1. Sends one query to the query service, `POST /services/core/query`, that finds the records of all items of the batch. With one match field, the filter is one `$in` condition with the values of all items. With more match fields, the filter has one group of `$eq` conditions for each item, for example `(1 and 2) or (3 and 4)`. A query page has up to 4000 records. Only a query that finds more records needs more pages.
+1. Sends one query to the query service, `POST /services/core/query`, that finds the records of all items of the window. With one match field, the filter is one `$in` condition with the values of all items. With more match fields, the filter has one group of `$eq` conditions for each item, for example `(1 and 2) or (3 and 4)`. A query page has up to 4000 records. Only a query that finds more records needs more pages.
 2. Compares the found records with the values of each item. Text values must be the same, also in case. Numbers compare as numbers. The query sends `filterParameters.caseSensitiveComparison` set to true, so it uses the same rule as the node.
-3. Sends the creates and the updates of the batch together in composite requests. See [Bulk writes with composite requests](#bulk-writes-with-composite-requests). Each write has its own `Idempotency-Key`.
+3. Sends the creates and the updates of the window in composite requests of up to **Batch Size** sub-requests (default and maximum 10). See [Bulk writes with composite requests](#bulk-writes-with-composite-requests). Each write has its own `Idempotency-Key`.
 
 | Records that match | Request                                                                     |
 | ------------------ | --------------------------------------------------------------------------- |
@@ -191,11 +191,11 @@ The **If Several Records Match** option sets what to do when more than one recor
 
 The output is the reference that the API returns (`key`, `id` and `href`) with the field `operation`: `created` or `updated`. With **Return Full Record**, the node reads the full record after the write and adds `operation`.
 
-When two items in the same batch have the same match values, the second item goes to the next batch. Its query then finds the record that the first item created, and the second item updates it.
+When two items in the same window have the same match values, the second item goes to the next window. Its query then finds the record that the first item created, and the second item updates it.
 
 ### API calls and conditions
 
-A batch of 10 items needs 2 API transactions: one query and one composite request. **Update All**, a failed sub-request and **Return Full Record** can add composite requests.
+A window of 500 items with one match field needs 1 query and 50 composite requests of 10 items. **Update All**, a failed sub-request and **Return Full Record** can add composite requests.
 
 The node does not lock the records. Another process can create a record with the same match values after the query and before the create. Then two records exist, or the create fails when Sage Intacct does not allow a second record with this value. Use match fields that have unique values in Sage Intacct, for example the ID field of the object.
 
@@ -290,22 +290,22 @@ Rules of the Sage Intacct REST API for the header:
 
 ## API transactions
 
-| Action                          | API transactions                                  |
-| ------------------------------- | ------------------------------------------------- |
-| Get                             | 1. Get by ID with Return All Fields: 2            |
-| Get Many                        | 1 for each page                                   |
-| Create, Update, Delete          | 1 for each composite request or single request    |
-| Create or Update                | 1 query and 1 composite request for each batch    |
-| Return Full Record              | 1 more for each composite request or record       |
-| Run Action                      | 1                                                 |
-| Model of an object              | 1 for each credential and object every 10 minutes |
-| Object picker of a module       | 0. It uses the catalog                            |
-| Custom object list              | 1 for each credential every 10 minutes            |
-| Record picker (From List)       | 1 for each page and search text every 2 minutes   |
-| Field and value lists           | 0 more. They use the model                        |
-| Reference values of the mapper  | 1 for each dimension object every 10 minutes      |
-| Dimension list of the mapper    | 1 for each credential every 10 minutes            |
-| Action picker and action fields | 0. They use the catalog                           |
-| Service call                    | 1                                                 |
-| Wait for Completion             | 1 for each status check, 1 for the download       |
-| Service picker and mappers      | 0. They use the catalog                           |
+| Action                          | API transactions                                                                    |
+| ------------------------------- | ----------------------------------------------------------------------------------- |
+| Get                             | 1. Get by ID with Return All Fields: 2                                              |
+| Get Many                        | 1 for each page                                                                     |
+| Create, Update, Delete          | 1 for each composite request or single request                                      |
+| Create or Update                | 1 query for each window of 500 match values, and 1 composite request for each batch |
+| Return Full Record              | 1 more for each composite request or record                                         |
+| Run Action                      | 1                                                                                   |
+| Model of an object              | 1 for each credential and object every 10 minutes                                   |
+| Object picker of a module       | 0. It uses the catalog                                                              |
+| Custom object list              | 1 for each credential every 10 minutes                                              |
+| Record picker (From List)       | 1 for each page and search text every 2 minutes                                     |
+| Field and value lists           | 0 more. They use the model                                                          |
+| Reference values of the mapper  | 1 for each dimension object every 10 minutes                                        |
+| Dimension list of the mapper    | 1 for each credential every 10 minutes                                              |
+| Action picker and action fields | 0. They use the catalog                                                             |
+| Service call                    | 1                                                                                   |
+| Wait for Completion             | 1 for each status check, 1 for the download                                         |
+| Service picker and mappers      | 0. They use the catalog                                                             |
