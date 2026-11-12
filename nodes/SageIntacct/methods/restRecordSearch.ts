@@ -5,7 +5,7 @@ import type {
 	INodeListSearchResult,
 } from 'n8n-workflow';
 
-import { getObject } from '../catalog';
+import { getLabelField, getObject, LABEL_FIELDS } from '../catalog';
 import { getObjectModel } from '../discovery/rest';
 import { createTtlCache } from '../shared/cache';
 import {
@@ -18,8 +18,6 @@ import { PICKER_PAGE_SIZE } from '../shared/paging';
 import { getPickerRestPath } from '../shared/restObject';
 import { getCredentialId } from '../transport/common';
 import { restRequest } from '../transport/rest';
-
-const LABEL_FIELDS = ['name', 'description', 'title'];
 
 const cache = createTtlCache(RECORD_PICKER_CACHE_TTL_MS, DISCOVERY_CACHE_MAX_ENTRIES);
 
@@ -41,7 +39,7 @@ async function searchFields(ctx: ILoadOptionsFunctions, path: string): Promise<R
 	if (catalog) {
 		return {
 			idField: catalog.idField,
-			labelField: LABEL_FIELDS.find((field) => catalog.defaultFields.includes(field)),
+			labelField: getLabelField(catalog),
 		};
 	}
 	const model = await getObjectModel(ctx, path);

@@ -12,6 +12,8 @@ import { NodeConnectionTypes, NodeOperationError } from 'n8n-workflow';
 import {
 	searchRestActions,
 	searchRestCustomObjects,
+	searchRestFields,
+	searchRestFilterValues,
 	searchRestObjects,
 } from './methods/restListSearch';
 import { getRestFieldOptions } from './methods/restLoadOptions';
@@ -22,7 +24,7 @@ import {
 	getRestServiceFields,
 	getRestServiceQueryParameters,
 } from './methods/restResourceMapping';
-import { searchXmlObjects } from './methods/xmlListSearch';
+import { searchXmlFields, searchXmlFilterValues, searchXmlObjects } from './methods/xmlListSearch';
 import { getXmlFieldOptions } from './methods/xmlLoadOptions';
 import { searchXmlRecords } from './methods/xmlRecordSearch';
 import { getXmlRecordFields } from './methods/xmlResourceMapping';
@@ -116,8 +118,12 @@ export class SageIntacct implements INodeType {
 		listSearch: {
 			searchRestActions,
 			searchRestCustomObjects,
+			searchRestFields,
+			searchRestFilterValues,
 			searchRestObjects,
 			searchRestRecords,
+			searchXmlFields,
+			searchXmlFilterValues,
 			searchXmlObjects,
 			searchXmlRecords,
 		},

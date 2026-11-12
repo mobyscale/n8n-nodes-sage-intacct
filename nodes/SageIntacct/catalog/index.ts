@@ -81,6 +81,14 @@ export function getObject(path: string): CatalogObject | undefined {
 	return objectsByPath.get(path);
 }
 
+/** The name fields of an object in the order of the catalog script. */
+export const LABEL_FIELDS = ['name', 'description', 'title'];
+
+/** The name field of a catalog object. The catalog script puts it in the default fields. */
+export function getLabelField(object: CatalogObject): string | undefined {
+	return LABEL_FIELDS.find((field) => object.defaultFields.includes(field));
+}
+
 export function isStandardXmlObject(name: string): boolean {
 	return objectsByXmlName.has(name.toUpperCase());
 }

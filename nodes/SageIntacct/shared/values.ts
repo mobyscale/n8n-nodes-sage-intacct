@@ -48,12 +48,16 @@ export function toFieldList(value: unknown): string[] {
 }
 
 /**
- * The value of a resource locator. It also takes the plain value that `extractValue` gives, and the
- * locator object of a locator inside a collection, which `extractValue` does not resolve.
+ * The raw value of a resource locator. It also takes the plain value that `extractValue` gives, and
+ * the locator object of a locator inside a collection, which `extractValue` does not resolve.
  */
+export function unwrapLocator(raw: unknown): unknown {
+	return isPlainObject(raw) && 'value' in raw ? raw.value : raw;
+}
+
+/** The value of a resource locator as trimmed text. */
 export function locatorValue(raw: unknown): string {
-	if (isPlainObject(raw) && 'value' in raw) return String(raw.value ?? '').trim();
-	return String(raw ?? '').trim();
+	return String(unwrapLocator(raw) ?? '').trim();
 }
 
 /** The mode of a resource locator, or undefined for a plain value. */

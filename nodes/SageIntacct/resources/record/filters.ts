@@ -1,12 +1,15 @@
 import type { INodeProperties } from 'n8n-workflow';
 
+import { fieldLocator, valueLocator } from '../../shared/locators';
+import { locatorValue, unwrapLocator } from '../../shared/values';
 import type { ComparisonOp, QueryFilter } from '../../xml/functions';
 import { XmlBuildError } from '../../xml/writer';
 
+/** A row of the Filters. The field and the value can be resource locator objects. */
 export interface FilterCondition {
-	field?: string;
+	field?: unknown;
 	operator?: string;
-	value?: string | number | boolean;
+	value?: unknown;
 	valueTo?: string | number | boolean;
 }
 
@@ -41,18 +44,7 @@ export const filtersProperty = (
 				displayName: 'Condition',
 				name: 'conditions',
 				values: [
-					{
-						displayName: 'Field Name or ID',
-						name: 'field',
-						type: 'options',
-						typeOptions: {
-							loadOptionsMethod: 'getXmlFieldOptions',
-							loadOptionsDependsOn: ['xmlObject.value'],
-						},
-						default: '',
-						description:
-							'Choose from the list, or specify an ID using an <a href="https://docs.n8n.io/code/expressions/">expression</a>',
-					},
+					fieldLocator('searchXmlFields', 'e.g. STATUS'),
 					{
 						displayName: 'Operator',
 						name: 'operator',
@@ -74,15 +66,11 @@ export const filtersProperty = (
 						],
 						default: 'equalto',
 					},
-					{
-						displayName: 'Value',
-						name: 'value',
-						type: 'string',
-						default: '',
+					valueLocator('searchXmlFilterValues', {
 						hint: 'For In and Not In, separate the values with commas. Like uses % as a wildcard.',
 						description: 'The value to compare. Write dates as YYYY-MM-DD or MM/DD/YYYY.',
 						displayOptions: { hide: { operator: NO_VALUE } },
-					},
+					}),
 					{
 						displayName: 'To Value',
 						name: 'valueTo',
@@ -115,12 +103,13 @@ function toValue(value: unknown): string | number | boolean {
 }
 
 function conditionToFilter(condition: FilterCondition): QueryFilter {
-	const field = String(condition.field ?? '').trim();
+	const field = locatorValue(condition.field);
+	const value = unwrapLocator(condition.value);
 	if (!field) throw new XmlBuildError('Each filter condition needs a field');
 	const op = condition.operator ?? 'equalto';
 	if (op === 'isnull' || op === 'isnotnull') return { field, op };
 	if (LIST_VALUE.includes(op)) {
-		const values = String(condition.value ?? '')
+		const values = String(value ?? '')
 			.split(',')
 			.map((value) => value.trim())
 			.filter(Boolean);
@@ -130,7 +119,7 @@ function conditionToFilter(condition: FilterCondition): QueryFilter {
 		return { field, op: op as 'in' | 'notin', values };
 	}
 	if (op === 'between') {
-		const from = toValue(condition.value);
+		const from = toValue(value);
 		const to = toValue(condition.valueTo);
 		if (from === '' || to === '') {
 			throw new XmlBuildError(`The "between" condition on "${field}" needs two values`);
@@ -138,7 +127,7 @@ function conditionToFilter(condition: FilterCondition): QueryFilter {
 		return { field, op, values: [from, to] as [string | number, string | number] };
 	}
 	if (!COMPARISONS.has(op)) throw new XmlBuildError(`Unknown filter operator: ${op}`);
-	return { field, op: op as ComparisonOp, value: toValue(condition.value) };
+	return { field, op: op as ComparisonOp, value: toValue(value) };
 }
 
 function combine(filters: QueryFilter[], match: 'and' | 'or'): QueryFilter | undefined {

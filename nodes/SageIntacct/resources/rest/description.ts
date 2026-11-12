@@ -1,6 +1,7 @@
 import type { IDisplayOptions, INodeProperties } from 'n8n-workflow';
 
 import { getModules } from '../../catalog';
+import { fieldLocator, valueLocator } from '../../shared/locators';
 import { FILTER_OPERATORS } from '../../shared/restQuery';
 import {
 	CUSTOM_OBJECT_RESOURCE,
@@ -146,15 +147,26 @@ function recordLocator(byId: boolean): INodeProperties {
 		: { ...locator, modes: locator.modes?.filter((mode) => mode.name !== 'id') };
 }
 
-const additionalFieldsOption: INodeProperties = {
-	displayName: 'Additional Field Names or IDs',
-	name: 'additionalFields',
-	type: 'multiOptions',
-	typeOptions: fieldPicker,
-	default: [],
-	description: `Fields to return in addition to the default fields. ${PICKER_DESCRIPTION}.`,
-	hint: 'Use dotted names for fields of groups and references, for example audit.createdDateTime or customer.id',
-};
+const additionalFieldsOptions: INodeProperties[] = [
+	{
+		displayName: 'Additional Field Names (Comma-Separated)',
+		name: 'additionalFieldNames',
+		type: 'string',
+		default: '',
+		placeholder: 'e.g. creditLimit, totalDue',
+		description:
+			'More fields to return, separated by commas. Use it for fields that the list does not show. The node adds them to the Additional Field Names or IDs.',
+	},
+	{
+		displayName: 'Additional Field Names or IDs',
+		name: 'additionalFields',
+		type: 'multiOptions',
+		typeOptions: fieldPicker,
+		default: [],
+		description: `Fields to return in addition to the default fields. ${PICKER_DESCRIPTION}.`,
+		hint: 'Use dotted names for fields of groups and references, for example audit.createdDateTime or customer.id',
+	},
+];
 
 const returnAllFieldsOption: INodeProperties = {
 	displayName: 'Return All Fields',
@@ -174,7 +186,7 @@ const getProperties: INodeProperties[] = [
 		placeholder: 'Add Option',
 		default: {},
 		displayOptions: show(['get']),
-		options: [additionalFieldsOption, returnAllFieldsOption],
+		options: [...additionalFieldsOptions, returnAllFieldsOption],
 	},
 ];
 
@@ -194,14 +206,7 @@ const getManyProperties: INodeProperties[] = [
 				displayName: 'Condition',
 				name: 'conditions',
 				values: [
-					{
-						displayName: 'Field Name or ID',
-						name: 'field',
-						type: 'options',
-						typeOptions: fieldPicker,
-						default: '',
-						description: PICKER_DESCRIPTION,
-					},
+					fieldLocator('searchRestFields', 'e.g. status'),
 					{
 						displayName: 'Operator',
 						name: 'operator',
@@ -209,15 +214,11 @@ const getManyProperties: INodeProperties[] = [
 						options: FILTER_OPERATORS,
 						default: '$eq',
 					},
-					{
-						displayName: 'Value',
-						name: 'value',
-						type: 'string',
-						default: '',
+					valueLocator('searchRestFilterValues', {
 						hint: 'For In, Not In, Between and Not Between, separate the values with commas',
 						description:
 							'The value to compare. Write dates as YYYY-MM-DD. Equal and Not Equal send true and false as booleans.',
-					},
+					}),
 				],
 			},
 		],
@@ -247,14 +248,7 @@ const getManyProperties: INodeProperties[] = [
 				displayName: 'Rule',
 				name: 'rules',
 				values: [
-					{
-						displayName: 'Field Name or ID',
-						name: 'field',
-						type: 'options',
-						typeOptions: fieldPicker,
-						default: '',
-						description: PICKER_DESCRIPTION,
-					},
+					fieldLocator('searchRestFields', 'e.g. status'),
 					{
 						displayName: 'Direction',
 						name: 'direction',
@@ -277,7 +271,7 @@ const getManyProperties: INodeProperties[] = [
 		default: {},
 		displayOptions: show(['getMany']),
 		options: [
-			additionalFieldsOption,
+			...additionalFieldsOptions,
 			{
 				displayName: 'As Of Date',
 				name: 'asOfDate',
@@ -340,7 +334,7 @@ const writeProperties: INodeProperties[] = [
 		default: { mappingMode: 'defineBelow', value: null },
 		required: true,
 		typeOptions: {
-			loadOptionsDependsOn: [OBJECT_DEPENDENCY, 'operation'],
+			loadOptionsDependsOn: [OBJECT_DEPENDENCY, 'operation', 'restOptions.loadReferenceValues'],
 			resourceMapper: {
 				resourceMapperMethod: 'getRestRecordFields',
 				mode: 'add',
@@ -370,6 +364,14 @@ const writeProperties: INodeProperties[] = [
 		displayOptions: show(['create', 'update']),
 		options: [
 			batchSizeOption,
+			{
+				displayName: 'Load Reference Values',
+				name: 'loadReferenceValues',
+				type: 'boolean',
+				default: true,
+				description:
+					'Whether the field mapper lists the values of the department, location, class and other dimension references. Each dimension object is one API transaction every 10 minutes. A dimension with more than 200 values stays a text field. This option changes only the field mapper.',
+			},
 			{
 				displayName: 'Return Full Record',
 				name: 'returnFullRecord',

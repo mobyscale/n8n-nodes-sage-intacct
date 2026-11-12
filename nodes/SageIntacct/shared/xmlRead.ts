@@ -5,8 +5,9 @@ import { NodeOperationError } from 'n8n-workflow';
 import { getResult, xmlRequest } from '../transport/xml';
 import type { QueryFilter, QueryOptions } from '../xml/functions';
 import { MAX_PAGE_SIZE, query, readByQuery, readMore } from '../xml/functions';
+import { fieldLocator } from './locators';
 import type { NodeContext } from './values';
-import { parseJsonObject } from './values';
+import { locatorValue, parseJsonObject } from './values';
 
 export const DEFAULT_PAGE_SIZE = 1000;
 
@@ -96,18 +97,18 @@ export function parseXmlFilterJson(
 }
 
 interface SortRule {
-	field?: string;
+	field?: unknown;
 	direction?: string;
 }
 
 export function readSort(value: unknown): Array<{ field: string; descending: boolean }> {
-	const rules = ((value as { rules?: SortRule[] } | undefined)?.rules ?? []).filter(
-		(rule) => typeof rule.field === 'string' && rule.field.trim() !== '',
-	);
-	return rules.map((rule) => ({
-		field: String(rule.field).trim(),
-		descending: rule.direction === 'descending',
-	}));
+	const rules = (value as { rules?: SortRule[] } | undefined)?.rules ?? [];
+	return rules
+		.map((rule) => ({
+			field: locatorValue(rule.field),
+			descending: rule.direction === 'descending',
+		}))
+		.filter((rule) => rule.field !== '');
 }
 
 /** The Sort property of Get Many and Query. It applies to the `query` function only. */
@@ -126,18 +127,7 @@ export function sortProperty(displayOptions: INodeProperties['displayOptions']):
 				displayName: 'Rule',
 				name: 'rules',
 				values: [
-					{
-						displayName: 'Field Name or ID',
-						name: 'field',
-						type: 'options',
-						typeOptions: {
-							loadOptionsMethod: 'getXmlFieldOptions',
-							loadOptionsDependsOn: ['xmlObject.value'],
-						},
-						default: '',
-						description:
-							'Choose from the list, or specify an ID using an <a href="https://docs.n8n.io/code/expressions/">expression</a>',
-					},
+					fieldLocator('searchXmlFields', 'e.g. WHENMODIFIED'),
 					{
 						displayName: 'Direction',
 						name: 'direction',

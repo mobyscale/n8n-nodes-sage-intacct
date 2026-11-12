@@ -1,12 +1,15 @@
 import type {
 	FieldType,
+	IDataObject,
 	ILoadOptionsFunctions,
+	INodePropertyOptions,
 	ResourceMapperField,
 	ResourceMapperFields,
 } from 'n8n-workflow';
 
 import type { CatalogActionField, CatalogServiceField } from '../catalog';
 import { getObject, getService } from '../catalog';
+import { getReferenceOptions } from '../discovery/references';
 import type { RestModelField } from '../discovery/rest';
 import { getObjectModel } from '../discovery/rest';
 import { getPickerRestPath } from '../shared/restObject';
@@ -50,7 +53,24 @@ export function requiredFieldPaths(required: string[], fields: RestModelField[])
 	return result;
 }
 
-function toMapperField(field: RestModelField, required: boolean): ResourceMapperField {
+function toMapperField(
+	field: RestModelField,
+	required: boolean,
+	referenceOptions?: INodePropertyOptions[],
+): ResourceMapperField {
+	if (referenceOptions) {
+		return {
+			id: field.path,
+			displayName: field.path,
+			defaultMatch: false,
+			canBeUsedToMatch: false,
+			required,
+			display: true,
+			type: 'options',
+			removed: !required,
+			options: referenceOptions,
+		};
+	}
 	const type = toRestMapperType(field);
 	return {
 		id: field.path,
@@ -67,11 +87,18 @@ function toMapperField(field: RestModelField, required: boolean): ResourceMapper
 	};
 }
 
+/** The Load Reference Values option of Create and Update. Expressions count as on. */
+function loadReferenceValues(ctx: ILoadOptionsFunctions): boolean {
+	const options = ctx.getCurrentNodeParameters()?.restOptions as IDataObject | undefined;
+	return options?.loadReferenceValues !== false;
+}
+
 /**
  * Fields for Create and Update from the model service. Read-only fields are left out. Update also
  * leaves out fields that cannot change after create. Required fields come from the catalog and the
  * model. The spec says that the model service always returns required: false, so the catalog is the
- * main source.
+ * main source. With Load Reference Values, the ID field of a small dimension, for example
+ * `department.id`, shows the values of the dimension.
  */
 export async function getRestRecordFields(
 	this: ILoadOptionsFunctions,
@@ -93,8 +120,17 @@ export async function getRestRecordFields(
 					writable,
 				)
 			: new Set<string>();
+	const references = loadReferenceValues(this)
+		? await getReferenceOptions(this, writable)
+		: new Map<string, INodePropertyOptions[]>();
 	const fields = writable
-		.map((field) => toMapperField(field, required.has(field.path)))
+		.map((field) =>
+			toMapperField(
+				field,
+				required.has(field.path),
+				field.reference && field.path.endsWith('.id') ? references.get(field.reference) : undefined,
+			),
+		)
 		.sort((a, b) => Number(b.required) - Number(a.required) || a.id.localeCompare(b.id));
 	return { fields };
 }

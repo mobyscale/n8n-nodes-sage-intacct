@@ -157,7 +157,11 @@ describe('Record: Get Many with query', () => {
 						],
 					},
 					filterMatch: 'and',
-					sort: { rules: [{ field: 'NAME', direction: 'descending' }] },
+					sort: {
+						rules: [
+							{ field: { __rl: true, mode: 'list', value: 'NAME' }, direction: 'descending' },
+						],
+					},
 					recordOptions: { caseInsensitive: true },
 				}),
 			],
@@ -191,14 +195,24 @@ describe('Record: Get Many with query', () => {
 					limit: 5,
 					filters: {
 						conditions: [
-							{ field: 'NAME', operator: 'like', value: 'A%' },
-							{ field: 'NAME', operator: 'between', value: 'B', valueTo: 'C' },
+							{
+								field: { __rl: true, mode: 'list', value: 'NAME' },
+								operator: 'like',
+								value: { __rl: true, mode: 'value', value: 'A%' },
+							},
+							{
+								field: { __rl: true, mode: 'name', value: 'NAME' },
+								operator: 'between',
+								value: 'B',
+								valueTo: 'C',
+							},
 						],
 					},
 					filterMatch: 'or',
 					recordOptions: {
 						convertTypes: false,
-						selectFields: 'CUSTOMERID, NAME',
+						selectFields: 'CUSTOMERID',
+						selectFieldNames: 'NAME, CUSTOMERID',
 						filterJson: '{"field": "STATUS", "op": "notequalto", "value": "inactive"}',
 					},
 				}),
