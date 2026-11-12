@@ -26,6 +26,11 @@ import {
 	searchRestObjects,
 } from './methods/restListSearch';
 import {
+	searchRestAttachmentObjects,
+	searchRestAttachments,
+	searchRestFolders,
+} from './methods/restAttachmentMethods';
+import {
 	getRestDocumentHeaderFields,
 	getRestDocumentLineFields,
 	searchRestDocumentObjects,
@@ -138,10 +143,13 @@ export class SageIntacct implements INodeType {
 			searchPaymentInvoices,
 			searchPaymentVendors,
 			searchRestActions,
+			searchRestAttachmentObjects,
+			searchRestAttachments,
 			searchRestCustomObjects,
 			searchRestDocumentObjects,
 			searchRestFields,
 			searchRestFilterValues,
+			searchRestFolders,
 			searchRestObjects,
 			searchRestRecords,
 			searchXmlFields,

@@ -1,3 +1,4 @@
+import { attachmentResource } from './attachment';
 import { customXmlResource } from './customXml';
 import { documentResource } from './document';
 import { paymentResource } from './payment';
@@ -11,5 +12,5 @@ export const resources: ResourceModule[] = [
 	customXmlResource,
 	queryResource,
 	recordResource,
-	...[...restResources, documentResource, paymentResource, serviceResource].sort((a, b) => a.option.name.localeCompare(b.option.name)),
+	...[...restResources, attachmentResource, documentResource, paymentResource, serviceResource].sort((a, b) => a.option.name.localeCompare(b.option.name)),
 ];
