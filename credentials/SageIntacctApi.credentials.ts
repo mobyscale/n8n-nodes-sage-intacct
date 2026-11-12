@@ -18,10 +18,9 @@ import {
 	type FillPlaceholdersOptions,
 	SENDER_PLACEHOLDER,
 } from '../nodes/SageIntacct/xml/envelope';
+import { DEFAULT_XML_ENDPOINT } from '../nodes/SageIntacct/shared/constants';
 import { getApiSession } from '../nodes/SageIntacct/xml/functions';
 import { formatErrors, parseResponse } from '../nodes/SageIntacct/xml/response';
-
-export const DEFAULT_XML_ENDPOINT = 'https://api.intacct.com/ia/xml/xmlgw.phtml';
 
 /** The credential sends passwords, so it sends them only over HTTPS to a Sage Intacct host. */
 function isIntacctUrl(value: string): boolean {
@@ -41,7 +40,8 @@ function isIntacctUrl(value: string): boolean {
 }
 
 function getGatewayUrl(credentials: ICredentialDataDecryptedObject): string {
-	const override = typeof credentials.endpointUrl === 'string' ? credentials.endpointUrl.trim() : '';
+	const override =
+		typeof credentials.endpointUrl === 'string' ? credentials.endpointUrl.trim() : '';
 	if (!override) return DEFAULT_XML_ENDPOINT;
 	if (!isIntacctUrl(override)) {
 		throw new Error(
@@ -56,7 +56,9 @@ function getSessionEndpoint(value: unknown): string {
 	return endpoint && isIntacctUrl(endpoint) ? endpoint : '';
 }
 
-function getPlaceholderValues(credentials: ICredentialDataDecryptedObject): FillPlaceholdersOptions {
+function getPlaceholderValues(
+	credentials: ICredentialDataDecryptedObject,
+): FillPlaceholdersOptions {
 	const entityType = credentials.entityType as string;
 	return {
 		senderId: credentials.senderId as string,

@@ -8,11 +8,8 @@ vi.mock('n8n-workflow', async (importOriginal) => ({
 }));
 
 import { SageIntacctOAuth2Api } from '../../credentials/SageIntacctOAuth2Api.credentials';
-import {
-	REST_BASE_URL,
-	restRequest,
-	restRequestFull,
-} from '../../nodes/SageIntacct/transport/rest';
+import { restRequest, restRequestFull } from '../../nodes/SageIntacct/transport/rest';
+import { REST_BASE_URL } from '../../nodes/SageIntacct/shared/constants';
 
 let credentialCounter = 0;
 

@@ -20,6 +20,22 @@ export function chunk<T>(entries: T[], size: number): T[][] {
 }
 
 /**
+ * The Batch Size option of the options collection. A value that is not a whole number of 1 or more
+ * gives the default. A value over the maximum gives the maximum.
+ */
+export function readBatchSize(
+	ctx: IExecuteFunctions,
+	itemIndex: number,
+	collection: string,
+	limits: { defaultSize: number; maxSize: number },
+): number {
+	const options = ctx.getNodeParameter(collection, itemIndex, {}) as { batchSize?: unknown };
+	const size = Number(options.batchSize ?? limits.defaultSize);
+	if (!Number.isInteger(size) || size < 1) return limits.defaultSize;
+	return Math.min(size, limits.maxSize);
+}
+
+/**
  * Runs a bulk operation for all input items. Items are grouped by authentication, and the handler
  * gets each group in one call. The output has the items in input order, with pairedItem and
  * Continue On Fail handled for each input item.

@@ -2,6 +2,7 @@ import type { IDataObject, IExecuteFunctions } from 'n8n-workflow';
 import { NodeOperationError } from 'n8n-workflow';
 import { randomUUID } from 'node:crypto';
 
+import { readBatchSize } from '../../shared/bulk';
 import type { RestOperation } from '../../shared/restObject';
 import { assertOperationSupported, getRestTarget } from '../../shared/restObject';
 import { IDEMPOTENCY_KEY_HEADER, restRequest, toRestApiError } from '../../transport/rest';
@@ -38,13 +39,6 @@ function isWrite(request: SubRequest): boolean {
 export function withIdempotencyKey(request: SubRequest): SubRequest {
 	if (!isWrite(request) || request.headers?.[IDEMPOTENCY_KEY_HEADER]) return request;
 	return { ...request, headers: { ...request.headers, [IDEMPOTENCY_KEY_HEADER]: randomUUID() } };
-}
-
-export function readBatchSize(ctx: IExecuteFunctions, itemIndex: number): number {
-	const options = readRestOptions(ctx, itemIndex) as { batchSize?: unknown };
-	const size = Number(options.batchSize ?? DEFAULT_BATCH_SIZE);
-	if (!Number.isInteger(size) || size < 1) return DEFAULT_BATCH_SIZE;
-	return Math.min(size, MAX_BATCH_SIZE);
 }
 
 function firstError(result: IDataObject): IDataObject | undefined {
@@ -196,7 +190,10 @@ async function runBulk(
 	}
 	if (prepared.length === 0) return outcomes;
 
-	const batchSize = readBatchSize(ctx, prepared[0].entry.itemIndex);
+	const batchSize = readBatchSize(ctx, prepared[0].entry.itemIndex, 'restOptions', {
+		defaultSize: DEFAULT_BATCH_SIZE,
+		maxSize: MAX_BATCH_SIZE,
+	});
 	const written = await runComposite(
 		ctx,
 		prepared.map((entry) => entry.entry),

@@ -1,8 +1,8 @@
-import type { IDataObject, IExecuteFunctions, ResourceMapperField } from 'n8n-workflow';
+import type { IExecuteFunctions, ResourceMapperField } from 'n8n-workflow';
 import { NodeOperationError } from 'n8n-workflow';
 
 import { RECORD_KEY_FIELD } from '../../methods/xmlResourceMapping';
-import { chunk } from '../../shared/bulk';
+import { chunk, readBatchSize } from '../../shared/bulk';
 import type { Values } from '../../shared/values';
 import { deepMerge, parseJsonObject, setPath } from '../../shared/values';
 import { getXmlObject } from '../../shared/xmlObject';
@@ -53,13 +53,6 @@ export function readRecordValues(ctx: IExecuteFunctions, itemIndex: number): Val
 	return deepMerge(values, additional);
 }
 
-export function readBatchSize(ctx: IExecuteFunctions, itemIndex: number): number {
-	const options = ctx.getNodeParameter('recordOptions', itemIndex, {}) as IDataObject;
-	const size = Number(options.batchSize ?? DEFAULT_BATCH_SIZE);
-	if (!Number.isInteger(size) || size < 1) return DEFAULT_BATCH_SIZE;
-	return Math.min(size, MAX_BATCH_SIZE);
-}
-
 export function parseRecordNumbers(value: unknown): string[] {
 	const entries = Array.isArray(value) ? value : String(value ?? '').split(',');
 	return entries.map((entry) => String(entry).trim()).filter(Boolean);
@@ -106,7 +99,10 @@ async function runBatches(
 	}
 	if (prepared.length === 0) return outcomes;
 
-	const batchSize = readBatchSize(this, prepared[0].itemIndex);
+	const batchSize = readBatchSize(this, prepared[0].itemIndex, 'recordOptions', {
+		defaultSize: DEFAULT_BATCH_SIZE,
+		maxSize: MAX_BATCH_SIZE,
+	});
 	for (const batch of chunk(prepared, batchSize)) {
 		let response;
 		try {

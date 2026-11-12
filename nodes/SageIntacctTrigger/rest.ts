@@ -7,6 +7,7 @@ import type {
 import { NodeOperationError } from 'n8n-workflow';
 
 import { getModules, getObject, getObjects } from '../SageIntacct/catalog';
+import { QUERY_PATH } from '../SageIntacct/shared/constants';
 import type { RestFilterJson } from '../SageIntacct/shared/restQuery';
 import { parseRestFilterJson } from '../SageIntacct/shared/restQuery';
 import { ANY_OBJECT_RESOURCE, normalizeObjectPath } from '../SageIntacct/shared/restObject';
@@ -18,7 +19,6 @@ import { compareRestTimestamps } from './state';
 
 export const REST_KEY_FIELD = 'key';
 export const REST_MAX_PAGE_SIZE = 4000;
-export const ANY_OBJECT = 'anyObject';
 
 export const REST_TIMESTAMP_FIELDS: Record<TriggerEvent, string> = {
 	created: 'audit.createdDateTime',
@@ -49,7 +49,7 @@ const moduleOptions: INodePropertyOptions[] = [
 	...watchableModules.map((module) => ({ name: module.name, value: module.key })),
 	{
 		name: 'Any Object (Enter Path)',
-		value: ANY_OBJECT,
+		value: ANY_OBJECT_RESOURCE,
 		description: 'An object that is not in the list, for example a custom object',
 	},
 ];
@@ -101,7 +101,7 @@ export const restProperties: INodeProperties[] = [
 		name: 'objectPath',
 		type: 'string',
 		required: true,
-		displayOptions: { show: { ...showRest, module: [ANY_OBJECT] } },
+		displayOptions: { show: { ...showRest, module: [ANY_OBJECT_RESOURCE] } },
 		default: '',
 		placeholder: 'e.g. accounts-receivable/customer',
 		description:
@@ -140,7 +140,10 @@ export function mergeRestFilters(
 
 function getObjectPath(ctx: IPollFunctions): string {
 	const module = ctx.getNodeParameter('module') as string;
-	const value = ctx.getNodeParameter(module === ANY_OBJECT ? 'objectPath' : 'restObject', '');
+	const value = ctx.getNodeParameter(
+		module === ANY_OBJECT_RESOURCE ? 'objectPath' : 'restObject',
+		'',
+	);
 	const path = normalizeObjectPath(ANY_OBJECT_RESOURCE, value);
 	if (!path) {
 		const text = String(value ?? '').trim();
@@ -185,7 +188,7 @@ export function createRestSource(
 		};
 		const response = await restRequest.call(ctx, {
 			method: 'POST',
-			path: '/services/core/query',
+			path: QUERY_PATH,
 			body,
 			idempotent: true,
 		});

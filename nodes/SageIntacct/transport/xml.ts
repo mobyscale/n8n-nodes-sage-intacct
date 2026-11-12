@@ -10,6 +10,7 @@ import type {
 } from 'n8n-workflow';
 import { NodeApiError, NodeOperationError, sleep } from 'n8n-workflow';
 
+import { DEFAULT_XML_ENDPOINT, XML_CREDENTIAL_TYPE } from '../shared/constants';
 import { toSafeNetworkError } from '../shared/networkError';
 import { buildRequest } from '../xml/envelope';
 import { XmlParseError } from '../xml/parser';
@@ -17,18 +18,17 @@ import type { IntacctErrorDetail, IntacctResponse, IntacctResult } from '../xml/
 import { formatErrors, isThrottled, parseResponse } from '../xml/response';
 import { XmlBuildError } from '../xml/writer';
 import {
+	getCredentialId,
 	getRetryDelayMs,
 	isRetryableNetworkError,
 	isRetryableStatus,
 	MAX_RETRIES,
+	toConcurrencyLimit,
 	withConcurrency,
 } from './common';
 
-export type XmlContext = IExecuteFunctions | ILoadOptionsFunctions | IPollFunctions | IHookFunctions;
-
-export const XML_CREDENTIAL_TYPE = 'sageIntacctApi';
-export const DEFAULT_XML_ENDPOINT = 'https://api.intacct.com/ia/xml/xmlgw.phtml';
-const DEFAULT_MAX_CONCURRENT_REQUESTS = 2;
+export type XmlContext =
+	IExecuteFunctions | ILoadOptionsFunctions | IPollFunctions | IHookFunctions;
 
 /**
  * n8n gets a new session only after an HTTP 401, but Intacct answers HTTP 200 when a session is no
@@ -56,18 +56,13 @@ export interface XmlRequestOptions {
 	itemIndex?: number;
 }
 
-function getCredentialKey(ctx: XmlContext): string {
-	return ctx.getNode().credentials?.[XML_CREDENTIAL_TYPE]?.id ?? 'default';
-}
-
 // Credentials of the same company share one limiter, so the lowest limit of these credentials applies.
 const companyLimits = new Map<string, Map<string, number>>();
 
 async function getConcurrencySettings(ctx: XmlContext): Promise<{ key: string; limit: number }> {
 	const credentials = await ctx.getCredentials(XML_CREDENTIAL_TYPE);
-	const configured = Math.floor(Number(credentials.maxConcurrentRequests));
-	const limit = configured >= 1 ? configured : DEFAULT_MAX_CONCURRENT_REQUESTS;
-	const credentialKey = getCredentialKey(ctx);
+	const limit = toConcurrencyLimit(credentials.maxConcurrentRequests);
+	const credentialKey = getCredentialId(ctx, XML_CREDENTIAL_TYPE);
 	const company = typeof credentials.companyId === 'string' ? credentials.companyId.trim() : '';
 	const key = `xml:${company.toLowerCase() || credentialKey}`;
 	let limits = companyLimits.get(key);
@@ -119,7 +114,7 @@ export async function xmlRequest(
 ): Promise<IntacctResponse> {
 	const { itemIndex } = options;
 	const write = options.write === true;
-	const credentialKey = getCredentialKey(this);
+	const credentialKey = getCredentialId(this, XML_CREDENTIAL_TYPE);
 	const { key, limit } = await getConcurrencySettings(this);
 	let controlId = randomUUID();
 
@@ -195,7 +190,9 @@ export async function xmlRequest(
 		const throttled =
 			isThrottled(parsed.errors) ||
 			(parsed.results.length > 0 &&
-				parsed.results.every((result) => result.status !== 'success' && isThrottled(result.errors)));
+				parsed.results.every(
+					(result) => result.status !== 'success' && isThrottled(result.errors),
+				));
 		if (throttled && attempt < MAX_RETRIES) {
 			// No function ran. Intacct can reject a known control ID when uniqueid is true.
 			controlId = randomUUID();

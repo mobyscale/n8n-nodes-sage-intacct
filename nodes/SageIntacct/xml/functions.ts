@@ -1,6 +1,7 @@
 import { assertNoPlaceholders } from './envelope';
 import { parseXml } from './parser';
-import { el, jsonToXml, textEl, XmlBuildError } from './writer';
+import type { XmlPrimitive } from './writer';
+import { el, isPrimitive, jsonToXml, textEl, XmlBuildError } from './writer';
 
 export const MAX_KEYS = 100;
 export const MAX_PAGE_SIZE = 2000;
@@ -20,7 +21,7 @@ function assertObject(object: string): string {
 	return object;
 }
 
-function assertField(field: string): string {
+export function assertField(field: unknown): string {
 	if (typeof field !== 'string' || !FIELD_PATH.test(field)) {
 		throw new XmlBuildError(`Invalid field name: ${JSON.stringify(String(field).slice(0, 60))}`);
 	}
@@ -155,12 +156,6 @@ export type QueryFilter =
 	| { field: string; op: 'between'; values: [string | number, string | number] }
 	| { field: string; op: 'in' | 'notin'; values: Array<string | number> };
 
-type Scalar = string | number | boolean;
-
-function isScalar(value: unknown): value is Scalar {
-	return typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean';
-}
-
 function filterToXml(filter: unknown, depth = 0): string {
 	if (depth > 16) throw new XmlBuildError('Filter is nested too deeply');
 	if (typeof filter !== 'object' || filter === null || Array.isArray(filter)) {
@@ -179,32 +174,32 @@ function filterToXml(filter: unknown, depth = 0): string {
 			);
 		}
 	}
-	const field = assertField(node.field as string);
+	const field = assertField(node.field);
 	const op = node.op;
 	if (typeof op !== 'string') throw new XmlBuildError('A filter needs an "op"');
 	if (op === 'isnull' || op === 'isnotnull') return el(op, [textEl('field', field)]);
 	if (op === 'between') {
 		const values = node.values;
-		if (!Array.isArray(values) || values.length !== 2 || !values.every(isScalar)) {
+		if (!Array.isArray(values) || values.length !== 2 || !values.every(isPrimitive)) {
 			throw new XmlBuildError('"between" needs exactly two values');
 		}
 		return el('between', [
 			textEl('field', field),
-			...values.map((value) => textEl('value', value as Scalar)),
+			...values.map((value) => textEl('value', value as XmlPrimitive)),
 		]);
 	}
 	if (op === 'in' || op === 'notin') {
 		const values = node.values;
-		if (!Array.isArray(values) || values.length === 0 || !values.every(isScalar)) {
+		if (!Array.isArray(values) || values.length === 0 || !values.every(isPrimitive)) {
 			throw new XmlBuildError(`"${op}" needs a non-empty array of values`);
 		}
 		return el(op, [
 			textEl('field', field),
-			...values.map((value) => textEl('value', value as Scalar)),
+			...values.map((value) => textEl('value', value as XmlPrimitive)),
 		]);
 	}
 	if ((COMPARISON_OPS as readonly string[]).includes(op)) {
-		if (!isScalar(node.value)) throw new XmlBuildError(`"${op}" needs a value`);
+		if (!isPrimitive(node.value)) throw new XmlBuildError(`"${op}" needs a value`);
 		return el(op, [textEl('field', field), textEl('value', node.value)]);
 	}
 	throw new XmlBuildError(`Unknown filter operator: ${JSON.stringify(op.slice(0, 40))}`);

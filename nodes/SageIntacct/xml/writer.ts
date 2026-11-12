@@ -90,7 +90,7 @@ export function el(
 
 const MAX_DEPTH = 32;
 
-function isPrimitive(value: unknown): value is XmlPrimitive {
+export function isPrimitive(value: unknown): value is XmlPrimitive {
 	return typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean';
 }
 

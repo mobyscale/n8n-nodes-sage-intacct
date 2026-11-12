@@ -2,10 +2,10 @@ import type { IDataObject, IExecuteFunctions, INodePropertyOptions } from 'n8n-w
 import { NodeOperationError } from 'n8n-workflow';
 
 import { restRequest } from '../transport/rest';
+import { QUERY_PATH } from './constants';
 import type { NodeContext } from './values';
 import { isPlainObject, parseJsonValue } from './values';
 
-export const QUERY_PATH = '/services/core/query';
 export const MAX_QUERY_SIZE = 4000;
 
 /** The filter operators of the query service, from the public OpenAPI spec. */

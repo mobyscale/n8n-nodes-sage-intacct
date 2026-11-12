@@ -8,6 +8,7 @@ import { NodeOperationError, sleep } from 'n8n-workflow';
 
 import type { CatalogService } from '../../catalog';
 import { getService } from '../../catalog';
+import { QUERY_PATH } from '../../shared/constants';
 import { readMappedBody, readMapperValues } from '../../shared/restValues';
 import { isPlainObject, parseJsonValue } from '../../shared/values';
 import { restRequestFull } from '../../transport/rest';
@@ -28,7 +29,7 @@ const REPORT_DONE = new Set(['completed', 'failed', 'canceled']);
 const FIRST_POLL_DELAY_MS = 2_000;
 const MAX_POLL_DELAY_MS = 30_000;
 // The query service only reads data, so a retry after a gateway error cannot change anything.
-const READ_ONLY_POST_SERVICES = new Set(['services/core/query']);
+const READ_ONLY_POST_SERVICES = new Set([QUERY_PATH.slice(1)]);
 
 const FILE_EXTENSIONS: Record<string, string> = {
 	csv: 'csv',

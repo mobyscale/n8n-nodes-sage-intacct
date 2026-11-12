@@ -1,14 +1,15 @@
 import type { FieldType } from './convert';
 import { toIntacctDate } from './convert';
 import type { ComparisonOp, QueryFilter } from './functions';
-import { XmlBuildError } from './writer';
+import { assertField } from './functions';
+import type { XmlPrimitive } from './writer';
+import { isPrimitive, XmlBuildError } from './writer';
 
-const FIELD_PATH = /^[A-Za-z0-9_.]+$/;
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 const ISO_DATE_TIME =
 	/^(\d{4}-\d{2}-\d{2})[T ](\d{2}):(\d{2})(?::(\d{2}))?(?:\.\d+)?(?:Z|[+-]\d{2}:?\d{2})?$/;
 
-type Scalar = string | number | boolean;
+type Scalar = XmlPrimitive;
 
 const OPERATORS: Record<ComparisonOp, string> = {
 	equalto: '=',
@@ -20,17 +21,6 @@ const OPERATORS: Record<ComparisonOp, string> = {
 	like: 'LIKE',
 	notlike: 'NOT LIKE',
 };
-
-function isScalar(value: unknown): value is Scalar {
-	return typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean';
-}
-
-function assertField(field: unknown): string {
-	if (typeof field !== 'string' || !FIELD_PATH.test(field)) {
-		throw new XmlBuildError(`Invalid field name: ${JSON.stringify(String(field).slice(0, 60))}`);
-	}
-	return field;
-}
 
 /** Quotes a value for a readByQuery condition. Backslashes and single quotes are escaped. */
 export function quoteValue(value: Scalar): string {
@@ -78,7 +68,7 @@ export function normalizeFilterDates(
 	if (!('field' in filter)) return filter;
 	const type = types?.[filter.field];
 	if (types && type !== 'date' && type !== 'datetime') return filter;
-	const convert = (value: Scalar) => (isScalar(value) ? toIntacctDateValue(value, type) : value);
+	const convert = (value: Scalar) => (isPrimitive(value) ? toIntacctDateValue(value, type) : value);
 	if ('value' in filter) return { ...filter, value: convert(filter.value) };
 	if ('values' in filter && Array.isArray(filter.values)) {
 		return { ...filter, values: filter.values.map(convert) } as QueryFilter;
@@ -111,21 +101,21 @@ function toCondition(filter: unknown, depth: number): string {
 	if (op === 'isnotnull') return `${field} IS NOT NULL`;
 	if (op === 'between') {
 		const values = node.values;
-		if (!Array.isArray(values) || values.length !== 2 || !values.every(isScalar)) {
+		if (!Array.isArray(values) || values.length !== 2 || !values.every(isPrimitive)) {
 			throw new XmlBuildError('"between" needs exactly two values');
 		}
 		return `(${field} >= ${quoteValue(values[0])} AND ${field} <= ${quoteValue(values[1])})`;
 	}
 	if (op === 'in' || op === 'notin') {
 		const values = node.values;
-		if (!Array.isArray(values) || values.length === 0 || !values.every(isScalar)) {
+		if (!Array.isArray(values) || values.length === 0 || !values.every(isPrimitive)) {
 			throw new XmlBuildError(`"${op}" needs a non-empty array of values`);
 		}
 		const list = values.map(quoteValue).join(',');
 		return `${field} ${op === 'in' ? 'IN' : 'NOT IN'} (${list})`;
 	}
 	if (Object.prototype.hasOwnProperty.call(OPERATORS, op)) {
-		if (!isScalar(node.value)) throw new XmlBuildError(`"${op}" needs a value`);
+		if (!isPrimitive(node.value)) throw new XmlBuildError(`"${op}" needs a value`);
 		const condition = `${field} ${OPERATORS[op as ComparisonOp]} ${quoteValue(node.value)}`;
 		// The documented readByQuery operators have no "not equal", so the condition is negated.
 		return op === 'notequalto' ? `NOT (${condition})` : condition;
