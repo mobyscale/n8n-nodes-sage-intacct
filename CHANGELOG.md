@@ -41,6 +41,7 @@
 - Query resource: run the `query` function with a filter tree, or `readByQuery` with a query string that you write.
 - Any authentication failure of a request with the session gets one more try with the login block. The node then uses the login block for that credential for 30 minutes, not until a restart.
 - When the response shows that no function ran (throttled, or a failed session), the next try has a new control ID, so `uniqueid=true` does not reject it.
+- XML credentials of the same company share one concurrency limit. The lowest Max Concurrent Requests of these credentials applies.
 - Custom XML Function rejects `getAPISession`. The catalog does not list the REST session service `services/core/session/id`. A session ID is a credential and must not go to the node output.
 
 ### Trigger

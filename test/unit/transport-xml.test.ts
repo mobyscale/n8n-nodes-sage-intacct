@@ -172,6 +172,40 @@ describe('xmlRequest', () => {
 		expect(bodies[2]).toContain(AUTH_PLACEHOLDER);
 	});
 
+	it('uses the lowest limit of the credentials of one company', async () => {
+		let active = 0;
+		let maxActive = 0;
+		const httpRequestWithAuthentication = vi.fn(async () => {
+			active++;
+			maxActive = Math.max(maxActive, active);
+			await Promise.resolve();
+			await Promise.resolve();
+			active--;
+			return reply(successBody);
+		});
+		const contextFor = (id: string, maxConcurrentRequests: number) =>
+			({
+				getNode: () => ({
+					name: 'Sage Intacct',
+					type: 'sageIntacct',
+					typeVersion: 1,
+					parameters: {},
+					credentials: { sageIntacctApi: { id, name: id } },
+				}),
+				getCredentials: vi.fn(async () => ({ companyId: 'My Company', maxConcurrentRequests })),
+				helpers: { httpRequestWithAuthentication },
+			}) as unknown as IExecuteFunctions;
+		const low = contextFor('cred-low', 1);
+		const high = contextFor('cred-high', 5);
+
+		await xmlRequest.call(low, { functions: [fn()] });
+		await Promise.all(
+			[1, 2, 3].map(async () => await xmlRequest.call(high, { functions: [fn()] })),
+		);
+
+		expect(maxActive).toBe(1);
+	});
+
 	it('throws a NodeApiError when the sender credentials fail', async () => {
 		const body = `<response><control><status>failure</status></control>${error('XL03000006', 'Incorrect Intacct XML Partner ID or password.')}</response>`;
 		const { ctx } = createContext([reply(body)]);

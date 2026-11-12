@@ -60,11 +60,23 @@ function getCredentialKey(ctx: XmlContext): string {
 	return ctx.getNode().credentials?.[XML_CREDENTIAL_TYPE]?.id ?? 'default';
 }
 
+// Credentials of the same company share one limiter, so the lowest limit of these credentials applies.
+const companyLimits = new Map<string, Map<string, number>>();
+
 async function getConcurrencySettings(ctx: XmlContext): Promise<{ key: string; limit: number }> {
 	const credentials = await ctx.getCredentials(XML_CREDENTIAL_TYPE);
-	const limit = Number(credentials.maxConcurrentRequests) || DEFAULT_MAX_CONCURRENT_REQUESTS;
-	const company = typeof credentials.companyId === 'string' ? credentials.companyId : '';
-	return { key: `xml:${company.toLowerCase() || getCredentialKey(ctx)}`, limit };
+	const configured = Math.floor(Number(credentials.maxConcurrentRequests));
+	const limit = configured >= 1 ? configured : DEFAULT_MAX_CONCURRENT_REQUESTS;
+	const credentialKey = getCredentialKey(ctx);
+	const company = typeof credentials.companyId === 'string' ? credentials.companyId.trim() : '';
+	const key = `xml:${company.toLowerCase() || credentialKey}`;
+	let limits = companyLimits.get(key);
+	if (!limits) {
+		limits = new Map();
+		companyLimits.set(key, limits);
+	}
+	limits.set(credentialKey, limit);
+	return { key, limit: Math.min(...limits.values()) };
 }
 
 function bodyToString(body: unknown): string {
@@ -247,4 +259,5 @@ export function getResult(
 /** For tests only. */
 export function resetStaleSessions(): void {
 	staleSessions.clear();
+	companyLimits.clear();
 }
