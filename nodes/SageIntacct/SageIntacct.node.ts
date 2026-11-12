@@ -16,6 +16,7 @@ import {
 	searchRestFilterValues,
 	searchRestObjects,
 } from './methods/restListSearch';
+import { searchRestDocumentObjects } from './methods/restDocumentMethods';
 import { getRestFieldOptions } from './methods/restLoadOptions';
 import { searchRestRecords } from './methods/restRecordSearch';
 import {
@@ -118,6 +119,7 @@ export class SageIntacct implements INodeType {
 		listSearch: {
 			searchRestActions,
 			searchRestCustomObjects,
+			searchRestDocumentObjects,
 			searchRestFields,
 			searchRestFilterValues,
 			searchRestObjects,

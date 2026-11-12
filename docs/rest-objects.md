@@ -7,7 +7,7 @@ This page lists the standard objects of the Sage Intacct REST API that the node 
 - **Operations** are the operations that the spec has for the object. Run Action is possible when the object has actions.
 - **Default fields** are the fields that Get and Get Many return when you do not add fields or select Return All Fields.
 - **Required** lists the fields that the create request requires.
-- **Lines** is the line field of a header object and the line object, for example the lines of an invoice.
+- **Lines** is the line field of a header object and the line object, for example the lines of an invoice. The Document resource uses it. See [Documents](documents.md).
 - Custom objects and custom fields are not in this list. The node reads them at run time. See [REST API](rest-api.md).
 
 ## Modules
