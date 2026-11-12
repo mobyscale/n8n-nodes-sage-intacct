@@ -12,6 +12,7 @@
 //   names that end in "Date", then names that end in "Number". Then audit.modifiedDateTime when
 //   audit has it, and href.
 //   Only fields that exist in the schema are used.
+// - Each service has its query parameters and the top-level fields of its JSON request body.
 import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';

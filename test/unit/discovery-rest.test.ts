@@ -73,14 +73,13 @@ describe('getObjectModel', () => {
 		const first = await getObjectModel(ctx, 'accounts-receivable/customer');
 		const second = await getObjectModel(ctx, 'accounts-receivable/customer');
 		expect(second).toBe(first);
-		expect(requests).toEqual([
-			{
-				method: 'GET',
-				path: '/services/core/model',
-				qs: { name: 'accounts-receivable/customer' },
-				body: undefined,
-			},
-		]);
+		expect(requests).toHaveLength(1);
+		expect(requests[0]).toMatchObject({
+			method: 'GET',
+			path: '/services/core/model',
+			qs: { name: 'accounts-receivable/customer' },
+			body: undefined,
+		});
 	});
 
 	it('reads the model again after the cache is cleared', async () => {

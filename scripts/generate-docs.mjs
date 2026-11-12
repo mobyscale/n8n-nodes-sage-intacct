@@ -56,6 +56,7 @@ export function renderObjectsPage(catalog) {
 		...modules.map(
 			(module) => `- [${module.name}](#${moduleAnchor(module.name)}) (${code(module.key)})`,
 		),
+		'- [Services](#services)',
 	];
 
 	for (const module of modules) {
@@ -85,8 +86,37 @@ export function renderObjectsPage(catalog) {
 			);
 		}
 	}
+	lines.push(...renderServices(catalog.services ?? []));
 	lines.push('');
 	return lines.join('\n');
+}
+
+function fieldList(fields) {
+	return fields.map((field) => (field.required ? `${code(field.name)} (required)` : code(field.name)));
+}
+
+export function renderServices(services) {
+	const lines = [
+		'',
+		'## Services',
+		'',
+		`The **Service** resource calls these ${services.length} services. See [REST API](rest-api.md#services).`,
+		'',
+		'| Path | Method | Summary | Query parameters | Body fields |',
+		'| --- | --- | --- | --- | --- |',
+	];
+	for (const service of services) {
+		lines.push(
+			`| ${[
+				code(service.path),
+				service.method,
+				cell(service.summary),
+				fieldList(service.queryParameters ?? []).join(', '),
+				fieldList(service.fields ?? []).join(', '),
+			].join(' | ')} |`,
+		);
+	}
+	return lines;
 }
 
 const isMain = process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url);
