@@ -1,0 +1,265 @@
+const OPERATION_ORDER = ['get', 'getMany', 'create', 'update', 'delete'];
+const SCALAR_TYPES = new Set(['string', 'number', 'integer', 'boolean']);
+const IMPORTANT_TIERS = [/^(total|amount$|currency$|state$)/i, /date$/i, /number$/i];
+const NAME_FIELDS = ['name', 'description', 'title'];
+const MAX_EXTRA_FIELDS = 6;
+const MAX_DESCRIPTION = 200;
+const FORBIDDEN = /nsp::|platform-apps/;
+
+export function containsForbidden(value) {
+	return FORBIDDEN.test(typeof value === 'string' ? value : JSON.stringify(value));
+}
+
+export function extractSpec(markdown) {
+	const start = markdown.indexOf('```json');
+	const end = markdown.lastIndexOf('```');
+	if (start === -1 || end <= start) throw new Error('No json fence found in the spec file');
+	return JSON.parse(markdown.slice(start + 7, end));
+}
+
+export function stripMarkdown(text) {
+	return String(text ?? '')
+		.replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
+		.replace(/[*_`]/g, '')
+		.replace(/\s+/g, ' ')
+		.trim();
+}
+
+export function firstSentence(text, max = MAX_DESCRIPTION) {
+	const plain = stripMarkdown(String(text ?? '').split(/\n\s*\n/)[0]);
+	const match = /^(.+?[.!?])(\s|$)/.exec(plain);
+	let sentence = match ? match[1] : plain;
+	if (sentence.length > max) sentence = sentence.slice(0, max - 3).replace(/\s+\S*$/, '') + '...';
+	return sentence;
+}
+
+export function singularize(label) {
+	const words = String(label).trim().split(/\s+/);
+	let last = words.pop() ?? '';
+	if (/ies$/i.test(last)) last = last.replace(/ies$/i, 'y');
+	else if (/(ss|us|is)es$/i.test(last)) last = last.slice(0, -2);
+	else if (/(x|ch|sh|zz)es$/i.test(last)) last = last.slice(0, -2);
+	else if (/s$/i.test(last) && !/(ss|us|is)$/i.test(last)) last = last.slice(0, -1);
+	return [...words, last].join(' ');
+}
+
+export function nameFromPath(path) {
+	const last = path.split('/').pop().replace(/-/g, ' ');
+	return last.charAt(0).toUpperCase() + last.slice(1);
+}
+
+export function resolveRef(spec, node) {
+	let current = node;
+	for (let depth = 0; current && current.$ref && depth < 20; depth++) {
+		const parts = current.$ref.replace(/^#\//, '').split('/');
+		current = parts.reduce((acc, part) => acc?.[part], spec);
+	}
+	return current;
+}
+
+// Merges properties and required lists across $ref and allOf.
+export function flattenSchema(spec, node, depth = 0) {
+	const result = { properties: {}, required: [] };
+	const resolved = resolveRef(spec, node);
+	if (!resolved || depth > 10) return result;
+	for (const part of resolved.allOf ?? []) {
+		const flat = flattenSchema(spec, part, depth + 1);
+		Object.assign(result.properties, flat.properties);
+		result.required.push(...flat.required);
+	}
+	Object.assign(result.properties, resolved.properties ?? {});
+	result.required.push(...(resolved.required ?? []));
+	return result;
+}
+
+function fieldType(spec, schema) {
+	const resolved = resolveRef(spec, schema);
+	if (!resolved) return 'string';
+	if (resolved.type) return resolved.type;
+	if (resolved.properties || resolved.allOf) return 'object';
+	return 'string';
+}
+
+export function pickDefaultFields(spec, schema) {
+	const { properties } = flattenSchema(spec, schema);
+	const names = Object.keys(properties);
+	const isScalar = (name) => SCALAR_TYPES.has(fieldType(spec, properties[name]));
+	const chosen = [];
+	const add = (name) => {
+		if (name in properties && !chosen.includes(name)) chosen.push(name);
+	};
+	add('key');
+	add('id');
+	add(NAME_FIELDS.find((name) => name in properties));
+	add('status');
+	let extra = 0;
+	for (const tier of IMPORTANT_TIERS) {
+		for (const name of names) {
+			if (extra >= MAX_EXTRA_FIELDS) break;
+			if (chosen.includes(name) || !isScalar(name) || !tier.test(name)) continue;
+			chosen.push(name);
+			extra++;
+		}
+	}
+	if ('audit' in properties) {
+		const audit = flattenSchema(spec, properties.audit);
+		if ('modifiedDateTime' in audit.properties) chosen.push('audit.modifiedDateTime');
+	}
+	add('href');
+	return chosen;
+}
+
+export function parseObjectMap(markdown) {
+	const map = new Map();
+	for (const line of markdown.split('\n')) {
+		if (!line.startsWith('|')) continue;
+		const cells = line
+			.split('|')
+			.slice(1, -1)
+			.map((cell) => cell.trim());
+		if (cells.length !== 3) continue;
+		const link = /^\[([^\]]+)\]/.exec(cells[2]);
+		if (!link || !/^[a-z0-9-]+\/[a-z0-9-]+$/.test(link[1])) continue;
+		if (!/^[A-Z0-9_]+$/.test(cells[1])) continue;
+		map.set(link[1], cells[1]);
+	}
+	return map;
+}
+
+function operationsOf(spec, path) {
+	const collection = spec.paths[`/objects/${path}`] ?? {};
+	const item = spec.paths[`/objects/${path}/{key}`] ?? {};
+	const operations = [];
+	if (item.get) operations.push('get');
+	if (collection.get) operations.push('getMany');
+	if (collection.post) operations.push('create');
+	if (item.patch) operations.push('update');
+	if (item.delete) operations.push('delete');
+	return operations.sort((a, b) => OPERATION_ORDER.indexOf(a) - OPERATION_ORDER.indexOf(b));
+}
+
+function responseResultSchema(operation) {
+	const schema = operation?.responses?.['200']?.content?.['application/json']?.schema;
+	return schema?.properties?.['ia::result'] ?? schema;
+}
+
+function buildActions(spec, path) {
+	const actions = [];
+	for (const [workflowPath, item] of Object.entries(spec.paths)) {
+		const match = /^\/workflows\/(.+)\/([^/]+)$/.exec(workflowPath);
+		if (!match || match[1] !== path || !item.post) continue;
+		const body = item.post.requestBody?.content?.['application/json']?.schema;
+		const { properties, required } = flattenSchema(spec, body);
+		const fields = Object.keys(properties).map((name) => {
+			const field = {
+				name,
+				type: fieldType(spec, properties[name]),
+				required: required.includes(name),
+			};
+			const description = firstSentence(resolveRef(spec, properties[name])?.description);
+			if (description) field.description = description;
+			return field;
+		});
+		actions.push({
+			name: match[2],
+			path: workflowPath.replace(/^\/workflows\//, ''),
+			summary: stripMarkdown(item.post.summary),
+			fields,
+		});
+	}
+	return actions.sort((a, b) => a.name.localeCompare(b.name));
+}
+
+export function buildCatalog(spec, objectMapMarkdown, sourceInfo = {}) {
+	const xmlByPath = parseObjectMap(objectMapMarkdown);
+	const tags = new Map((spec.tags ?? []).map((tag) => [tag.name, tag]));
+	const groupByTag = new Map();
+	for (const group of spec['x-tagGroups'] ?? []) {
+		for (const tag of group.tags) groupByTag.set(tag, group.name);
+	}
+
+	const moduleVotes = new Map();
+	const objects = [];
+	const objectPaths = Object.keys(spec.paths)
+		.filter((p) => p.startsWith('/objects/') && !p.endsWith('}'))
+		.map((p) => p.slice('/objects/'.length))
+		.filter((p) => !containsForbidden(p))
+		.sort();
+
+	for (const path of objectPaths) {
+		const segments = path.split('/');
+		if (segments.length !== 2) continue;
+		const [module] = segments;
+		const collection = spec.paths[`/objects/${path}`];
+		const item = spec.paths[`/objects/${path}/{key}`] ?? {};
+		const anyOperation = collection.get ?? collection.post ?? item.get ?? item.patch;
+		const tag = tags.get(anyOperation?.tags?.[0]);
+		const group = groupByTag.get(anyOperation?.tags?.[0]);
+		if (group) {
+			const votes = moduleVotes.get(module) ?? new Map();
+			votes.set(group, (votes.get(group) ?? 0) + 1);
+			moduleVotes.set(module, votes);
+		}
+
+		const resultSchema = responseResultSchema(item.get ?? collection.get);
+		const { properties } = flattenSchema(spec, resultSchema);
+		const object = {
+			path,
+			module,
+			name: tag?.['x-displayName'] ? singularize(tag['x-displayName']) : nameFromPath(path),
+			description: firstSentence(tag?.description ?? resolveRef(spec, resultSchema)?.description),
+		};
+		const xmlObject = xmlByPath.get(path);
+		if (xmlObject) object.xmlObject = xmlObject;
+		object.operations = operationsOf(spec, path);
+		object.keyField = 'key';
+		if ('id' in properties) object.idField = 'id';
+		object.defaultFields = pickDefaultFields(spec, resultSchema);
+		object.actions = buildActions(spec, path);
+		objects.push(object);
+	}
+
+	const modules = [...moduleVotes.entries()]
+		.map(([key, votes]) => ({
+			key,
+			name: [...votes.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0][0],
+		}))
+		.sort((a, b) => a.key.localeCompare(b.key));
+
+	const services = [];
+	for (const [servicePath, item] of Object.entries(spec.paths)) {
+		if (!servicePath.startsWith('/services/') || containsForbidden(servicePath)) continue;
+		for (const method of ['get', 'post']) {
+			if (!item[method]) continue;
+			services.push({
+				path: servicePath.slice(1),
+				method: method.toUpperCase(),
+				summary: stripMarkdown(item[method].summary),
+			});
+		}
+	}
+	services.sort((a, b) => a.path.localeCompare(b.path) || a.method.localeCompare(b.method));
+
+	return {
+		source: {
+			specVersion: String(spec.info?.version ?? ''),
+			...sourceInfo,
+		},
+		modules,
+		objects,
+		services,
+	};
+}
+
+// One record per line keeps the file small and the diffs clean.
+export function serializeCatalog(catalog) {
+	const lines = ['{', `\t"source": ${JSON.stringify(catalog.source)},`];
+	const sections = ['modules', 'objects', 'services'];
+	sections.forEach((key, index) => {
+		const records = catalog[key].map((record) => `\t\t${JSON.stringify(record)}`);
+		const tail = index < sections.length - 1 ? ',' : '';
+		lines.push(`\t"${key}": [`, records.join(',\n'), `\t]${tail}`);
+	});
+	lines.push('}', '');
+	return lines.join('\n');
+}
