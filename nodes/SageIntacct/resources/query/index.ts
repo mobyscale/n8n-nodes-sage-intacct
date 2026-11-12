@@ -2,6 +2,7 @@ import type { IDisplayOptions, IExecuteFunctions, INodeProperties } from 'n8n-wo
 import { NodeOperationError } from 'n8n-workflow';
 
 import { getObjectFields } from '../../discovery/xml';
+import { acrossEntities, entityProperties } from '../../shared/acrossEntities';
 import {
 	DEFAULT_PAGE_SIZE,
 	parseXmlFilterJson,
@@ -91,6 +92,7 @@ const description: INodeProperties[] = [
 		displayOptions: show(),
 	},
 	...returnAllProperties(show()),
+	...entityProperties(show()),
 	{
 		displayName: 'Options',
 		name: 'queryOptions',
@@ -207,5 +209,5 @@ export const queryResource: ResourceModule = {
 	option: { name: 'Query', value: RESOURCE },
 	authentications: ['webServices'],
 	description,
-	operations: { run },
+	operations: { run: acrossEntities(run) },
 };

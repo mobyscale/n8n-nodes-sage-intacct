@@ -1,3 +1,4 @@
+import { acrossEntities } from '../../shared/acrossEntities';
 import type { ResourceModule } from '../types';
 import { correct } from './correct';
 import { createFromRows } from './create';
@@ -14,6 +15,6 @@ export const documentResource: ResourceModule = {
 	},
 	authentications: ['oAuth2'],
 	description: documentDescription(),
-	operations: { correct, get, getMany },
+	operations: { correct, get, getMany: acrossEntities(getMany) },
 	bulkOperations: { createFromRows },
 };

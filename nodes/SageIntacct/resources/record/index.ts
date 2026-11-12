@@ -8,6 +8,7 @@ import type {
 import { NodeOperationError } from 'n8n-workflow';
 
 import { getObjectFields, listObjects, toFieldTypes } from '../../discovery/xml';
+import { acrossEntities, entityProperties } from '../../shared/acrossEntities';
 import {
 	DEFAULT_PAGE_SIZE,
 	parseXmlFilterJson,
@@ -220,6 +221,7 @@ const description: INodeProperties[] = [
 
 	// Get Many
 	...returnAllProperties(show(['getAll'])),
+	...entityProperties(show(['getAll'])),
 	filtersProperty(show(['getAll'])),
 	{
 		displayName: 'Options',
@@ -593,7 +595,12 @@ export const recordResource: ResourceModule = {
 	option: { name: 'Record', value: RESOURCE },
 	authentications: ['webServices'],
 	description,
-	operations: { get, getAll, getFields, listObjects: listObjectsOperation },
+	operations: {
+		get,
+		getAll: acrossEntities(getAll),
+		getFields,
+		listObjects: listObjectsOperation,
+	},
 	bulkOperations: {
 		create: createMany,
 		update: updateMany,
