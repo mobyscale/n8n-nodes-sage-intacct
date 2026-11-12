@@ -40,8 +40,10 @@ function toMapperField(field: XmlFieldDefinition, required: boolean): ResourceMa
 }
 
 /**
- * Fields for Create and Update from `lookup`. Read-only fields are left out. Update adds RECORDNO
- * as the only required field, because the node identifies the record by it.
+ * Fields for Create, Update and Create or Update from `lookup`. Read-only fields are left out. Update
+ * adds RECORDNO as the only required field, because the node identifies the record by it. Create or
+ * Update can match on each field, and the ID field of the object, for example CUSTOMERID, is the
+ * default.
  */
 export async function getXmlRecordFields(
 	this: ILoadOptionsFunctions,
@@ -67,6 +69,16 @@ export async function getXmlRecordFields(
 			true,
 		);
 		return { fields: [key, ...writable.map((field) => toMapperField(field, false))] };
+	}
+	if (operation === 'upsert') {
+		const idField = `${object.toUpperCase()}ID`;
+		return {
+			fields: writable.map((field) => ({
+				...toMapperField(field, field.required),
+				canBeUsedToMatch: true,
+				defaultMatch: field.id === idField,
+			})),
+		};
 	}
 	return { fields: writable.map((field) => toMapperField(field, field.required)) };
 }

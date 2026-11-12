@@ -19,6 +19,7 @@ import {
 	returnAllProperties,
 	sortOption,
 } from '../../shared/xmlRead';
+import { MATCHING_FIELDS_LABELS, severalMatchesOption } from '../../shared/upsert';
 import { locatorMode, locatorValue, toFieldList } from '../../shared/values';
 import { getXmlObject, xmlObjectRLC } from '../../shared/xmlObject';
 import { getResult, xmlRequest } from '../../transport/xml';
@@ -29,6 +30,7 @@ import { XmlBuildError } from '../../xml/writer';
 import type { OperationContext, OperationResult, ResourceModule } from '../types';
 import type { FilterCondition } from './filters';
 import { buildFilter, filtersProperty, matchOption } from './filters';
+import { upsertMany } from './upsert';
 import { createMany, DEFAULT_BATCH_SIZE, deleteMany, MAX_BATCH_SIZE, updateMany } from './write';
 
 const RESOURCE = 'record';
@@ -62,6 +64,15 @@ const batchSizeOption: INodeProperties = {
 	typeOptions: { minValue: 1, maxValue: MAX_BATCH_SIZE },
 	default: DEFAULT_BATCH_SIZE,
 	description: `The number of input items that the node sends in one XML request. The maximum is ${MAX_BATCH_SIZE}.`,
+};
+
+const additionalFieldsJsonOption: INodeProperties = {
+	displayName: 'Additional Fields (JSON)',
+	name: 'additionalFieldsJson',
+	type: 'json',
+	default: '{}',
+	description:
+		'More fields as a JSON object. These values replace mapper values with the same name. Use nested objects and arrays for nested elements, for example {"DISPLAYCONTACT": {"EMAIL1": "user@example.com"}}.',
 };
 
 const selectFieldsOption = (hint: string): INodeProperties => ({
@@ -110,6 +121,12 @@ const description: INodeProperties[] = [
 				action: 'Create a record',
 			},
 			{
+				name: 'Create or Update',
+				value: 'upsert',
+				description: 'Create a new record, or update the current one if it already exists (upsert)',
+				action: 'Create or update a record',
+			},
+			{
 				name: 'Delete',
 				value: 'delete',
 				description: 'Delete records by record number',
@@ -150,7 +167,7 @@ const description: INodeProperties[] = [
 	},
 	{
 		...xmlObjectRLC,
-		displayOptions: show(['create', 'delete', 'get', 'getAll', 'getFields', 'update']),
+		displayOptions: show(['create', 'delete', 'get', 'getAll', 'getFields', 'update', 'upsert']),
 	},
 
 	// Get
@@ -296,23 +313,50 @@ const description: INodeProperties[] = [
 		displayOptions: show(['create', 'update']),
 	},
 	{
+		displayName: 'Fields',
+		name: 'recordFields',
+		type: 'resourceMapper',
+		noDataExpression: true,
+		default: { mappingMode: 'defineBelow', value: null },
+		required: true,
+		typeOptions: {
+			loadOptionsDependsOn: ['xmlObject.value', 'recordOptions.docparid', 'operation'],
+			resourceMapper: {
+				resourceMapperMethod: 'getXmlRecordFields',
+				mode: 'upsert',
+				fieldWords: { singular: 'field', plural: 'fields' },
+				addAllFields: false,
+				multiKeyMatch: true,
+				supportAutoMap: true,
+				matchingFieldsLabels: MATCHING_FIELDS_LABELS,
+			},
+		},
+		displayOptions: show(['upsert']),
+	},
+	{
 		displayName: 'Options',
 		name: 'recordOptions',
 		type: 'collection',
 		placeholder: 'Add Option',
 		default: {},
 		displayOptions: show(['create', 'update']),
+		options: [additionalFieldsJsonOption, batchSizeOption, docparidOption],
+	},
+	{
+		displayName: 'Options',
+		name: 'recordOptions',
+		type: 'collection',
+		placeholder: 'Add Option',
+		default: {},
+		displayOptions: show(['upsert']),
 		options: [
+			additionalFieldsJsonOption,
 			{
-				displayName: 'Additional Fields (JSON)',
-				name: 'additionalFieldsJson',
-				type: 'json',
-				default: '{}',
-				description:
-					'More fields as a JSON object. These values replace mapper values with the same name. Use nested objects and arrays for nested elements, for example {"DISPLAYCONTACT": {"EMAIL1": "user@example.com"}}.',
+				...batchSizeOption,
+				description: `The number of input items for one query and one XML request. The maximum is ${MAX_BATCH_SIZE}. A record that the query finds gets an update, and the other items get a create.`,
 			},
-			batchSizeOption,
 			docparidOption,
+			severalMatchesOption,
 		],
 	},
 
@@ -550,5 +594,10 @@ export const recordResource: ResourceModule = {
 	authentications: ['webServices'],
 	description,
 	operations: { get, getAll, getFields, listObjects: listObjectsOperation },
-	bulkOperations: { create: createMany, update: updateMany, delete: deleteMany },
+	bulkOperations: {
+		create: createMany,
+		update: updateMany,
+		upsert: upsertMany,
+		delete: deleteMany,
+	},
 };
