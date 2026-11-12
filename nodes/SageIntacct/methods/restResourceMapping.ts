@@ -53,7 +53,7 @@ export function requiredFieldPaths(required: string[], fields: RestModelField[])
 	return result;
 }
 
-function toMapperField(
+export function toMapperField(
 	field: RestModelField,
 	required: boolean,
 	referenceOptions?: INodePropertyOptions[],

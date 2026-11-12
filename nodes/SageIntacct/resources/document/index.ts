@@ -1,4 +1,5 @@
 import type { ResourceModule } from '../types';
+import { createFromRows } from './create';
 import { documentDescription } from './description';
 import { DOCUMENT_RESOURCE } from './lines';
 import { get, getMany } from './read';
@@ -13,4 +14,5 @@ export const documentResource: ResourceModule = {
 	authentications: ['oAuth2'],
 	description: documentDescription(),
 	operations: { get, getMany },
+	bulkOperations: { createFromRows },
 };
