@@ -29,20 +29,21 @@ See [Credentials](docs/credentials.md) for the setup steps.
 
 ## Docs
 
-| Page                                       | Content                                                         |
-| ------------------------------------------ | --------------------------------------------------------------- |
-| [Credentials](docs/credentials.md)         | Setup of the OAuth 2.0 credential and the XML Web Services one  |
-| [Common concepts](docs/common-concepts.md) | APIs, API transactions, concurrency, custom data, dates, paging |
-| [REST API](docs/rest-api.md)               | Modules, objects, fields, filters, actions, bulk writes, cost   |
-| [REST objects](docs/rest-objects.md)       | Generated list of the standard REST objects and their defaults  |
-| [Documents](docs/documents.md)             | Documents with lines: get, get many, create from rows, correct  |
-| [Payments](docs/payments.md)               | Receive Payment and Pay Bills, applied to open documents        |
-| [Attachments](docs/attachments.md)         | Attach files to records and download the files of attachments   |
-| [Projects](docs/projects.md)               | Create a project with its tasks and resources from a template   |
-| [XML Web Services API](docs/xml-api.md)    | Record, Query and Custom XML Function, discovery, bulk          |
-| [Across entities](docs/multi-entity.md)    | Get Many in many entities of a multi-entity company in one run  |
-| [Trigger](docs/trigger.md)                 | Polling trigger for new and changed records, the mark, ties     |
-| [Development](docs/development.md)         | Build, tests, scanner, releases and contribution rules          |
+| Page                                                   | Content                                                         |
+| ------------------------------------------------------ | --------------------------------------------------------------- |
+| [Credentials](docs/credentials.md)                     | Setup of the OAuth 2.0 credential and the XML Web Services one  |
+| [Common concepts](docs/common-concepts.md)             | APIs, API transactions, concurrency, custom data, dates, paging |
+| [REST API](docs/rest-api.md)                           | Modules, objects, fields, filters, actions, bulk writes, cost   |
+| [REST objects](docs/rest-objects.md)                   | Generated list of the standard REST objects and their defaults  |
+| [Documents](docs/documents.md)                         | Documents with lines: get, get many, create from rows, correct  |
+| [Payments](docs/payments.md)                           | Receive Payment and Pay Bills, applied to open documents        |
+| [Attachments](docs/attachments.md)                     | Attach files to records and download the files of attachments   |
+| [Projects](docs/projects.md)                           | Create a project with its tasks and resources from a template   |
+| [XML Web Services API](docs/xml-api.md)                | Record, Query and Custom XML Function, discovery, bulk          |
+| [Across entities](docs/multi-entity.md)                | Get Many in many entities of a multi-entity company in one run  |
+| [Trigger](docs/trigger.md)                             | Polling trigger for new and changed records, the mark, ties     |
+| [Development](docs/development.md)                     | Build, tests, scanner, releases and contribution rules          |
+| [Manual test checklist](docs/manual-test-checklist.md) | API details that an approved integration run must confirm       |
 
 ## Versioning
 
