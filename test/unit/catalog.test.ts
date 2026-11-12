@@ -150,8 +150,8 @@ describe('catalog helpers', () => {
 			'id',
 			'name',
 			'status',
-			'totalAmount',
 			'dueDate',
+			'totalAmount',
 			'audit.modifiedDateTime',
 			'href',
 		]);

@@ -1,6 +1,7 @@
 const OPERATION_ORDER = ['get', 'getMany', 'create', 'update', 'delete'];
 const SCALAR_TYPES = new Set(['string', 'number', 'integer', 'boolean']);
-const IMPORTANT_TIERS = [/^(total|amount$|currency$|state$)/i, /date$/i, /number$/i];
+// Business dates rank before totals, so a document shows its own dates (for example invoiceDate).
+const IMPORTANT_TIERS = [/^(amount|currency|state)$/i, /^(?!last).*date$/i, /^total/i, /number$/i];
 const NAME_FIELDS = ['name', 'description', 'title'];
 const MAX_EXTRA_FIELDS = 6;
 const MAX_DESCRIPTION = 200;
@@ -225,6 +226,17 @@ export function buildCatalog(spec, objectMapMarkdown, sourceInfo = {}) {
 			name: [...votes.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0][0],
 		}))
 		.sort((a, b) => a.key.localeCompare(b.key));
+	// Two module keys can share one tag group name. The key then gives the more specific name.
+	const nameCounts = new Map();
+	for (const entry of modules) nameCounts.set(entry.name, (nameCounts.get(entry.name) ?? 0) + 1);
+	for (const entry of modules) {
+		if (nameCounts.get(entry.name) > 1 && entry.key !== entry.name.toLowerCase().replace(/ /g, '-')) {
+			entry.name = entry.key
+				.split('-')
+				.map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+				.join(' ');
+		}
+	}
 
 	const services = [];
 	for (const [servicePath, item] of Object.entries(spec.paths)) {
