@@ -1,5 +1,7 @@
-import type { IDataObject, INode, JsonObject } from 'n8n-workflow';
+import type { IDataObject, INode } from 'n8n-workflow';
 import { NodeApiError, NodeOperationError } from 'n8n-workflow';
+
+import { toSafeNetworkError } from './networkError';
 
 interface HttpShapedError {
 	httpCode?: string | number;
@@ -40,13 +42,13 @@ export function toNodeError(
 	error: unknown,
 	itemIndex: number,
 ): NodeApiError | NodeOperationError {
-	if (error instanceof NodeApiError || error instanceof NodeOperationError) return error;
-	const status = getHttpStatus(error);
-	if (status !== undefined || (error as HttpShapedError | undefined)?.isAxiosError) {
-		return new NodeApiError(node, error as JsonObject, {
-			itemIndex,
-			httpCode: status === undefined ? undefined : String(status),
-		});
+	// n8n returns an existing NodeApiError when code wraps it again, so set the item index here.
+	if (error instanceof NodeApiError || error instanceof NodeOperationError) {
+		if (error.context.itemIndex === undefined) error.context.itemIndex = itemIndex;
+		return error;
+	}
+	if (getHttpStatus(error) !== undefined || (error as HttpShapedError | undefined)?.isAxiosError) {
+		return toSafeNetworkError(node, error, itemIndex);
 	}
 	const cause = error instanceof Error ? error : new Error(String(error));
 	return new NodeOperationError(node, cause, { itemIndex });

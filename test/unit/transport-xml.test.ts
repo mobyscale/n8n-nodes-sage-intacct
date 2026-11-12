@@ -123,6 +123,23 @@ describe('xmlRequest', () => {
 		await expect(xmlRequest.call(ctx, { functions: [fn()] })).rejects.toThrow(/user login/);
 	});
 
+	it('does not keep the request body of a network error', async () => {
+		const networkError = Object.assign(new Error('socket hang up'), {
+			code: 'ECONNRESET',
+			config: { data: '<password>user-secret</password>' },
+		});
+		const { ctx } = createContext([networkError]);
+
+		const error = (await xmlRequest
+			.call(ctx, { functions: [fn()], write: true, itemIndex: 2 })
+			.catch((caught: unknown) => caught)) as NodeApiError;
+
+		expect(error).toBeInstanceOf(NodeApiError);
+		expect(error.cause).toBeUndefined();
+		expect(error.errorResponse).toEqual({ message: 'socket hang up', code: 'ECONNRESET' });
+		expect(error.context.itemIndex).toBe(2);
+	});
+
 	it('throws a NodeOperationError for a body that is not XML', async () => {
 		const { ctx } = createContext([reply('<html><body>Maintenance</body></html>')]);
 		await expect(xmlRequest.call(ctx, { functions: [fn()] })).rejects.toBeInstanceOf(

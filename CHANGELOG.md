@@ -8,6 +8,7 @@
 - Credentials: Sage Intacct OAuth2 API (REST) and Sage Intacct API (XML Web Services).
 - The XML credential sends requests only to `https` URLs on `intacct.com`. It rejects a different Endpoint URL and ignores a different session endpoint from `getAPISession`.
 - Transports: REST transport and XML transport. Both limit concurrent requests and retry throttled requests.
+- A network error keeps only its message, error code and HTTP status. It does not keep the request, so the error cannot show the passwords of an XML request. A node error keeps its item index.
 - XML layer: request writer, response parser and error handling.
 - CI: lint, build, n8n Cloud scan and unit tests. A publish workflow with npm provenance.
 - Spec catalog: a script builds a catalog of the standard REST objects, actions and services from the public OpenAPI spec.

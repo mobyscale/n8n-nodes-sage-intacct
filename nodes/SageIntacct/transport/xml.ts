@@ -10,6 +10,7 @@ import type {
 } from 'n8n-workflow';
 import { NodeApiError, NodeOperationError, sleep } from 'n8n-workflow';
 
+import { toSafeNetworkError } from '../shared/networkError';
 import { buildRequest } from '../xml/envelope';
 import { XmlParseError } from '../xml/parser';
 import type { IntacctErrorDetail, IntacctResponse, IntacctResult } from '../xml/response';
@@ -144,7 +145,7 @@ export async function xmlRequest(
 				await sleep(getRetryDelayMs(attempt));
 				continue;
 			}
-			throw new NodeApiError(this.getNode(), error as JsonObject, { itemIndex });
+			throw toSafeNetworkError(this.getNode(), error, itemIndex);
 		}
 
 		if (attempt < MAX_RETRIES && isRetryableStatus(response.statusCode, { idempotent: !write })) {
