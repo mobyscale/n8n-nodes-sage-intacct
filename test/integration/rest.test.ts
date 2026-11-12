@@ -45,6 +45,8 @@ describe.runIf(hasRest)('REST node, transport and trigger', () => {
 		if (items === null) return;
 		expect(items.length).toBeLessThanOrEqual(1);
 		expect(items[0].json).toHaveProperty('key');
-		expect(items[0].json).toHaveProperty('audit');
+		const json = items[0].json as Record<string, unknown>;
+		const nested = (json.audit as Record<string, unknown> | undefined)?.modifiedDateTime;
+		expect(json['audit.modifiedDateTime'] ?? nested).toBeDefined();
 	});
 });
