@@ -135,10 +135,11 @@ describe('restRequest', () => {
 		expect(sleep).toHaveBeenCalledTimes(1);
 	});
 
-	it('sends one Idempotency-Key on each try of a POST write and retries 502', async () => {
+	it('sends one Idempotency-Key on each try of a POST write', async () => {
+		const throttled = ok('', 429);
 		const { ctx, httpRequestWithAuthentication } = createContext([
-			ok(errorBody, 502),
-			ok('', 504),
+			throttled,
+			Object.assign(new Error('refused'), { code: 'ECONNREFUSED' }),
 			ok({ 'ia::result': { key: '1' } }),
 		]);
 		await restRequest.call(ctx, {
@@ -152,6 +153,61 @@ describe('restRequest', () => {
 		);
 		expect(keys[0]).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/);
 		expect(new Set(keys).size).toBe(1);
+	});
+
+	it.each([502, 503, 504])(
+		'does not send a POST or PATCH write again after HTTP %i',
+		async (status) => {
+			for (const method of ['POST', 'PATCH'] as const) {
+				const { ctx, httpRequestWithAuthentication } = createContext([ok('', status), ok({})]);
+				await expect(
+					restRequest.call(ctx, {
+						method,
+						path: '/objects/accounts-receivable/customer/1',
+						body: { name: 'Example Customer' },
+						idempotencyKey: '00000000-0000-0000-0000-000000000000',
+					}),
+				).rejects.toMatchObject({ httpCode: String(status) });
+				expect(httpRequestWithAuthentication).toHaveBeenCalledTimes(1);
+			}
+			expect(sleep).not.toHaveBeenCalled();
+		},
+	);
+
+	it.each(['ECONNRESET', 'ETIMEDOUT', 'ECONNABORTED', 'EPIPE'])(
+		'does not send a POST or PATCH write again after %s',
+		async (code) => {
+			for (const method of ['POST', 'PATCH'] as const) {
+				const { ctx, httpRequestWithAuthentication } = createContext([
+					Object.assign(new Error(code), { code }),
+					ok({}),
+				]);
+				await expect(
+					restRequest.call(ctx, {
+						method,
+						path: '/objects/accounts-receivable/customer/1',
+						body: { name: 'Example Customer' },
+					}),
+				).rejects.toBeInstanceOf(NodeApiError);
+				expect(httpRequestWithAuthentication).toHaveBeenCalledTimes(1);
+			}
+		},
+	);
+
+	it('sends a write again when the server surely did not get it', async () => {
+		const error = (code: string) => Object.assign(new Error(code), { code });
+		const { ctx, httpRequestWithAuthentication } = createContext([
+			error('ECONNREFUSED'),
+			error('EAI_AGAIN'),
+			ok('', 429),
+			ok({}),
+		]);
+		await restRequest.call(ctx, {
+			method: 'PATCH',
+			path: '/objects/accounts-receivable/customer/1',
+			body: { name: 'Example Customer' },
+		});
+		expect(httpRequestWithAuthentication).toHaveBeenCalledTimes(4);
 	});
 
 	it('makes a new Idempotency-Key for each logical request', async () => {
@@ -232,19 +288,18 @@ describe('restRequest', () => {
 		);
 	});
 
-	it('retries a connection reset for GET and for a POST write with a key', async () => {
+	it('retries a gateway error and a connection reset for GET and DELETE', async () => {
 		const reset = () => Object.assign(new Error('reset'), { code: 'ECONNRESET' });
-		const get = createContext([reset(), ok({})]);
+		const get = createContext([reset(), ok('', 502), ok({})]);
 		await restRequest.call(get.ctx, { method: 'GET', path: '/services/core/model' });
-		expect(get.httpRequestWithAuthentication).toHaveBeenCalledTimes(2);
+		expect(get.httpRequestWithAuthentication).toHaveBeenCalledTimes(3);
 
-		const post = createContext([reset(), ok({})]);
-		await restRequest.call(post.ctx, {
-			method: 'POST',
-			path: '/objects/accounts-receivable/customer',
-			body: {},
+		const remove = createContext([ok('', 504), reset(), ok({})]);
+		await restRequest.call(remove.ctx, {
+			method: 'DELETE',
+			path: '/objects/accounts-receivable/customer/1',
 		});
-		expect(post.httpRequestWithAuthentication).toHaveBeenCalledTimes(2);
+		expect(remove.httpRequestWithAuthentication).toHaveBeenCalledTimes(3);
 	});
 
 	it('stops after the maximum number of retries', async () => {

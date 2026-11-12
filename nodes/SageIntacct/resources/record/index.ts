@@ -432,15 +432,16 @@ async function getAll(
 	const match = this.getNodeParameter('filterMatch', itemIndex, 'and') as string;
 	const jsonFilter = parseFilterJson(this, options.filterJson, itemIndex);
 
-	const needsLookup = convert || (apiFunction === 'query' && fields.length === 0);
-	const definition = needsLookup ? await getObjectFields(this, object, docparid) : undefined;
-	const types = definition ? toFieldTypes(definition.fields) : undefined;
-
 	const paging = {
 		pageSize: readPageSize(options.pageSize),
 		limit: readLimit(this, itemIndex),
 		itemIndex,
 	};
+
+	const needsLookup = convert || (apiFunction === 'query' && fields.length === 0);
+	const definition = needsLookup ? await getObjectFields(this, object, docparid) : undefined;
+	const types = definition ? toFieldTypes(definition.fields) : undefined;
+
 	let records: IDataObject[];
 	try {
 		const built = buildFilter(conditions, match, jsonFilter);

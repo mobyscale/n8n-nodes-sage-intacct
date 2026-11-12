@@ -13,6 +13,7 @@
 - The catalog lists the query parameters and body fields of each service. The REST object reference page lists the services.
 - The catalog also lists the required create fields of each object.
 - Docs: a script builds the REST object reference page from the catalog.
+- Get Many of the REST API and the XML API: the Limit must be a whole number of 1 or more. Other values give an error before the node sends a request.
 
 ### REST API
 
@@ -26,7 +27,8 @@
 - Run Action runs the workflow actions of the catalog with a field mapper for the action fields.
 - Create, Update and Delete send up to 10 items in one composite request. Skipped items go again in the next request.
 - Service resource: Call runs a service of the catalog with field mappers for the query parameters and the body. Report services can wait for completion and download the report.
-- REST writes (POST and PATCH) send an `Idempotency-Key` header with one key for all tries. The node now retries them after gateway and network errors.
+- REST writes (POST and PATCH) send an `Idempotency-Key` header with one key for all tries. Each write sub-request of a composite request has its own key, and a skipped item keeps its key when the node sends it again.
+- REST writes go again only after HTTP 429, a refused connection or a DNS error. After a gateway error, a connection reset or a timeout, the item fails, because Sage Intacct possibly wrote the data.
 
 ### XML Web Services API
 

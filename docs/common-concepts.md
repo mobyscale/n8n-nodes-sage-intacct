@@ -22,7 +22,7 @@ When Sage Intacct throttles a request, the node waits and tries again. The wait 
 
 The node also tries again after a gateway error (HTTP 502, 503 or 504) or a network error, but only when a second try cannot write the data two times:
 
-- REST API: reads and deletes are safe. Each POST and PATCH write has an `Idempotency-Key` header with one key for all tries of the request. Sage Intacct returns the first response again for the same key. See [REST API](rest-api.md#retries-and-idempotency-key).
+- REST API: reads, queries and deletes are safe. A POST or PATCH write goes again only after HTTP 429, a refused connection or a DNS error, because then Sage Intacct surely did not get it. After a gateway error, a connection reset or a timeout, the item fails, because Sage Intacct possibly wrote the data. Each write has an `Idempotency-Key` header with one key for all tries of the request. See [REST API](rest-api.md#retries-and-idempotency-key).
 - XML API: the node does not send a write again after a network error. Writes use `uniqueid=true` and a stable control ID, so Sage Intacct rejects a second copy of the same request. See [XML Web Services API](xml-api.md).
 
 ## Custom fields and objects
@@ -39,6 +39,6 @@ Details follow in a later release.
 
 ## Paging
 
-Get Many operations have the options **Return All** and **Limit**. With **Return All**, the node reads all pages. Each page is one API transaction.
+Get Many operations have the options **Return All** and **Limit**. The Limit must be a whole number of 1 or more. With **Return All**, the node reads all pages. Each page is one API transaction.
 
 Details follow in a later release.

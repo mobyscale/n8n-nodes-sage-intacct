@@ -8,6 +8,10 @@ const NOT_PROCESSED_ERROR_CODES = new Set(['ECONNREFUSED', 'EAI_AGAIN']);
 const TRANSIENT_ERROR_CODES = new Set(['ECONNRESET', 'ETIMEDOUT', 'ECONNABORTED', 'EPIPE']);
 
 export interface RetryOptions {
+	/**
+	 * False for a write. A write goes again only after HTTP 429 or a network error that occurs before
+	 * the request is sent. After a gateway error or a lost connection, the server possibly wrote the data.
+	 */
 	idempotent: boolean;
 }
 

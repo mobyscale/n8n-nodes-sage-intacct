@@ -48,8 +48,16 @@ const createItem = (name: string, options: IDataObject = {}) => ({
 });
 
 function subRequests(request: SentRequest) {
-	return request.body as Array<{ method: string; path: string; body?: IDataObject }>;
+	return request.body as Array<{
+		method: string;
+		path: string;
+		headers?: IDataObject;
+		body?: IDataObject;
+	}>;
 }
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+const keyOf = (request: { headers?: IDataObject }) => request.headers?.['Idempotency-Key'];
 
 describe('REST bulk operations', () => {
 	it('sends up to Batch Size items in one composite request', async () => {
@@ -63,9 +71,15 @@ describe('REST bulk operations', () => {
 		const [output] = await node.execute.call(ctx);
 
 		expect(requests[0]).toMatchObject({ method: 'POST', path: '/services/core/composite' });
+		const post = (name: string) => ({
+			method: 'POST',
+			path: PATH,
+			headers: { 'Idempotency-Key': expect.stringMatching(UUID) },
+			body: { name },
+		});
 		expect(subRequests(requests[0])).toEqual([
-			{ method: 'POST', path: PATH, body: { name: 'Example Customer A' } },
-			{ method: 'POST', path: PATH, body: { name: 'Example Customer B' } },
+			post('Example Customer A'),
+			post('Example Customer B'),
 		]);
 		expect(requests[1]).toMatchObject({
 			method: 'POST',
@@ -104,10 +118,72 @@ describe('REST bulk operations', () => {
 		expect(output[1].pairedItem).toEqual({ item: 1 });
 		expect(output[1].json.error).toContain('invalidRequest');
 		expect(output[2]).toEqual({ json: { key: '3' }, pairedItem: { item: 2 } });
-		const keys = requests.map((request) => request.headers?.['Idempotency-Key']);
-		expect(keys[0]).toBeDefined();
-		expect(keys[1]).toBeDefined();
-		expect(keys[1]).not.toBe(keys[0]);
+		const subKeys = subRequests(requests[0]).map(keyOf);
+		expect(keyOf(requests[0])).toMatch(UUID);
+		expect(keyOf(requests[1])).toBe(subKeys[2]);
+		expect(keyOf(requests[1])).not.toBe(keyOf(requests[0]));
+	});
+
+	it('gives each write sub-request its own Idempotency-Key', async () => {
+		const items = ['A', 'B', 'C'].map((name) => createItem(`Example Customer ${name}`));
+		const { ctx, requests } = createRestExecuteContext(items, [
+			composite([created('1'), created('2'), created('3')], 200),
+		]);
+		await node.execute.call(ctx);
+		const keys = subRequests(requests[0]).map(keyOf);
+		for (const key of keys) expect(key).toMatch(UUID);
+		expect(new Set(keys).size).toBe(3);
+		expect(keys).not.toContain(keyOf(requests[0]));
+	});
+
+	it('keeps the Idempotency-Key of a skipped item in the next composite request', async () => {
+		const items = ['A', 'B', 'C', 'D'].map((name) => createItem(`Example Customer ${name}`));
+		const { ctx, requests } = createRestExecuteContext(
+			items,
+			[
+				composite([
+					created('1'),
+					failed(400, 'invalidRequest', 'Name is not valid'),
+					skipped(),
+					skipped(),
+				]),
+				composite([created('3'), created('4')], 200),
+			],
+			{ continueOnFail: true },
+		);
+		await node.execute.call(ctx);
+		const first = subRequests(requests[0]);
+		const second = subRequests(requests[1]);
+		expect(second.map((request) => request.body)).toEqual([
+			{ name: 'Example Customer C' },
+			{ name: 'Example Customer D' },
+		]);
+		expect(second.map(keyOf)).toEqual([keyOf(first[2]), keyOf(first[3])]);
+		expect(keyOf(requests[1])).not.toBe(keyOf(requests[0]));
+	});
+
+	it('does not send a composite write again after a gateway error', async () => {
+		const items = ['A', 'B'].map((name) => createItem(`Example Customer ${name}`));
+		const { ctx, requests } = createRestExecuteContext(
+			items,
+			[ok('', 503), composite([created('1'), created('2')], 200)],
+			{ continueOnFail: true },
+		);
+		const [output] = await node.execute.call(ctx);
+		expect(requests).toHaveLength(1);
+		expect(output.map((item) => item.json.error)).toEqual([expect.any(String), expect.any(String)]);
+	});
+
+	it('sends a composite write again after HTTP 429 with the same keys', async () => {
+		const items = ['A', 'B'].map((name) => createItem(`Example Customer ${name}`));
+		const { ctx, requests } = createRestExecuteContext(items, [
+			ok('', 429),
+			composite([created('1'), created('2')], 200),
+		]);
+		await node.execute.call(ctx);
+		expect(requests).toHaveLength(2);
+		expect(requests[1].body).toEqual(requests[0].body);
+		expect(keyOf(requests[1])).toBe(keyOf(requests[0]));
 	});
 
 	it('throws the first item error without Continue On Fail', async () => {
@@ -167,16 +243,21 @@ describe('REST bulk operations', () => {
 			[composite([created('10'), created('11')], 200)],
 		);
 		await node.execute.call(updates.ctx);
-		expect(subRequests(updates.requests[0])).toEqual([
-			{ method: 'PATCH', path: `${PATH}/10`, body: { status: 'inactive' } },
-			{ method: 'PATCH', path: `${PATH}/11`, body: { status: 'inactive' } },
-		]);
+		const patch = (key: string) => ({
+			method: 'PATCH',
+			path: `${PATH}/${key}`,
+			headers: { 'Idempotency-Key': expect.stringMatching(UUID) },
+			body: { status: 'inactive' },
+		});
+		expect(subRequests(updates.requests[0])).toEqual([patch('10'), patch('11')]);
 
 		const deletes = createRestExecuteContext(
 			['10', '11'].map((key) => ({ ...customer, operation: 'delete', key })),
-			[composite([{ 'ia::status': 204 }, { 'ia::status': 204 }], 200)],
+			[ok('', 502), composite([{ 'ia::status': 204 }, { 'ia::status': 204 }], 200)],
 		);
 		const [output] = await node.execute.call(deletes.ctx);
+		expect(deletes.requests).toHaveLength(2);
+		expect(deletes.requests[0].headers).toBeUndefined();
 		expect(subRequests(deletes.requests[0])).toEqual([
 			{ method: 'DELETE', path: `${PATH}/10` },
 			{ method: 'DELETE', path: `${PATH}/11` },
@@ -210,6 +291,7 @@ describe('REST bulk operations', () => {
 			{ method: 'GET', path: `${PATH}/1` },
 			{ method: 'GET', path: `${PATH}/2` },
 		]);
+		expect(requests[1].headers).toBeUndefined();
 		expect(output[0].json).toEqual({ key: '1', name: 'Example Customer A' });
 		expect(output[1].json.error).toContain('The record was written with key 2');
 	});

@@ -170,7 +170,7 @@ The **Service** resource has one operation, **Call**. It calls a service of the 
 
 The node drops `ia::meta` when it splits a list, and for an object result. For an object result, `ia::meta` holds only the counts of the one request. For a list, `ia::meta` holds the total count and the paging values, for example `next`. Turn off **Split Results Into Items** when you need them.
 
-A POST service request has an `Idempotency-Key`, so the node can send it again after a gateway or network error. The query service only reads data, so it does not need a key. See [Retries and Idempotency-Key](#retries-and-idempotency-key).
+A POST service request has an `Idempotency-Key`. The node sends it again only after HTTP 429, a refused connection or a DNS error. The query service only reads data, so it does not need a key, and the node also sends it again after a gateway or network error. See [Retries and Idempotency-Key](#retries-and-idempotency-key).
 
 ### Reports and Wait for Completion
 
@@ -190,22 +190,28 @@ The bulk service (`POST /services/bulk/job/create`) has no Wait for Completion o
 
 ## Retries and Idempotency-Key
 
-The node sends a request again when Sage Intacct throttles it (HTTP 429). It also sends a request again after a gateway error (HTTP 502, 503 or 504) or a network error, when the request is safe to send again. The wait time grows with each try, and the node uses the `Retry-After` header when Sage Intacct sends it. After 5 retries, the item fails.
+The wait time before a retry grows with each try. The node uses the `Retry-After` header when Sage Intacct sends it. After 5 retries, the item fails.
 
-| Request                                                                                 | Safe to send again | Why                                                |
-| --------------------------------------------------------------------------------------- | ------------------ | -------------------------------------------------- |
-| GET, for example Get, the model service and the report status                           | Yes                | It only reads data                                 |
-| DELETE                                                                                  | Yes                | A second delete of the same key cannot delete more |
-| POST of the query service                                                               | Yes                | It only reads data                                 |
-| POST and PATCH writes: Create, Update, Run Action, composite requests and POST services | Yes                | The request has an `Idempotency-Key` header        |
+The node sends a request again only when a second try cannot write the data two times:
 
-For each POST and PATCH write, the node makes one random key (a UUID). It sends the same key on each try of that request. Sage Intacct keeps the response of a key for a period of time. When a retry arrives with the same key, Sage Intacct returns the first response again and does not write the data again. So a retry after a lost response cannot create a duplicate record.
+| Request                                                                                 | HTTP 429 | Connection refused or DNS error | Gateway error (502, 503, 504) or other network error |
+| --------------------------------------------------------------------------------------- | -------- | ------------------------------- | ---------------------------------------------------- |
+| GET, for example Get, the model service and the report status                           | Retry    | Retry                           | Retry                                                |
+| DELETE                                                                                  | Retry    | Retry                           | Retry                                                |
+| POST of the query service, and a composite request with only GET and DELETE             | Retry    | Retry                           | Retry                                                |
+| POST and PATCH writes: Create, Update, Run Action, composite requests and POST services | Retry    | Retry                           | No retry, the item fails                             |
+
+A write fails at once after a gateway error, a connection reset or a timeout. In these cases Sage Intacct possibly got the request and wrote the data. Before you run the item again, make sure that the record does not exist yet. After HTTP 429, a refused connection or a DNS error, Sage Intacct surely did not get the request, so the node sends it again.
+
+For each POST and PATCH write, the node makes one random `Idempotency-Key` (a UUID). It sends the same key on each try of that request. Sage Intacct keeps the response of a key for a period of time. When a request arrives with a key that it knows, Sage Intacct returns the first response again and does not write the data again.
+
+In a composite request, each POST and PATCH sub-request has its own key in its `headers`. The composite request also has a key. When the node sends skipped items again in the next composite request, each item keeps its key, because its body does not change. When you call the composite service with the **Service** resource, add the `Idempotency-Key` to the `headers` of each write sub-request yourself.
 
 Rules of the Sage Intacct REST API for the header:
 
 - Use it only for POST and PATCH. Sage Intacct rejects it on GET and DELETE. The node does not send it there.
 - A key must have fewer than 256 characters. The node uses a UUID.
-- A key goes with one request body. A second request with the same key and a different body fails with HTTP 409. The node makes a new key for each new request, for example for the skipped items that it sends again in the next composite request.
+- A key goes with one request body. A second request with the same key and a different body fails with HTTP 409.
 - A cached response has the header `x-ia-idempotency-cached-date`.
 
 ## API transactions
