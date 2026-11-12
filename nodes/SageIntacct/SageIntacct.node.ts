@@ -36,6 +36,7 @@ import {
 	searchRestDocumentObjects,
 } from './methods/restDocumentMethods';
 import { getRestFieldOptions } from './methods/restLoadOptions';
+import { searchRestProjects } from './methods/restProjectMethods';
 import { searchRestRecords } from './methods/restRecordSearch';
 import {
 	getRestActionFields,
@@ -151,6 +152,7 @@ export class SageIntacct implements INodeType {
 			searchRestFilterValues,
 			searchRestFolders,
 			searchRestObjects,
+			searchRestProjects,
 			searchRestRecords,
 			searchXmlFields,
 			searchXmlFilterValues,

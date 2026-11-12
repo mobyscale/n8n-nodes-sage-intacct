@@ -11,6 +11,7 @@ These resources use the **OAuth2** authentication and the **Sage Intacct OAuth2 
 | Custom Object | A custom object of the Platform Services                                      |
 | Document      | A standard object with lines. See [Documents](documents.md)                   |
 | Payment       | Receive a customer payment or pay vendor bills. See [Payments](payments.md)   |
+| Project Setup | Copy a project with its tasks and resources. See [Projects](projects.md)      |
 | Service       | A service of the REST API, for example a report. See [Services](#services)    |
 
 Each resource has an **Object** picker with two modes:
