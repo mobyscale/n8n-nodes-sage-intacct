@@ -10,12 +10,18 @@
 
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 
 const root = execFileSync('git', ['rev-parse', '--show-toplevel'], { encoding: 'utf8' }).trim();
-const termsFile = join(root, '.forbidden-terms');
+// A linked worktree does not have the gitignored list, so also look in the main worktree.
+const commonDir = execFileSync('git', ['rev-parse', '--path-format=absolute', '--git-common-dir'], {
+	encoding: 'utf8',
+}).trim();
+const termsFile = [join(root, '.forbidden-terms'), join(dirname(commonDir), '.forbidden-terms')].find(
+	(path) => existsSync(path),
+);
 
-if (!existsSync(termsFile)) {
+if (!termsFile) {
 	console.warn('check-forbidden-terms: no .forbidden-terms file. Skipping the check.');
 	process.exit(0);
 }
