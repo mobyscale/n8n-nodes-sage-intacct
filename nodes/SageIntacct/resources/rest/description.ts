@@ -126,25 +126,24 @@ const batchSizeOption: INodeProperties = {
 
 const keyDescription = 'The key of the record, a number that Sage Intacct assigns';
 
-const selectionOptions: INodeProperties[] = [
-	{
-		displayName: 'Additional Field Names or IDs',
-		name: 'additionalFields',
-		type: 'multiOptions',
-		typeOptions: fieldPicker,
-		default: [],
-		description: `Fields to return in addition to the default fields. ${PICKER_DESCRIPTION}.`,
-		hint: 'Use dotted names for fields of groups and references, for example audit.createdDateTime or customer.id',
-	},
-	{
-		displayName: 'Return All Fields',
-		name: 'returnAllFields',
-		type: 'boolean',
-		default: false,
-		description:
-			'Whether to return all fields of the object instead of the default fields. Get reads the full record. Get Many reads the field list of the object, which is one more API transaction every 10 minutes.',
-	},
-];
+const additionalFieldsOption: INodeProperties = {
+	displayName: 'Additional Field Names or IDs',
+	name: 'additionalFields',
+	type: 'multiOptions',
+	typeOptions: fieldPicker,
+	default: [],
+	description: `Fields to return in addition to the default fields. ${PICKER_DESCRIPTION}.`,
+	hint: 'Use dotted names for fields of groups and references, for example audit.createdDateTime or customer.id',
+};
+
+const returnAllFieldsOption: INodeProperties = {
+	displayName: 'Return All Fields',
+	name: 'returnAllFields',
+	type: 'boolean',
+	default: false,
+	description:
+		'Whether to return all fields of the object instead of the default fields. Get reads the full record. Get Many reads the field list of the object, which is one more API transaction every 10 minutes.',
+};
 
 const getProperties: INodeProperties[] = [
 	{
@@ -189,7 +188,7 @@ const getProperties: INodeProperties[] = [
 		placeholder: 'Add Option',
 		default: {},
 		displayOptions: show(['get']),
-		options: selectionOptions,
+		options: [additionalFieldsOption, returnAllFieldsOption],
 	},
 ];
 
@@ -292,7 +291,7 @@ const getManyProperties: INodeProperties[] = [
 		default: {},
 		displayOptions: show(['getMany']),
 		options: [
-			...selectionOptions,
+			additionalFieldsOption,
 			{
 				displayName: 'As Of Date',
 				name: 'asOfDate',
@@ -340,6 +339,7 @@ const getManyProperties: INodeProperties[] = [
 				description:
 					'Whether to include records of private entities when you query from the top level of a multi-entity company',
 			},
+			returnAllFieldsOption,
 		],
 	},
 ];

@@ -30,6 +30,7 @@
 - Fields come from the model service at run time, also custom fields. The node keeps each model for 10 minutes.
 - Get and Get Many return a default field set for each object. Additional fields and Return All Fields change the set.
 - Get Many uses the query service with paging, filters with all documented operators, a filter expression, Filter (JSON), sort and filter parameters.
+- The options of Get Many are in alphabetical order, as in all other option collections.
 - Get Many and the trigger read Filter (JSON) with the same rules. It can have `filters`, `filterExpression` and `filterParameters`. Other keys give an error. In Get Many, the options replace the same `filterParameters` of the JSON.
 - Create and Update use a field mapper. Dotted names become nested objects, and Additional Fields (JSON) merges over the values.
 - Run Action runs the workflow actions of the catalog with a field mapper for the action fields.
