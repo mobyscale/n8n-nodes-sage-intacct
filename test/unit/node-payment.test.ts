@@ -457,6 +457,119 @@ describe('Payment: Receive Payment', () => {
 	});
 });
 
+describe('Payment: two items in one run', () => {
+	const details = (body: unknown) =>
+		((body as IDataObject).paymentDetails as IDataObject[]).map((line) => [
+			(line.arInvoice as IDataObject).key,
+			(line.txnCurrency as IDataObject).paymentAmount,
+		]);
+
+	it('does not apply an amount that an earlier item of the run paid', async () => {
+		const { ctx, requests } = createRestExecuteContext(
+			[
+				{ ...receive, paymentAmount: 100 },
+				{ ...receive, paymentAmount: 30 },
+			],
+			[
+				queryPage([invoice('1', '100.00', '2026-01-01')]),
+				created('510'),
+				queryPage([invoice('1', '100.00', '2026-01-01'), invoice('2', '50.00', '2026-02-01')]),
+				created('511'),
+			],
+		);
+		const [output] = await node.execute.call(ctx);
+		expect(details(requests[1].body)).toEqual([['1', '100.00']]);
+		expect(details(requests[3].body)).toEqual([['2', '30.00']]);
+		expect(output[1].json.applied).toEqual([
+			{ invoiceKey: '2', invoiceNumber: 'INV-0002', amount: '30.00' },
+		]);
+	});
+
+	it('does not lower an open amount that Sage Intacct already lowered', async () => {
+		const { ctx, requests } = createRestExecuteContext(
+			[
+				{ ...receive, paymentAmount: 60 },
+				{ ...receive, paymentAmount: 40 },
+			],
+			[
+				queryPage([invoice('1', '100.00', '2026-01-01')]),
+				created('512'),
+				queryPage([invoice('1', '40.00', '2026-01-01')]),
+				created('513'),
+			],
+		);
+		await node.execute.call(ctx);
+		expect(details(requests[3].body)).toEqual([['1', '40.00']]);
+	});
+
+	it('gives the amount back when the create of an earlier item surely failed', async () => {
+		const { ctx, requests } = createRestExecuteContext(
+			[
+				{ ...receive, paymentAmount: 100 },
+				{ ...receive, paymentAmount: 30 },
+			],
+			[
+				queryPage([invoice('1', '100.00', '2026-01-01')]),
+				apiError(400, 'invalidRequest', 'The bank account is not valid'),
+				queryPage([invoice('1', '100.00', '2026-01-01')]),
+				created('514'),
+			],
+			{ continueOnFail: true },
+		);
+		await node.execute.call(ctx);
+		expect(details(requests[3].body)).toEqual([['1', '30.00']]);
+	});
+
+	it('keeps the amount when Sage Intacct possibly created the earlier payment', async () => {
+		const { ctx, requests } = createRestExecuteContext(
+			[
+				{ ...receive, paymentAmount: 100 },
+				{ ...receive, paymentAmount: 30 },
+			],
+			[
+				queryPage([invoice('1', '100.00', '2026-01-01')]),
+				ok('', 502),
+				queryPage([invoice('1', '100.00', '2026-01-01'), invoice('2', '50.00', '2026-02-01')]),
+				created('515'),
+			],
+			{ continueOnFail: true },
+		);
+		await node.execute.call(ctx);
+		expect(details(requests[3].body)).toEqual([['2', '30.00']]);
+	});
+
+	it('starts each run with the open amounts of the query', async () => {
+		const runOnce = async () => {
+			const { ctx, requests } = createRestExecuteContext(
+				[{ ...receive, paymentAmount: 100 }],
+				[queryPage([invoice('1', '100.00', '2026-01-01')]), created('516')],
+			);
+			await node.execute.call(ctx);
+			return details(requests[1].body);
+		};
+		expect(await runOnce()).toEqual([['1', '100.00']]);
+		expect(await runOnce()).toEqual([['1', '100.00']]);
+	});
+});
+
+describe('Payment: Additional Fields (JSON)', () => {
+	it.each([
+		['paymentDetails', receive, '{"paymentDetails": []}'],
+		['overPaymentAmount', receive, '{"overPaymentAmount": "5.00"}'],
+		['details', pay, '{"details": [], "memo": "x"}'],
+	])('rejects %s before any request', async (field, item, json) => {
+		const { ctx, requests } = createRestExecuteContext(
+			[{ ...item, paymentOptions: { additionalFieldsJson: json } }],
+			[],
+			{ continueOnFail: true },
+		);
+		const [output] = await node.execute.call(ctx);
+		expect(requests).toHaveLength(0);
+		expect(output[0].json.error).toBe(`Additional Fields (JSON) cannot set ${field}`);
+		expect(output[0].json.description).toContain('Use Apply To with Specific');
+	});
+});
+
 describe('Payment: possibly written', () => {
 	it('says that the payment possibly exists after a gateway error', async () => {
 		const { ctx, requests } = createRestExecuteContext(

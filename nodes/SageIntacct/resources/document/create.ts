@@ -2,7 +2,9 @@ import type { IDataObject, IExecuteFunctions } from 'n8n-workflow';
 import { NodeOperationError } from 'n8n-workflow';
 
 import type { CatalogLineBalance } from '../../catalog';
+import { getObjectModel } from '../../discovery/rest';
 import { chunk } from '../../shared/bulk';
+import { formatCents, toCents } from '../../shared/money';
 import { MAX_QUERY_SIZE, runQuery } from '../../shared/restQuery';
 import { expandDotted, readMapperValues } from '../../shared/restValues';
 import type { Values } from '../../shared/values';
@@ -18,6 +20,7 @@ import { getDocumentTarget } from './lines';
 export const HEADER_MAPPER = 'documentHeaderFields';
 export const LINE_MAPPER = 'documentLineFields';
 const ACCOUNT_OBJECT = 'general-ledger/account';
+const MONEY_FORMAT = 'decimal-precision-2';
 
 interface CreateOptions {
 	additionalHeaderFieldsJson?: unknown;
@@ -77,14 +80,40 @@ function getPath(record: IDataObject, path: string): unknown {
 	return node;
 }
 
-// Whole millionths keep the sums exact for amounts with up to six decimals.
-function toMillionths(value: unknown): number | undefined {
-	const text = typeof value === 'number' ? String(value) : String(value ?? '').trim();
-	if (!/^-?\d+(\.\d+)?$/.test(text)) return undefined;
-	return Math.round(Number(text) * 1e6);
+/** The object that holds the last part of a dotted path, when it exists. */
+function parentOf(record: IDataObject, parts: string[]): IDataObject | undefined {
+	let node: unknown = record;
+	for (const part of parts) {
+		if (!isPlainObject(node)) return undefined;
+		node = node[part];
+	}
+	return isPlainObject(node) ? (node as IDataObject) : undefined;
 }
 
-const fromMillionths = (value: number) => String(value / 1e6);
+/** The fields of the model that the REST API sends as amounts with two decimals. */
+async function moneyFields(
+	ctx: IExecuteFunctions,
+	path: string,
+	itemIndex: number,
+): Promise<string[]> {
+	const model = await getObjectModel(ctx, path, itemIndex);
+	return model.fields.filter((field) => field.format === MONEY_FORMAT).map((field) => field.path);
+}
+
+/**
+ * Sets each amount field as text with two decimals, rounded half away from zero. Values that are
+ * not numbers stay, so Sage Intacct gives its own error for them.
+ */
+export function formatAmounts(record: IDataObject, paths: string[]): IDataObject {
+	for (const path of paths) {
+		const parts = path.split('.');
+		const name = parts.pop() ?? path;
+		const parent = parentOf(record, parts);
+		const cents = parent ? toCents(parent[name]) : undefined;
+		if (parent && cents !== undefined) parent[name] = formatCents(cents);
+	}
+	return record;
+}
 
 /** The problems of the debit and credit lines of one document. An empty list means no problem. */
 export function checkBalance(lines: IDataObject[], balance: CatalogLineBalance): string[] {
@@ -92,7 +121,7 @@ export function checkBalance(lines: IDataObject[], balance: CatalogLineBalance):
 	const totals = { debit: 0, credit: 0 };
 	lines.forEach((line, index) => {
 		const type = getPath(line, balance.typeField);
-		const amount = toMillionths(getPath(line, balance.amountField));
+		const amount = toCents(getPath(line, balance.amountField));
 		if (type !== 'debit' && type !== 'credit') {
 			problems.push(`Line ${index + 1}: ${balance.typeField} must be debit or credit`);
 		} else if (amount === undefined) {
@@ -103,17 +132,17 @@ export function checkBalance(lines: IDataObject[], balance: CatalogLineBalance):
 	});
 	if (problems.length === 0 && totals.debit !== totals.credit) {
 		problems.push(
-			`The debits (${fromMillionths(totals.debit)}) and the credits (${fromMillionths(totals.credit)}) are not equal`,
+			`The debits (${formatCents(totals.debit)}) and the credits (${formatCents(totals.credit)}) are not equal`,
 		);
 	}
 	return problems;
 }
 
-function prepareDocument(
+async function prepareDocument(
 	ctx: IExecuteFunctions,
 	rows: number[],
 	options: CreateOptions,
-): PreparedDocument {
+): Promise<PreparedDocument> {
 	const first = rows[0];
 	const target = getDocumentTarget(ctx, first);
 	const groupOptions = readOptions(ctx, first);
@@ -142,6 +171,8 @@ function prepareDocument(
 		);
 	}
 
+	const headerMoney = await moneyFields(ctx, target.path, first);
+	const lineMoney = await moneyFields(ctx, target.lines.object, first);
 	const header = readValues(
 		ctx,
 		first,
@@ -149,6 +180,7 @@ function prepareDocument(
 		groupOptions.additionalHeaderFieldsJson,
 		'Additional Header Fields (JSON)',
 	);
+	formatAmounts(header, headerMoney);
 	const lines = rows.map((row) => {
 		const line = readValues(
 			ctx,
@@ -162,7 +194,7 @@ function prepareDocument(
 				itemIndex: row,
 			});
 		}
-		return line;
+		return formatAmounts(line, lineMoney);
 	});
 
 	if (options.validateJournalEntry && balance) {
@@ -248,7 +280,7 @@ export async function createFromRows(
 	let documents: PreparedDocument[] = [];
 	for (const rows of groups.values()) {
 		try {
-			documents.push(prepareDocument(this, rows, options));
+			documents.push(await prepareDocument(this, rows, options));
 		} catch (error) {
 			fail(rows, error);
 		}

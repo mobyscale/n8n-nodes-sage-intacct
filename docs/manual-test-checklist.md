@@ -207,6 +207,10 @@ Run these items when pass 1 is complete and the maintainer approves more calls. 
   - Run: the same as P1 on `accounts-payable/bill`.
   - Expect: the same as P1.
   - If different: change `nodes/SageIntacct/resources/payment/execute.ts`.
+- [ ] **D3. format of line amounts in the models** (2 calls)
+  - Run: Harness. Read the models of `accounts-receivable/invoice-line` and `general-ledger/journal-entry-line` with `GET /services/core/model`.
+  - Expect: `txnAmount` has the format `decimal-precision-2`. Create From Rows sends each field with this format as text with two decimals.
+  - If different: change `MONEY_FORMAT` and `formatAmounts` in `nodes/SageIntacct/resources/document/create.ts`, and `docs/documents.md`.
 
 ## Pass 3: write tests (sandbox company only)
 
@@ -264,7 +268,7 @@ Create a test invoice with Create From Rows first. Use a reference field such as
 
 - [ ] **W11. Write test. Decimal values as numbers**
   - Run: Document > Create From Rows, `accounts-receivable/invoice`, one line with `txnAmount` as a JSON number, for example `10.5`.
-  - Expect: record if Sage Intacct accepts a number, or needs text with two decimals.
+  - Expect: the node sends `"10.50"` and Sage Intacct accepts it. A GET of the invoice shows the amount `10.50`.
   - If different: change the amount conversion in `nodes/SageIntacct/resources/document/create.ts` and `nodes/SageIntacct/shared/restValues.ts`.
 - [ ] **W12. Write test. Correct: reverse date field, copy and state of the copy**
   - Run: Document > Correct on the test invoice, with a Reversal Date. If the sandbox allows it, also on a test bill.
@@ -277,7 +281,7 @@ Create a test invoice with Create From Rows first. Use a reference field such as
 
 ### Payments
 
-Create a test customer, a test vendor, two test invoices and one test bill first. Void or reverse each payment and document at the end. These items need about 12 calls.
+Create a test customer, a test vendor, two test invoices and one test bill first. Void or reverse each payment and document at the end. These items need about 16 calls.
 
 - [ ] **P3. Write test. AR payment state and bank account reference**
   - Run: Payment > Receive Payment for the test customer, Bank Account By ID, Oldest Open Invoices First, an amount that pays one invoice and a part of the second.
@@ -291,6 +295,10 @@ Create a test customer, a test vendor, two test invoices and one test bill first
   - Run: Payment > Receive Payment with an amount above the open amount of the test invoices, Leftover Amount Keep as Unapplied.
   - Expect: the create accepts `overPaymentAmount`. A GET shows the overpayment amount.
   - If different: change `nodes/SageIntacct/resources/payment/operations.ts` and `docs/payments.md`.
+- [ ] **P6. Write test. Two payments for one invoice in one run**
+  - Run: Payment > Receive Payment with two input items for the test customer, Oldest Open Invoices First. The first amount pays a part of the oldest test invoice, and the second amount is more than the rest of that invoice.
+  - Expect: record if the query of the second item already shows the lower `totalTxnAmountDue` of the invoice. In both cases, the second payment applies only the rest of the invoice, and the sum of the payments on the invoice is not more than its total.
+  - If different: change `amountsLeft` and `holdAmounts` in `nodes/SageIntacct/resources/payment/execute.ts`, and `docs/payments.md`.
 
 ### Attachments
 

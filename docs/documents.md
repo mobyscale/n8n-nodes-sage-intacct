@@ -97,6 +97,10 @@ With **Group By** `{{ $json.invoiceNumber }}`, the header field `customer.id` se
 
 Nested objects of the JSON options merge with the mapper values. Arrays and other values replace them. The node always sets the line field to the lines of the rows, also when **Additional Header Fields (JSON)** has a line field.
 
+### Amounts
+
+The node reads the models of the header object and the line object (one API transaction for each model every 10 minutes). The REST API sends amounts as text with two decimals (format `decimal-precision-2`). For each field with this format, the node sends a number or a number text as text with two decimals, rounded half away from zero. For example, `10` becomes `"10.00"`, `10.005` becomes `"10.01"`, and the result of `0.1 + 0.2` in an expression becomes `"0.30"`. This applies to the mapper values and to the JSON options. A value that is not a number does not change, and Sage Intacct gives its error for it.
+
 ### Transaction definitions
 
 Order entry, purchasing and inventory control documents, for example `order-entry/document`, have no create request of their own. The REST API creates them with the transaction definition in the path, for example `POST /objects/order-entry/document::Sales%20Invoice`. Set the **Transaction Definition** option for these objects. Without it, the documents fail.
@@ -107,7 +111,7 @@ The checks run before the node creates the first document. A document that fails
 
 The checks are for objects with debit and credit lines: `general-ledger/journal-entry` and `general-ledger/recurring-journal-entry`. For other objects, the checks give an error.
 
-- **Validate Journal Entry**: each line must have `txnType` with the value `debit` or `credit` and a number in `txnAmount`. The sum of the debit amounts must be equal to the sum of the credit amounts. The node adds the amounts as exact decimals with up to six places.
+- **Validate Journal Entry**: each line must have `txnType` with the value `debit` or `credit` and a number in `txnAmount`. The sum of the debit amounts must be equal to the sum of the credit amounts. The node rounds each amount to two decimals, as it sends it, and adds the amounts in whole cents, so the sums are exact.
 - **Check Accounts Exist**: the node reads the general ledger accounts of all lines with one query of `general-ledger/account` with an `$in` filter on `id`, for each 4000 accounts. A document with an account in `glAccount.id` that the query does not return fails. Lines that set the account by key are not checked.
 
 ### Output and errors
@@ -152,16 +156,16 @@ If the create fails with a gateway error or a lost connection, Sage Intacct poss
 
 ## API transactions
 
-| Action                                    | API transactions                                                                                     |
-| ----------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| Get by key                                | 1                                                                                                    |
-| Get by ID                                 | 2: one query for the key, then the GET                                                               |
-| Get when the response has no lines        | 2 more: the line model (kept for 10 minutes) and one line query                                      |
-| Get Many                                  | 1 for each page of headers, and 1 line query for each page of up to 4000 headers                     |
-| Line query with more than 4000 lines      | 1 more for each 4000 lines                                                                           |
-| Return All Fields, Return All Line Fields | 1 for the model of the header or the line object every 10 minutes                                    |
-| Create From Rows                          | 1 for each composite request of up to 10 documents. A batch of one document is 1 request             |
-| Check Accounts Exist                      | 1 more for each 4000 accounts                                                                        |
-| Header Fields and Line Fields mappers     | 1 for the model of each object every 10 minutes                                                      |
-| Correct                                   | 3: GET, reverse and create. 1 more for each of the two models every 10 minutes, and 1 more for By ID |
-| Object picker                             | 0. It uses the catalog                                                                               |
+| Action                                    | API transactions                                                                                                                             |
+| ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| Get by key                                | 1                                                                                                                                            |
+| Get by ID                                 | 2: one query for the key, then the GET                                                                                                       |
+| Get when the response has no lines        | 2 more: the line model (kept for 10 minutes) and one line query                                                                              |
+| Get Many                                  | 1 for each page of headers, and 1 line query for each page of up to 4000 headers                                                             |
+| Line query with more than 4000 lines      | 1 more for each 4000 lines                                                                                                                   |
+| Return All Fields, Return All Line Fields | 1 for the model of the header or the line object every 10 minutes                                                                            |
+| Create From Rows                          | 1 for each composite request of up to 10 documents. A batch of one document is 1 request. 1 more for each of the two models every 10 minutes |
+| Check Accounts Exist                      | 1 more for each 4000 accounts                                                                                                                |
+| Header Fields and Line Fields mappers     | 1 for the model of each object every 10 minutes                                                                                              |
+| Correct                                   | 3: GET, reverse and create. 1 more for each of the two models every 10 minutes, and 1 more for By ID                                         |
+| Object picker                             | 0. It uses the catalog                                                                                                                       |

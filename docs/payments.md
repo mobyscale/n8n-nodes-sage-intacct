@@ -50,7 +50,7 @@ The Customer and Vendor pickers have the modes **From List**, **By Key** and **B
 | Sort Oldest By           | Due Date (`dueDate`) or Invoice Date (`invoiceDate`) | Due Date (`dueDate`) or Bill Date (`createdDate`) |
 | Submit After Create      | Not available                                        | Runs the `submit` action                          |
 
-**Additional Fields (JSON)** merges nested objects. A list replaces the list of the node. For example, a `paymentDetails` list in the JSON replaces all detail lines that the node made. Use it for fields that the node does not set, for example `overPaymentDimensions` or `baseCurrency`.
+**Additional Fields (JSON)** merges nested objects. A list replaces the list of the node. Use it for fields that the node does not set, for example `overPaymentDimensions` or `baseCurrency`. The JSON cannot set the detail lines (`paymentDetails` of Receive Payment, `details` of Pay Bills) or `overPaymentAmount`, because the node sets them from the applied amounts and shows these amounts in the output. A JSON with one of these keys fails the item before the query. To set the amount of each document, use **Specific Invoices** or **Specific Bills** with row amounts.
 
 ## Open documents
 
@@ -61,6 +61,14 @@ The query reads the documents of the customer or vendor that match all of these 
 - Pay Bills only: `isOnHold` is false.
 
 The open amount of a document is `totalTxnAmountDue` minus `paymentInformation.totalTxnAmountSelectedForPayment`. A draft payment can select an amount of a document before it is paid. The node does not apply that amount a second time.
+
+### More items for one customer or vendor
+
+Each item reads the open documents with its own query. The query of a later item can return the open amount from before the payment of an earlier item. So the node keeps, for each document, the open amount that is left after each payment of the run. It uses the lower of this amount and the amount of the query. So two items of one run do not apply the same open amount.
+
+- When the create of a payment surely failed, for example with HTTP 400, the node gives the amount back to the next items.
+- When Sage Intacct possibly created the payment, for example after HTTP 502, the node keeps the amount. See [Possibly written data](common-concepts.md#possibly-written-data).
+- The amounts apply to one run of the node. The next run starts with the amounts of the query.
 
 The query also reads `key`, `invoiceNumber` or `billNumber`, `invoiceDate` or `createdDate`, `dueDate` and `currency.txnCurrency`. The query service returns up to 4000 documents in one page. More open documents need more pages, and each page is one API transaction.
 
