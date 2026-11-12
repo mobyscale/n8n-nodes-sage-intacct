@@ -1,0 +1,400 @@
+import type { IDisplayOptions, INodeProperties } from 'n8n-workflow';
+
+import { getModules, getObjects } from '../../catalog';
+import { FILTER_OPERATORS } from '../../shared/restQuery';
+import { ANY_OBJECT_RESOURCE, CUSTOM_OBJECT_RESOURCE } from '../../shared/restObject';
+import { returnAllProperties } from '../../shared/xmlRead';
+
+export const REST_RESOURCES = [
+	...getModules().map((module) => module.key),
+	CUSTOM_OBJECT_RESOURCE,
+	ANY_OBJECT_RESOURCE,
+];
+
+const show = (operation: string[], extra: IDisplayOptions['show'] = {}): IDisplayOptions => ({
+	show: { resource: REST_RESOURCES, operation, ...extra },
+});
+
+const fieldPicker = {
+	loadOptionsMethod: 'getRestFieldOptions',
+	loadOptionsDependsOn: ['object', 'objectPath'],
+};
+
+const PICKER_DESCRIPTION =
+	'Choose from the list, or specify an ID using an <a href="https://docs.n8n.io/code/expressions/">expression</a>';
+
+const operationProperty: INodeProperties = {
+	displayName: 'Operation',
+	name: 'operation',
+	type: 'options',
+	noDataExpression: true,
+	displayOptions: { show: { resource: REST_RESOURCES } },
+	options: [
+		{
+			name: 'Create',
+			value: 'create',
+			description: 'Create a record',
+			action: 'Create a record',
+		},
+		{
+			name: 'Delete',
+			value: 'delete',
+			description: 'Delete a record by key',
+			action: 'Delete a record',
+		},
+		{
+			name: 'Get',
+			value: 'get',
+			description: 'Get a record by key or by ID',
+			action: 'Get a record',
+		},
+		{
+			name: 'Get Many',
+			value: 'getMany',
+			description: 'Get many records with the query service',
+			action: 'Get many records',
+		},
+		{
+			name: 'Update',
+			value: 'update',
+			description: 'Update a record by key',
+			action: 'Update a record',
+		},
+	],
+	default: 'get',
+};
+
+function objectProperties(): INodeProperties[] {
+	return getModules().map((module) => {
+		const options = getObjects(module.key)
+			.map((object) => ({ name: object.name, value: object.path, description: object.description }))
+			.sort((a, b) => a.name.localeCompare(b.name));
+		const first = options[0]?.value ?? '';
+		return {
+			displayName: 'Object',
+			name: 'object',
+			type: 'options',
+			noDataExpression: true,
+			options,
+			default: first,
+			description: 'The standard object of the module',
+			displayOptions: { show: { resource: [module.key] } },
+		};
+	});
+}
+
+const objectPathProperties: INodeProperties[] = [
+	{
+		displayName: 'Custom Object',
+		name: 'objectPath',
+		type: 'string',
+		required: true,
+		default: '',
+		placeholder: 'e.g. platform-apps/nsp::<name>',
+		description:
+			'The REST path of the custom object. A name without a module gets the platform-apps module.',
+		displayOptions: { show: { resource: [CUSTOM_OBJECT_RESOURCE] } },
+	},
+	{
+		displayName: 'Object Path',
+		name: 'objectPath',
+		type: 'string',
+		required: true,
+		default: '',
+		placeholder: 'e.g. accounts-receivable/customer',
+		description:
+			'The REST path of the object in the form module/object. Use it for objects that the module lists do not show.',
+		displayOptions: { show: { resource: [ANY_OBJECT_RESOURCE] } },
+	},
+];
+
+const keyDescription = 'The key of the record, a number that Sage Intacct assigns';
+
+const selectionOptions: INodeProperties[] = [
+	{
+		displayName: 'Additional Field Names or IDs',
+		name: 'additionalFields',
+		type: 'multiOptions',
+		typeOptions: fieldPicker,
+		default: [],
+		description: `Fields to return in addition to the default fields. ${PICKER_DESCRIPTION}.`,
+		hint: 'Use dotted names for fields of groups and references, for example audit.createdDateTime or customer.id',
+	},
+	{
+		displayName: 'Return All Fields',
+		name: 'returnAllFields',
+		type: 'boolean',
+		default: false,
+		description:
+			'Whether to return all fields of the object instead of the default fields. Get reads the full record. Get Many reads the field list of the object, which is one more API transaction every 10 minutes.',
+	},
+];
+
+const getProperties: INodeProperties[] = [
+	{
+		displayName: 'Get By',
+		name: 'restGetBy',
+		type: 'options',
+		options: [
+			{
+				name: 'ID',
+				value: 'id',
+				description: 'The ID field of the object, for example a customer ID',
+			},
+			{ name: 'Key', value: 'key', description: 'The key that Sage Intacct assigns' },
+		],
+		default: 'key',
+		displayOptions: show(['get']),
+	},
+	{
+		displayName: 'Key',
+		name: 'key',
+		type: 'string',
+		required: true,
+		default: '',
+		placeholder: 'e.g. 10',
+		description: keyDescription,
+		displayOptions: show(['get'], { restGetBy: ['key'] }),
+	},
+	{
+		displayName: 'ID',
+		name: 'recordId',
+		type: 'string',
+		required: true,
+		default: '',
+		placeholder: 'e.g. C-0001',
+		description: 'The value of the ID field of the record',
+		displayOptions: show(['get'], { restGetBy: ['id'] }),
+	},
+	{
+		displayName: 'Options',
+		name: 'restOptions',
+		type: 'collection',
+		placeholder: 'Add Option',
+		default: {},
+		displayOptions: show(['get']),
+		options: selectionOptions,
+	},
+];
+
+const getManyProperties: INodeProperties[] = [
+	...returnAllProperties(show(['getMany'])),
+	{
+		displayName: 'Filters',
+		name: 'restFilters',
+		type: 'fixedCollection',
+		typeOptions: { multipleValues: true },
+		placeholder: 'Add Condition',
+		default: {},
+		description: 'Conditions that the records must match',
+		displayOptions: show(['getMany']),
+		options: [
+			{
+				displayName: 'Condition',
+				name: 'conditions',
+				values: [
+					{
+						displayName: 'Field Name or ID',
+						name: 'field',
+						type: 'options',
+						typeOptions: fieldPicker,
+						default: '',
+						description: PICKER_DESCRIPTION,
+					},
+					{
+						displayName: 'Operator',
+						name: 'operator',
+						type: 'options',
+						options: FILTER_OPERATORS,
+						default: '$eq',
+					},
+					{
+						displayName: 'Value',
+						name: 'value',
+						type: 'string',
+						default: '',
+						hint: 'For In, Not In, Between and Not Between, separate the values with commas',
+						description:
+							'The value to compare. Write dates as YYYY-MM-DD. Equal and Not Equal send true and false as booleans.',
+					},
+				],
+			},
+		],
+	},
+	{
+		displayName: 'Match',
+		name: 'restFilterMatch',
+		type: 'options',
+		options: [
+			{ name: 'All Conditions', value: 'and' },
+			{ name: 'Any Condition', value: 'or' },
+		],
+		default: 'and',
+		displayOptions: show(['getMany']),
+	},
+	{
+		displayName: 'Sort',
+		name: 'restSort',
+		type: 'fixedCollection',
+		typeOptions: { multipleValues: true, sortable: true },
+		placeholder: 'Add Sort Rule',
+		default: {},
+		description: 'The order of the records',
+		displayOptions: show(['getMany']),
+		options: [
+			{
+				displayName: 'Rule',
+				name: 'rules',
+				values: [
+					{
+						displayName: 'Field Name or ID',
+						name: 'field',
+						type: 'options',
+						typeOptions: fieldPicker,
+						default: '',
+						description: PICKER_DESCRIPTION,
+					},
+					{
+						displayName: 'Direction',
+						name: 'direction',
+						type: 'options',
+						options: [
+							{ name: 'Ascending', value: 'asc' },
+							{ name: 'Descending', value: 'desc' },
+						],
+						default: 'asc',
+					},
+				],
+			},
+		],
+	},
+	{
+		displayName: 'Options',
+		name: 'restOptions',
+		type: 'collection',
+		placeholder: 'Add Option',
+		default: {},
+		displayOptions: show(['getMany']),
+		options: [
+			...selectionOptions,
+			{
+				displayName: 'As Of Date',
+				name: 'asOfDate',
+				type: 'dateTime',
+				default: '',
+				description:
+					'The date for relative date values in filters, such as priorMonth. The default is the current date.',
+			},
+			{
+				displayName: 'Case Sensitive',
+				name: 'caseSensitive',
+				type: 'boolean',
+				default: true,
+				description: 'Whether text comparisons in the filter respect case',
+			},
+			{
+				displayName: 'Filter (JSON)',
+				name: 'filterJson',
+				type: 'json',
+				default: '',
+				description:
+					'An advanced filter that replaces the Filters. Use an array such as [{"$eq": {"status": "active"}}] or an object such as {"filters": [...], "filterExpression": "1 or 2"}.',
+			},
+			{
+				displayName: 'Filter Expression',
+				name: 'filterExpression',
+				type: 'string',
+				default: '',
+				placeholder: 'e.g. (1 and 2) or 3',
+				description:
+					'How to combine the Filters conditions. The numbers are the positions of the conditions, from 1. Replaces Match.',
+			},
+			{
+				displayName: 'Include Hierarchy Fields',
+				name: 'includeHierarchyFields',
+				type: 'boolean',
+				default: false,
+				description: 'Whether to include the hierarchy information of each record',
+			},
+			{
+				displayName: 'Include Private',
+				name: 'includePrivate',
+				type: 'boolean',
+				default: false,
+				description:
+					'Whether to include records of private entities when you query from the top level of a multi-entity company',
+			},
+		],
+	},
+];
+
+const writeProperties: INodeProperties[] = [
+	{
+		displayName: 'Key',
+		name: 'key',
+		type: 'string',
+		required: true,
+		default: '',
+		placeholder: 'e.g. 10',
+		description: keyDescription,
+		displayOptions: show(['update', 'delete']),
+	},
+	{
+		displayName: 'Fields',
+		name: 'restFields',
+		type: 'resourceMapper',
+		noDataExpression: true,
+		default: { mappingMode: 'defineBelow', value: null },
+		required: true,
+		typeOptions: {
+			loadOptionsDependsOn: ['object', 'objectPath', 'operation'],
+			resourceMapper: {
+				resourceMapperMethod: 'getRestRecordFields',
+				mode: 'add',
+				fieldWords: { singular: 'field', plural: 'fields' },
+				addAllFields: false,
+				multiKeyMatch: false,
+				supportAutoMap: true,
+			},
+		},
+		displayOptions: show(['create', 'update']),
+	},
+	{
+		displayName: 'Additional Fields (JSON)',
+		name: 'additionalFieldsJson',
+		type: 'json',
+		default: '{}',
+		description:
+			'More fields as a JSON object. These values merge over the mapper values. Use nested objects for groups and references, and arrays for lines, for example {"lines": [{"txnAmount": "10.00"}]}.',
+		displayOptions: show(['create', 'update']),
+	},
+	{
+		displayName: 'Options',
+		name: 'restOptions',
+		type: 'collection',
+		placeholder: 'Add Option',
+		default: {},
+		displayOptions: show(['create', 'update']),
+		options: [
+			{
+				displayName: 'Return Full Record',
+				name: 'returnFullRecord',
+				type: 'boolean',
+				default: false,
+				description:
+					'Whether to read the full record after the write. This is one more API transaction for each record. If off, the node returns the key, ID and href.',
+			},
+		],
+	},
+];
+
+export function restDescription(): INodeProperties[] {
+	return [
+		operationProperty,
+		...objectProperties(),
+		...objectPathProperties,
+		...getProperties,
+		...getManyProperties,
+		...writeProperties,
+	];
+}

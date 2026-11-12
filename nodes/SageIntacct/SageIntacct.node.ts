@@ -9,6 +9,8 @@ import type {
 } from 'n8n-workflow';
 import { NodeConnectionTypes, NodeOperationError } from 'n8n-workflow';
 
+import { getRestFieldOptions } from './methods/restLoadOptions';
+import { getRestRecordFields } from './methods/restResourceMapping';
 import { searchXmlObjects } from './methods/xmlListSearch';
 import { getXmlFieldOptions } from './methods/xmlLoadOptions';
 import { getXmlRecordFields } from './methods/xmlResourceMapping';
@@ -24,7 +26,10 @@ const AUTHENTICATIONS: Array<{
 	value: Authentication;
 	name: string;
 	credential: string;
-}> = [{ value: 'webServices', name: 'Web Services (XML)', credential: 'sageIntacctApi' }];
+}> = [
+	{ value: 'oAuth2', name: 'OAuth2', credential: 'sageIntacctOAuth2Api' },
+	{ value: 'webServices', name: 'Web Services (XML)', credential: 'sageIntacctApi' },
+];
 
 const availableAuthentications = AUTHENTICATIONS.filter((authentication) =>
 	resources.some((resource) => resource.authentications.includes(authentication.value)),
@@ -47,6 +52,15 @@ function resourceOptions(authentication: Authentication): INodePropertyOptions[]
 // Each authentication has its own resource list, because the REST API and the XML API do not
 // support the same resources.
 const resourceProperties: INodeProperties[] = [
+	{
+		displayName: 'Resource',
+		name: 'resource',
+		type: 'options',
+		noDataExpression: true,
+		displayOptions: { show: { authentication: ['oAuth2'] } },
+		options: resourceOptions('oAuth2'),
+		default: 'accounts-payable',
+	},
 	{
 		displayName: 'Resource',
 		name: 'resource',
@@ -78,7 +92,7 @@ export class SageIntacct implements INodeType {
 				name: 'authentication',
 				type: 'options',
 				options: availableAuthentications.map(({ name, value }) => ({ name, value })),
-				default: 'webServices',
+				default: 'oAuth2',
 			},
 			...resourceProperties,
 			...resources.flatMap((resource) => resource.description),
@@ -87,8 +101,8 @@ export class SageIntacct implements INodeType {
 
 	methods = {
 		listSearch: { searchXmlObjects },
-		loadOptions: { getXmlFieldOptions },
-		resourceMapping: { getXmlRecordFields },
+		loadOptions: { getRestFieldOptions, getXmlFieldOptions },
+		resourceMapping: { getRestRecordFields, getXmlRecordFields },
 	};
 
 	async execute(this: IExecuteFunctions): Promise<INodeExecutionData[][]> {
