@@ -50,6 +50,7 @@
 - REST writes (POST and PATCH) send an `Idempotency-Key` header with one key for all tries. Each write sub-request of a composite request has its own key, and a skipped item keeps its key when the node sends it again.
 - REST writes go again only after HTTP 429, a refused connection or a DNS error. After a gateway error, a connection reset or a timeout, the item fails, because Sage Intacct possibly wrote the data.
 - Create or Update (upsert): the field mapper uses the upsert mode, and you select the fields to match on (default `id`). For each batch, one query finds the records that match. Then the node sends the creates and the updates in composite requests. The **If Several Records Match** option fails the item or updates all records. The output has `operation` set to `created`, `updated` or `unchanged`.
+- The catalog lists the lines of header objects: the line field, the line object and the field of a line with the key of its header, for example `lines`, `accounts-receivable/invoice-line` and `invoice.key`. Journal entry lines also have their debit and credit fields. The REST object page has a **Lines** column.
 
 ### XML Web Services API
 
