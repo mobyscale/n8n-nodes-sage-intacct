@@ -187,7 +187,7 @@ The update does not send the match fields, because the record already has these 
 The **If Several Records Match** option sets what to do when more than one record matches:
 
 - **Fail the Item** (default): the item fails. The node does not write a record for it.
-- **Update All**: the node updates each record that matches. The item gives one output item for each record. If some updates fail, the item fails, and the error tells how many records the node updated.
+- **Update All**: the node updates each record that matches. The item gives one output item for each record. If some updates fail, the item fails, and the error tells how many records the node updated. With **Return Full Record**, an update that succeeded counts as updated also when the read of its full record fails. The error then also tells how many updated records the node could not read.
 
 The output is the reference that the API returns (`key`, `id` and `href`) with the field `operation`: `created` or `updated`. With **Return Full Record**, the node reads the full record after the write and adds `operation`.
 

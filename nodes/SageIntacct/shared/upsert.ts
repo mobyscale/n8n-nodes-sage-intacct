@@ -2,6 +2,7 @@ import type { IDataObject, IExecuteFunctions, INodeProperties } from 'n8n-workfl
 import { NodeOperationError } from 'n8n-workflow';
 
 import type { BulkItemOutcome, OperationResult } from '../resources/types';
+import { isWritten } from './bulk';
 import type { Values } from './values';
 import { isPlainObject } from './values';
 
@@ -202,20 +203,30 @@ function severalMatchesError(
 	);
 }
 
-/** The error of an item with more than one write, when only some writes succeeded. */
+const messageOf = (error: unknown) => (error as Error | undefined)?.message ?? 'Unknown error';
+
+/**
+ * The error of an item with more than one write, when some writes failed. A write that succeeded
+ * before its full record read failed counts as updated.
+ */
 function partialUpdateError(
 	ctx: IExecuteFunctions,
 	errors: unknown[],
 	total: number,
 	itemIndex: number,
 ): unknown {
-	if (errors.length === total) return errors[0];
-	const message = (errors[0] as Error | undefined)?.message ?? 'Unknown error';
-	return new NodeOperationError(
-		ctx.getNode(),
-		`The node updated ${total - errors.length} of ${total} matching records. ${message}`,
-		{ itemIndex },
-	);
+	if (total === 1) return errors[0];
+	const failed = errors.filter((error) => !isWritten(error));
+	const unread = errors.filter(isWritten);
+	if (failed.length === total) return errors[0];
+	const parts = [`The node updated ${total - failed.length} of ${total} matching records.`];
+	if (failed.length > 0) parts.push(messageOf(failed[0]));
+	if (unread.length > 0) {
+		parts.push(
+			`The node could not read ${unread.length} of the updated records: ${messageOf(unread[0])}`,
+		);
+	}
+	return new NodeOperationError(ctx.getNode(), parts.join(' '), { itemIndex });
 }
 
 export interface UpsertItem {

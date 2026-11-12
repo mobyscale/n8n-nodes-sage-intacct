@@ -11,7 +11,7 @@ import { clearRestDiscoveryCache } from '../../nodes/SageIntacct/discovery/rest'
 import { buildMatchFilter } from '../../nodes/SageIntacct/resources/rest/upsert';
 import { SageIntacct } from '../../nodes/SageIntacct/SageIntacct.node';
 import type { SentRequest } from './rest-context';
-import { createRestExecuteContext, ok, queryPage } from './rest-context';
+import { apiError, createRestExecuteContext, ok, queryPage } from './rest-context';
 
 beforeEach(() => clearRestDiscoveryCache());
 
@@ -322,6 +322,71 @@ describe('REST Create or Update', () => {
 		const { ctx, requests } = createRestExecuteContext([item], []);
 		await expect(node.execute.call(ctx)).rejects.toThrow('Select at least one field to match on');
 		expect(requests).toHaveLength(0);
+	});
+
+	it('counts an update as done when only its full record read fails', async () => {
+		const { ctx } = createRestExecuteContext(
+			[
+				upsertItem(
+					{ id: 'C-0001', name: 'Example Customer' },
+					{ severalMatches: 'updateAll', returnFullRecord: true },
+				),
+			],
+			[
+				queryPage([
+					{ key: '10', id: 'C-0001' },
+					{ key: '11', id: 'C-0001' },
+				]),
+				ok({ 'ia::result': [subResult('10', 'C-0001'), subResult('11', 'C-0001')] }),
+				ok({
+					'ia::result': [
+						{ 'ia::result': { key: '10', id: 'C-0001' }, 'ia::status': 200 },
+						{
+							'ia::result': { 'ia::error': { code: 'notFound', message: 'Not found' } },
+							'ia::status': 404,
+						},
+					],
+				}),
+			],
+			{ continueOnFail: true },
+		);
+		const [output] = await node.execute.call(ctx);
+		expect(output).toHaveLength(1);
+		expect(output[0].json.error).toBe(
+			'The node updated 2 of 2 matching records. The node could not read 1 of the updated records: The record was written with key 11, but the node could not read it: notFound: Not found',
+		);
+	});
+
+	it('counts a failed update and an unread update apart', async () => {
+		const { ctx } = createRestExecuteContext(
+			[
+				upsertItem(
+					{ id: 'C-0001', name: 'Example Customer' },
+					{ severalMatches: 'updateAll', returnFullRecord: true },
+				),
+			],
+			[
+				queryPage([
+					{ key: '10', id: 'C-0001' },
+					{ key: '11', id: 'C-0001' },
+				]),
+				ok({
+					'ia::result': [
+						{
+							'ia::result': { 'ia::error': { code: 'invalidRequest', message: 'Bad value' } },
+							'ia::status': 400,
+						},
+						subResult('11', 'C-0001'),
+					],
+				}),
+				apiError(404, 'notFound', 'Not found'),
+			],
+			{ continueOnFail: true },
+		);
+		const [output] = await node.execute.call(ctx);
+		expect(output[0].json.error).toMatch(
+			/^The node updated 1 of 2 matching records\. .*Bad value.* The node could not read 1 of the updated records: The record was written with key 11/,
+		);
 	});
 
 	it('reads the full record with the operation', async () => {
