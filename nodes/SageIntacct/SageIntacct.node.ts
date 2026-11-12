@@ -10,6 +10,14 @@ import type {
 import { NodeConnectionTypes, NodeOperationError } from 'n8n-workflow';
 
 import {
+	searchPaymentBankAccounts,
+	searchPaymentBills,
+	searchPaymentCustomers,
+	searchPaymentGlAccounts,
+	searchPaymentInvoices,
+	searchPaymentVendors,
+} from './methods/paymentSearch';
+import {
 	searchRestActions,
 	searchRestCustomObjects,
 	searchRestFields,
@@ -121,6 +129,12 @@ export class SageIntacct implements INodeType {
 
 	methods = {
 		listSearch: {
+			searchPaymentBankAccounts,
+			searchPaymentBills,
+			searchPaymentCustomers,
+			searchPaymentGlAccounts,
+			searchPaymentInvoices,
+			searchPaymentVendors,
 			searchRestActions,
 			searchRestCustomObjects,
 			searchRestDocumentObjects,

@@ -54,6 +54,7 @@
 - Document resource: Get reads a document with its lines by key or by ID. Get Many reads the headers with the filters of REST Get Many and the lines of each page of headers with one query. See [Documents](docs/documents.md).
 - Document resource: Create From Rows creates one document for each group of input rows, with one line for each row. The header comes from the first row of each document. The options can check the debits, the credits and the accounts of journal entries before any create. Continue On Fail applies to each document.
 - Document resource: Correct reverses a posted document with its `reverse` action and creates a corrected copy with the changes of Additional Fields (JSON). When the create fails after the reverse, the error gives the key of the reversed original.
+- Payment resource: **Receive Payment** creates an AR payment for a customer, and **Pay Bills** creates an AP payment to a vendor. One query reads the open invoices or bills. The node applies the amount to the oldest open documents first, or to the documents and amounts that you select. Then one POST creates the payment with one detail line for each document. Pay Bills can run the `submit` action after the create. The node does all money sums in whole cents and rounds amounts to two decimals. A leftover amount fails the item, or Receive Payment keeps it as an overpayment. See [Payments](docs/payments.md).
 
 ### XML Web Services API
 
