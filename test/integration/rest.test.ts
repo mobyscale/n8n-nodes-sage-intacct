@@ -1,9 +1,22 @@
 import { describe, expect, it } from 'vitest';
 
 import { restRequest } from '../../nodes/SageIntacct/transport/rest';
-import { createExecuteContext, hasRest, runTrigger } from './harness';
+import { createExecuteContext, hasRest, runNode, runTrigger } from './harness';
 
-describe.runIf(hasRest)('REST transport and trigger', () => {
+describe.runIf(hasRest)('REST node, transport and trigger', () => {
+	it('Get Many returns at most the limit', async () => {
+		const items = await runNode({
+			authentication: 'oAuth2',
+			resource: 'accounts-receivable',
+			operation: 'getMany',
+			object: 'accounts-receivable/customer',
+			returnAll: false,
+			limit: 1,
+		});
+		expect(items.length).toBeLessThanOrEqual(1);
+		if (items.length > 0) expect(items[0].json).toHaveProperty('key');
+	});
+
 	it('restRequest queries the customer object', async () => {
 		const response = await restRequest.call(createExecuteContext({}), {
 			method: 'POST',
