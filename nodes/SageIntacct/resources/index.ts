@@ -1,4 +1,5 @@
 import { customXmlResource } from './customXml';
+import { documentResource } from './document';
 import { queryResource } from './query';
 import { recordResource } from './record';
 import { restResources } from './rest';
@@ -9,5 +10,5 @@ export const resources: ResourceModule[] = [
 	customXmlResource,
 	queryResource,
 	recordResource,
-	...[...restResources, serviceResource].sort((a, b) => a.option.name.localeCompare(b.option.name)),
+	...[...restResources, documentResource, serviceResource].sort((a, b) => a.option.name.localeCompare(b.option.name)),
 ];

@@ -49,15 +49,16 @@ describe('REST description', () => {
 		expect(node.description.credentials?.[0]).toMatchObject({ name: 'sageIntacctOAuth2Api' });
 	});
 
-	it('lists one resource for each module plus Custom Object and Service', () => {
+	it('lists one resource for each module plus Custom Object, Document and Service', () => {
 		const resource = properties.find(
 			(property) =>
 				property.name === 'resource' &&
 				property.displayOptions?.show?.authentication?.includes('oAuth2'),
 		);
 		const values = (resource?.options ?? []).map((option) => (option as { value: string }).value);
-		expect(values).toHaveLength(getModules().length + 2);
+		expect(values).toHaveLength(getModules().length + 3);
 		expect(values).toContain('customObject');
+		expect(values).toContain('document');
 		expect(values).toContain('service');
 		const names = (resource?.options ?? []).map((option) => option.name);
 		expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b)));
@@ -65,7 +66,11 @@ describe('REST description', () => {
 	});
 
 	it('has one object locator for the modules and one for Custom Object', () => {
-		const objectProperties = properties.filter((property) => property.name === 'object');
+		const objectProperties = properties.filter(
+			(property) =>
+				property.name === 'object' &&
+				!property.displayOptions?.show?.resource?.includes('document'),
+		);
 		expect(objectProperties).toHaveLength(2);
 		const [modules, custom] = objectProperties as INodeProperties[];
 		expect(modules.displayOptions?.show?.resource).toEqual(
