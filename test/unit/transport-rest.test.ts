@@ -1,0 +1,290 @@
+import type { IExecuteFunctions, IN8nHttpFullResponse } from 'n8n-workflow';
+import { NodeApiError, NodeOperationError, sleep } from 'n8n-workflow';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+vi.mock('n8n-workflow', async (importOriginal) => ({
+	...(await importOriginal<typeof import('n8n-workflow')>()),
+	sleep: vi.fn(async () => {}),
+}));
+
+import { SageIntacctOAuth2Api } from '../../credentials/SageIntacctOAuth2Api.credentials';
+import {
+	REST_BASE_URL,
+	restRequest,
+	restRequestFull,
+} from '../../nodes/SageIntacct/transport/rest';
+
+let credentialCounter = 0;
+
+function createContext(responses: Array<IN8nHttpFullResponse | Error>, maxConcurrent = 2) {
+	const httpRequestWithAuthentication = vi.fn(async () => {
+		const next = responses.shift();
+		if (next instanceof Error) throw next;
+		return next;
+	});
+	const getCredentials = vi.fn(async () => ({ maxConcurrentRequests: maxConcurrent }));
+	const ctx = {
+		getNode: () => ({
+			name: 'Sage Intacct',
+			type: 'sageIntacct',
+			typeVersion: 1,
+			parameters: {},
+			credentials: { sageIntacctOAuth2Api: { id: `cred-${++credentialCounter}`, name: 'c' } },
+		}),
+		getCredentials,
+		helpers: { httpRequestWithAuthentication },
+	} as unknown as IExecuteFunctions;
+	return { ctx, httpRequestWithAuthentication, getCredentials };
+}
+
+const ok = (body: unknown, statusCode = 200, headers = {}): IN8nHttpFullResponse => ({
+	body,
+	headers,
+	statusCode,
+});
+
+const errorBody = {
+	'ia::result': {
+		'ia::error': {
+			code: 'invalidRequest',
+			message: 'Payload contains errors',
+			errorId: 'REST-1064',
+			supportId: 'support-1',
+			details: [
+				{
+					code: 'invalidRequest',
+					message: '/newDate is not a valid field',
+					errorId: 'REST-1043',
+					target: '/newDate',
+				},
+			],
+		},
+	},
+	'ia::meta': { totalCount: 1, totalSuccess: 0, totalError: 1 },
+};
+
+beforeEach(() => {
+	vi.mocked(sleep).mockClear();
+});
+
+describe('restRequest', () => {
+	it('sends JSON through n8n authentication', async () => {
+		const { ctx, httpRequestWithAuthentication } = createContext([
+			ok({ 'ia::result': [{ key: '1', id: 'C-0001' }], 'ia::meta': { totalCount: 1 } }),
+		]);
+		const result = await restRequest.call(ctx, {
+			method: 'GET',
+			path: '/objects/accounts-receivable/customer',
+			qs: { size: 1 },
+		});
+
+		expect(result['ia::result']).toEqual([{ key: '1', id: 'C-0001' }]);
+		expect(httpRequestWithAuthentication).toHaveBeenCalledWith('sageIntacctOAuth2Api', {
+			method: 'GET',
+			url: `${REST_BASE_URL}/objects/accounts-receivable/customer`,
+			qs: { size: 1 },
+			json: true,
+			returnFullResponse: true,
+			ignoreHttpStatusErrors: true,
+		});
+	});
+
+	it('returns an empty object for an empty body', async () => {
+		const { ctx } = createContext([ok('', 204)]);
+		expect(
+			await restRequest.call(ctx, {
+				method: 'DELETE',
+				path: '/objects/accounts-receivable/customer/1',
+			}),
+		).toEqual({});
+	});
+
+	it('returns the full response from restRequestFull', async () => {
+		const { ctx } = createContext([ok({ a: 1 }, 200, { 'x-test': '1' })]);
+		const response = await restRequestFull.call(ctx, {
+			method: 'GET',
+			path: '/services/core/model',
+		});
+		expect(response.statusCode).toBe(200);
+		expect(response.headers).toEqual({ 'x-test': '1' });
+	});
+
+	it('reads the credential limit once for the same credential', async () => {
+		const { ctx, getCredentials } = createContext([ok({}), ok({})]);
+		await restRequest.call(ctx, { method: 'GET', path: '/services/core/model' });
+		expect(getCredentials).toHaveBeenCalledTimes(1);
+	});
+
+	it('retries 429 and honors Retry-After', async () => {
+		const throttled = ok('', 429, { 'retry-after': '3' });
+		const { ctx, httpRequestWithAuthentication } = createContext([throttled, throttled, ok({})]);
+		await restRequest.call(ctx, {
+			method: 'POST',
+			path: '/objects/accounts-receivable/customer',
+			body: {},
+		});
+		expect(httpRequestWithAuthentication).toHaveBeenCalledTimes(3);
+		expect(sleep).toHaveBeenNthCalledWith(1, 3000);
+		expect(sleep).toHaveBeenNthCalledWith(2, 3000);
+	});
+
+	it('retries 503 for a GET request', async () => {
+		const { ctx, httpRequestWithAuthentication } = createContext([ok('', 503), ok({})]);
+		await restRequest.call(ctx, { method: 'GET', path: '/services/core/model' });
+		expect(httpRequestWithAuthentication).toHaveBeenCalledTimes(2);
+		expect(sleep).toHaveBeenCalledTimes(1);
+	});
+
+	it('does not retry a POST request on 502', async () => {
+		const { ctx, httpRequestWithAuthentication } = createContext([ok(errorBody, 502), ok({})]);
+		await expect(
+			restRequest.call(ctx, {
+				method: 'POST',
+				path: '/objects/accounts-receivable/customer',
+				body: {},
+			}),
+		).rejects.toBeInstanceOf(NodeApiError);
+		expect(httpRequestWithAuthentication).toHaveBeenCalledTimes(1);
+	});
+
+	it('retries a POST request on 502 when it is marked idempotent', async () => {
+		const { ctx, httpRequestWithAuthentication } = createContext([ok('', 502), ok({})]);
+		await restRequest.call(ctx, {
+			method: 'POST',
+			path: '/services/core/query',
+			body: { object: 'accounts-receivable/customer' },
+			idempotent: true,
+		});
+		expect(httpRequestWithAuthentication).toHaveBeenCalledTimes(2);
+	});
+
+	it('retries a connection reset for GET but not for POST', async () => {
+		const reset = () => Object.assign(new Error('reset'), { code: 'ECONNRESET' });
+		const get = createContext([reset(), ok({})]);
+		await restRequest.call(get.ctx, { method: 'GET', path: '/services/core/model' });
+		expect(get.httpRequestWithAuthentication).toHaveBeenCalledTimes(2);
+
+		const post = createContext([reset(), ok({})]);
+		await expect(
+			restRequest.call(post.ctx, {
+				method: 'POST',
+				path: '/objects/accounts-receivable/customer',
+				body: {},
+			}),
+		).rejects.toBeInstanceOf(NodeApiError);
+		expect(post.httpRequestWithAuthentication).toHaveBeenCalledTimes(1);
+	});
+
+	it('stops after the maximum number of retries', async () => {
+		const responses = Array.from({ length: 10 }, () => ok('', 503));
+		const { ctx, httpRequestWithAuthentication } = createContext(responses);
+		await expect(
+			restRequest.call(ctx, { method: 'GET', path: '/services/core/model' }),
+		).rejects.toMatchObject({ httpCode: '503' });
+		expect(httpRequestWithAuthentication).toHaveBeenCalledTimes(6);
+	});
+
+	it('sends a 401 again without ignoring status errors so n8n can renew the token', async () => {
+		const { ctx, httpRequestWithAuthentication } = createContext([ok('', 401), ok({ done: true })]);
+		const result = await restRequest.call(ctx, { method: 'GET', path: '/services/core/model' });
+		expect(result).toEqual({ done: true });
+		expect(httpRequestWithAuthentication).toHaveBeenLastCalledWith(
+			'sageIntacctOAuth2Api',
+			expect.objectContaining({ ignoreHttpStatusErrors: false }),
+		);
+	});
+
+	it('converts an error body into a NodeApiError', async () => {
+		const { ctx } = createContext([ok(errorBody, 400)]);
+		const error = await restRequest
+			.call(ctx, { method: 'GET', path: '/services/core/model', itemIndex: 2 })
+			.catch((e: unknown) => e as NodeApiError);
+
+		expect(error).toBeInstanceOf(NodeApiError);
+		expect(error.message).toBe('invalidRequest: REST-1064: Payload contains errors');
+		expect(error.httpCode).toBe('400');
+		expect(error.description).toContain('REST-1043 /newDate /newDate is not a valid field');
+		expect(error.description).toContain('Support ID: support-1');
+	});
+
+	it('handles a string error body and an unknown body', async () => {
+		const text = createContext([ok(JSON.stringify(errorBody), 400)]);
+		await expect(
+			restRequest.call(text.ctx, { method: 'GET', path: '/services/core/model' }),
+		).rejects.toThrow('Payload contains errors');
+
+		const unknown = createContext([ok('', 404)]);
+		await expect(
+			restRequest.call(unknown.ctx, { method: 'GET', path: '/services/core/model' }),
+		).rejects.toMatchObject({
+			httpCode: '404',
+			message: 'Sage Intacct REST API request failed with status 404',
+		});
+	});
+
+	it('rejects unsafe paths without sending a request', async () => {
+		const { ctx, httpRequestWithAuthentication } = createContext([ok({})]);
+		for (const path of [
+			'objects/x',
+			'//evil.example.com/x',
+			'/objects/../services',
+			'https://evil.example.com/x',
+			'/objects/x\\y',
+			'/objects/x y',
+			'/objects/x#y',
+			'/objects/x\n',
+		]) {
+			await expect(restRequest.call(ctx, { method: 'GET', path })).rejects.toBeInstanceOf(
+				NodeOperationError,
+			);
+		}
+		expect(httpRequestWithAuthentication).not.toHaveBeenCalled();
+	});
+});
+
+describe('SageIntacctOAuth2Api credential', () => {
+	const credential = new SageIntacctOAuth2Api();
+	const property = (name: string) => credential.properties.find((entry) => entry.name === name);
+
+	it('has the expected identity', () => {
+		expect(credential.name).toBe('sageIntacctOAuth2Api');
+		expect(credential.extends).toEqual(['oAuth2Api']);
+		expect(credential.displayName).toBe('Sage Intacct OAuth2 API');
+	});
+
+	it('hides the fixed OAuth 2.0 fields', () => {
+		expect(credential.properties.map((entry) => entry.name)).toEqual([
+			'grantType',
+			'authUrl',
+			'accessTokenUrl',
+			'scope',
+			'authQueryParameters',
+			'authentication',
+			'maxConcurrentRequests',
+		]);
+		for (const name of ['grantType', 'authUrl', 'accessTokenUrl', 'scope', 'authQueryParameters']) {
+			expect(property(name)?.type).toBe('hidden');
+		}
+		expect(property('grantType')?.default).toBe('authorizationCode');
+		expect(property('authUrl')?.default).toBe(`${REST_BASE_URL}/oauth2/authorize`);
+		expect(property('accessTokenUrl')?.default).toBe(`${REST_BASE_URL}/oauth2/token`);
+		expect(property('scope')?.default).toBe('');
+	});
+
+	it('exposes client authentication and concurrency options', () => {
+		expect(property('authentication')).toMatchObject({ type: 'options', default: 'header' });
+		expect(property('maxConcurrentRequests')).toMatchObject({
+			type: 'number',
+			default: 2,
+			typeOptions: { minValue: 1 },
+		});
+	});
+
+	it('tests with a read-only model request', () => {
+		expect(credential.test.request).toMatchObject({
+			baseURL: REST_BASE_URL,
+			method: 'GET',
+		});
+		expect(credential.test.request.url).toContain('/services/core/model');
+	});
+});
