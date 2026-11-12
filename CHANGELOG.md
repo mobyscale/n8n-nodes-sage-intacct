@@ -53,6 +53,7 @@
 - The catalog lists the lines of header objects: the line field, the line object and the field of a line with the key of its header, for example `lines`, `accounts-receivable/invoice-line` and `invoice.key`. Journal entry lines also have their debit and credit fields. The REST object page has a **Lines** column.
 - Document resource: Get reads a document with its lines by key or by ID. Get Many reads the headers with the filters of REST Get Many and the lines of each page of headers with one query. See [Documents](docs/documents.md).
 - Document resource: Create From Rows creates one document for each group of input rows, with one line for each row. The header comes from the first row of each document. The options can check the debits, the credits and the accounts of journal entries before any create. Continue On Fail applies to each document.
+- Document resource: Correct reverses a posted document with its `reverse` action and creates a corrected copy with the changes of Additional Fields (JSON). When the create fails after the reverse, the error gives the key of the reversed original.
 
 ### XML Web Services API
 

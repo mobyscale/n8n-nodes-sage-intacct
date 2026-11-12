@@ -117,17 +117,47 @@ The checks are for objects with debit and credit lines: `general-ledger/journal-
 
 The node sends the documents in composite requests, as Create of the module resources does. A failed document does not stop the others, and the node sends the skipped documents again. See [Bulk writes with composite requests](rest-api.md#bulk-writes-with-composite-requests).
 
+## Correct
+
+Corrects a posted document: the node reverses the original and creates a new document from a copy of it with your changes. Use it for objects with lines, a `reverse` action and Create, for example `accounts-receivable/invoice`, `accounts-payable/bill`, `accounts-payable/adjustment`, `cash-management/deposit` and `expenses/employee-expense`. [REST objects](rest-objects.md) lists the actions of each object.
+
+| Parameter                | Use                                                                                                                                                                       |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Record                   | The posted document. **From List**, **By Key** or **By ID**                                                                                                               |
+| Reversal Date            | The date of the reversal. The node sends it in the date field of the action, for example `reversedDate` of an invoice or `reverseDate` of a bill. Most objects require it |
+| Additional Fields (JSON) | An option. Changes for the new document as a JSON object, for example `{"invoiceDate": "2026-02-15"}`                                                                     |
+
+The node does these steps:
+
+1. It reads the original with `GET /objects/<path>/<key>`, with its lines.
+2. It reads the models of the header object and the line object. The node keeps them for 10 minutes.
+3. It builds the copy. The copy has only the writable fields of the model. The node removes the read-only fields, `key`, `id`, `href`, `state`, the audit fields and empty values. Each line keeps its writable fields, without its `key`, `id` and the reference to the header, for example `invoice`. Lists in the lines, for example tax entries, are not in the copy.
+4. It merges **Additional Fields (JSON)** over the copy. Nested objects merge. Arrays replace, so a `lines` array replaces all lines.
+5. It runs the `reverse` action with `POST /workflows/<path>/reverse` and the key of the original.
+6. It creates the new document with `POST /objects/<path>`.
+
+The output is `{ "reversedKey": "6", "newKey": "9", "newHref": "/objects/accounts-receivable/invoice/9" }`, and `newId` when the API returns it.
+
+The new document does not get the `state` of the original, because a state such as `paid` is not valid for a new document. Sage Intacct uses the default state of the object. Set the state in **Additional Fields (JSON)** if you need a different one. Fields such as a document number are copied. Change them in **Additional Fields (JSON)** when Sage Intacct requires a unique value.
+
+### Partial failure
+
+The node does steps 1 to 4 before the reverse. If one of them fails, the original does not change.
+
+If the create fails after the reverse, the original is already reversed. The item fails with the message `The original document (key <key>) is already reversed, but the node could not create the new document`, and the error description gives the key of the original. Do not run the item again, because the original is already reversed. Fix the cause, then create the new document with the **Create** operation of the module resource or with **Create From Rows**.
+
 ## API transactions
 
-| Action                                    | API transactions                                                                         |
-| ----------------------------------------- | ---------------------------------------------------------------------------------------- |
-| Get by key                                | 1                                                                                        |
-| Get by ID                                 | 2: one query for the key, then the GET                                                   |
-| Get when the response has no lines        | 2 more: the line model (kept for 10 minutes) and one line query                          |
-| Get Many                                  | 1 for each page of headers, and 1 line query for each page of up to 4000 headers         |
-| Line query with more than 4000 lines      | 1 more for each 4000 lines                                                               |
-| Return All Fields, Return All Line Fields | 1 for the model of the header or the line object every 10 minutes                        |
-| Create From Rows                          | 1 for each composite request of up to 10 documents. A batch of one document is 1 request |
-| Check Accounts Exist                      | 1 more for each 4000 accounts                                                            |
-| Header Fields and Line Fields mappers     | 1 for the model of each object every 10 minutes                                          |
-| Object picker                             | 0. It uses the catalog                                                                   |
+| Action                                    | API transactions                                                                                     |
+| ----------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| Get by key                                | 1                                                                                                    |
+| Get by ID                                 | 2: one query for the key, then the GET                                                               |
+| Get when the response has no lines        | 2 more: the line model (kept for 10 minutes) and one line query                                      |
+| Get Many                                  | 1 for each page of headers, and 1 line query for each page of up to 4000 headers                     |
+| Line query with more than 4000 lines      | 1 more for each 4000 lines                                                                           |
+| Return All Fields, Return All Line Fields | 1 for the model of the header or the line object every 10 minutes                                    |
+| Create From Rows                          | 1 for each composite request of up to 10 documents. A batch of one document is 1 request             |
+| Check Accounts Exist                      | 1 more for each 4000 accounts                                                                        |
+| Header Fields and Line Fields mappers     | 1 for the model of each object every 10 minutes                                                      |
+| Correct                                   | 3: GET, reverse and create. 1 more for each of the two models every 10 minutes, and 1 more for By ID |
+| Object picker                             | 0. It uses the catalog                                                                               |
