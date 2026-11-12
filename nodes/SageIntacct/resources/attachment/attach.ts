@@ -1,6 +1,12 @@
 import type { IDataObject, IExecuteFunctions } from 'n8n-workflow';
 import { NodeOperationError } from 'n8n-workflow';
 
+import {
+	errorDetails,
+	isPossiblyWritten,
+	markPossiblyWritten,
+	toNodeError,
+} from '../../shared/errors';
 import { encodeKey, getRestTarget } from '../../shared/restObject';
 import { runQuery } from '../../shared/restQuery';
 import { locatorMode, locatorValue } from '../../shared/values';
@@ -154,10 +160,10 @@ async function attachmentKeyById(
 }
 
 function messageOf(error: unknown): { message: string; details: string } {
-	const cause = error as { message?: string; description?: unknown };
+	const details = errorDetails(error);
 	return {
-		message: cause.message ?? 'unknown error',
-		details: typeof cause.description === 'string' ? ` Error details: ${cause.description}` : '',
+		message: (error as { message?: string }).message ?? 'unknown error',
+		details: details ? ` Error details: ${details}` : '',
 	};
 }
 
@@ -218,14 +224,30 @@ export async function attachFile(
 	};
 	const description = text(options.attachmentDescription);
 	if (description) body.description = description;
-	const created = resultOf(
-		await restRequest.call(this, {
-			method: 'POST',
-			path: objectPath(ATTACHMENT_PATH),
-			body,
-			itemIndex,
-		}),
-	);
+	let created: IDataObject;
+	try {
+		created = resultOf(
+			await restRequest.call(this, {
+				method: 'POST',
+				path: objectPath(ATTACHMENT_PATH),
+				body,
+				itemIndex,
+			}),
+		);
+	} catch (error) {
+		if (!isPossiblyWritten(error)) throw toNodeError(this.getNode(), error, itemIndex);
+		const { message, details } = messageOf(error);
+		throw markPossiblyWritten(
+			new NodeOperationError(
+				this.getNode(),
+				`Sage Intacct possibly created the attachment with ID ${attachmentId}: ${message}`,
+				{
+					itemIndex,
+					description: `Look for the attachment with ID "${attachmentId}" before you run the item again. The node did not link it to the record (key ${record.key}).${details}`,
+				},
+			),
+		);
+	}
 	const createdId = text(created.id) || attachmentId;
 	const createdKey = text(created.key);
 
@@ -238,6 +260,18 @@ export async function attachFile(
 		});
 	} catch (error) {
 		const { message, details } = messageOf(error);
+		if (isPossiblyWritten(error)) {
+			throw markPossiblyWritten(
+				new NodeOperationError(
+					this.getNode(),
+					`The attachment (key ${createdKey || 'unknown'}, ID ${createdId}) exists, and the node possibly linked it to the record (key ${record.key}): ${message}`,
+					{
+						itemIndex,
+						description: `Do not run this item again, because the attachment already exists. Check attachment.id of the record. If it is not "${createdId}", set it with the Update operation of the record. Attachment key: ${createdKey || 'unknown'}.${details}`,
+					},
+				),
+			);
+		}
 		throw new NodeOperationError(
 			this.getNode(),
 			`The attachment (key ${createdKey || 'unknown'}, ID ${createdId}) exists, but the node could not link it to the record (key ${record.key}): ${message}`,

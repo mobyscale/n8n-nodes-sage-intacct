@@ -3,6 +3,7 @@ import { NodeOperationError } from 'n8n-workflow';
 
 import type { RestObjectModel } from '../../discovery/rest';
 import { getObjectModel } from '../../discovery/rest';
+import { errorDetails, isPossiblyWritten, markPossiblyWritten } from '../../shared/errors';
 import { runQuery } from '../../shared/restQuery';
 import type { Values } from '../../shared/values';
 import {
@@ -113,6 +114,12 @@ function taskFailure(task: TemplateTask, error: string): Failure {
 	return failure;
 }
 
+interface TaskOutcomes {
+	failures: Failure[];
+	/** Tasks whose create request failed in a way that Sage Intacct possibly created them. */
+	uncertain: Failure[];
+}
+
 /**
  * Creates the tasks level by level in composite requests and puts the new key of each task in
  * `created`. A task whose parent or predecessor failed is not sent.
@@ -125,10 +132,12 @@ async function createTasks(
 	batchSize: number,
 	itemIndex: number,
 	created: Map<string, string>,
-): Promise<Failure[]> {
+): Promise<TaskOutcomes> {
 	const keys = new Set(tasks.map((task) => task.key));
 	const failed = new Set<string>();
+	const uncertainKeys = new Set<string>();
 	const failures: Failure[] = [];
+	const uncertain: Failure[] = [];
 	const { levels, unordered } = orderTaskLevels(tasks);
 
 	for (const level of levels) {
@@ -140,7 +149,9 @@ async function createTasks(
 				failures.push(
 					taskFailure(
 						task,
-						`The node did not create this task, because its parent or predecessor task (template key ${blocked}) failed`,
+						uncertainKeys.has(blocked)
+							? `The node did not create this task, because Sage Intacct possibly created its parent or predecessor task (template key ${blocked}), and the node does not know its new key`
+							: `The node did not create this task, because its parent or predecessor task (template key ${blocked}) failed`,
 					),
 				);
 				continue;
@@ -176,6 +187,11 @@ async function createTasks(
 				continue;
 			}
 			failed.add(task.key);
+			if (outcome && 'error' in outcome && isPossiblyWritten(outcome.error)) {
+				uncertainKeys.add(task.key);
+				uncertain.push(taskFailure(task, messageOf(outcome.error)));
+				continue;
+			}
 			failures.push(
 				taskFailure(task, outcome && 'error' in outcome ? messageOf(outcome.error) : 'No key'),
 			);
@@ -186,7 +202,7 @@ async function createTasks(
 			taskFailure(task, 'The node did not create this task, because its references form a loop'),
 		);
 	}
-	return failures;
+	return { failures, uncertain };
 }
 
 async function createResources(
@@ -195,8 +211,8 @@ async function createResources(
 	projectKey: string,
 	batchSize: number,
 	itemIndex: number,
-): Promise<{ count: number; failures: Failure[] }> {
-	if (resources.length === 0) return { count: 0, failures: [] };
+): Promise<{ count: number; failures: Failure[]; uncertain: Failure[] }> {
+	if (resources.length === 0) return { count: 0, failures: [], uncertain: [] };
 	const writes = resources.map((resource) => ({
 		resource,
 		write: prepareWrite(
@@ -215,13 +231,16 @@ async function createResources(
 		batchSize,
 	);
 	const failures: Failure[] = [];
+	const uncertain: Failure[] = [];
 	for (const { resource, write } of writes) {
 		const outcome = outcomes.get(write);
 		if (outcome && 'error' in outcome) {
-			failures.push({ templateKey: resource.key, error: messageOf(outcome.error) });
+			const failure = { templateKey: resource.key, error: messageOf(outcome.error) };
+			if (isPossiblyWritten(outcome.error)) uncertain.push(failure);
+			else failures.push(failure);
 		}
 	}
-	return { count: resources.length - failures.length, failures };
+	return { count: resources.length - failures.length - uncertain.length, failures, uncertain };
 }
 
 function readOptions(ctx: IExecuteFunctions, itemIndex: number) {
@@ -343,15 +362,26 @@ export async function createFromTemplate(
 			}),
 		);
 	} catch (error) {
-		const details = (error as { description?: unknown }).description;
+		const details = errorDetails(error);
+		const detailText = details ? ` Error details: ${details}` : '';
+		if (isPossiblyWritten(error)) {
+			throw markPossiblyWritten(
+				new NodeOperationError(
+					this.getNode(),
+					`Sage Intacct possibly created the project: ${messageOf(error)}`,
+					{
+						itemIndex,
+						description: `Look for the project with ID "${options.projectId}" in Sage Intacct. The node created no task or resource. If the project exists, delete it before you run the item again, or add the tasks and resources yourself.${detailText}`,
+					},
+				),
+			);
+		}
 		throw new NodeOperationError(
 			this.getNode(),
 			`The node could not create the project: ${messageOf(error)}`,
 			{
 				itemIndex,
-				description: `The node created no project, task or resource.${
-					typeof details === 'string' ? ` Error details: ${details}` : ''
-				}`,
+				description: `The node created no project, task or resource.${detailText}`,
 			},
 		);
 	}
@@ -367,7 +397,7 @@ export async function createFromTemplate(
 
 	const createdTasks = new Map<string, string>();
 	try {
-		const taskFailures = await createTasks(
+		const taskResult = await createTasks(
 			this,
 			tasks,
 			projectKey,
@@ -389,14 +419,21 @@ export async function createFromTemplate(
 			templateKey,
 			taskCount: createdTasks.size,
 			templateTaskCount: tasks.length,
-			failedTasks: taskFailures,
-			complete: taskFailures.length === 0 && resourceResult.failures.length === 0,
+			failedTasks: taskResult.failures,
+			uncertainTasks: taskResult.uncertain,
+			complete: [
+				taskResult.failures,
+				taskResult.uncertain,
+				resourceResult.failures,
+				resourceResult.uncertain,
+			].every((list) => list.length === 0),
 		};
 		if (project.href !== undefined) output.projectHref = project.href;
 		if (options.copyResources) {
 			output.resourceCount = resourceResult.count;
 			output.templateResourceCount = resources.length;
 			output.failedResources = resourceResult.failures;
+			output.uncertainResources = resourceResult.uncertain;
 		}
 		return output;
 	} catch (error) {
