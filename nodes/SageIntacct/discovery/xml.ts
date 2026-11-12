@@ -71,8 +71,22 @@ async function cached<T>(key: string, load: () => Promise<T>): Promise<T> {
 	return await value;
 }
 
-function credentialId(ctx: XmlContext): string {
-	return ctx.getNode().credentials?.[XML_CREDENTIAL_TYPE]?.id ?? 'default';
+function credentialText(value: unknown): string {
+	return typeof value === 'string' ? value.trim().toLowerCase() : '';
+}
+
+/**
+ * Objects and fields depend on the company and the entity. A user can change both in the credential
+ * and keep the credential ID.
+ */
+async function cacheScope(ctx: XmlContext): Promise<string> {
+	const credentialId = ctx.getNode().credentials?.[XML_CREDENTIAL_TYPE]?.id ?? 'default';
+	const credentials = await ctx.getCredentials(XML_CREDENTIAL_TYPE);
+	const { entityType } = credentials;
+	let entity = '';
+	if (entityType === 'location') entity = `location:${credentialText(credentials.locationId)}`;
+	if (entityType === 'client') entity = `client:${credentialText(credentials.clientId)}`;
+	return `${credentialId}|${credentialText(credentials.companyId)}|${entity}`;
 }
 
 type Node = Record<string, unknown>;
@@ -218,13 +232,16 @@ export function sortObjects(objects: XmlObjectSummary[]): XmlObjectSummary[] {
 	);
 }
 
-/** Runs `lookup` for the object. The result is cached for each credential, object and document type. */
+/**
+ * Runs `lookup` for the object. The result is cached for each credential, company, entity, object and
+ * document type.
+ */
 export async function getObjectFields(
 	ctx: XmlContext,
 	object: string,
 	docparid?: string,
 ): Promise<XmlObjectDefinition> {
-	const key = `lookup|${credentialId(ctx)}|${object}|${docparid ?? ''}`;
+	const key = `lookup|${await cacheScope(ctx)}|${object}|${docparid ?? ''}`;
 	return await cached(key, async () => {
 		const response = await xmlRequest.call(ctx, {
 			functions: [lookup(object, docparid || undefined, randomUUID())],
@@ -234,9 +251,12 @@ export async function getObjectFields(
 	});
 }
 
-/** Runs `inspect` for all objects (`*`). The result is cached for each credential. */
+/**
+ * Runs `inspect` for all objects (`*`). The result is cached for each credential, company and
+ * entity.
+ */
 export async function listObjects(ctx: XmlContext): Promise<XmlObjectSummary[]> {
-	const key = `inspect|${credentialId(ctx)}`;
+	const key = `inspect|${await cacheScope(ctx)}`;
 	return await cached(key, async () => {
 		const response = await xmlRequest.call(ctx, { functions: [inspect('*', false, randomUUID())] });
 		const result = getResult(ctx, response);

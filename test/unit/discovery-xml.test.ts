@@ -221,6 +221,31 @@ describe('discovery cache', () => {
 		expect(bodies).toHaveLength(3);
 	});
 
+	it('keeps a separate entry for each company and entity of the credential', async () => {
+		const { ctx, bodies } = createLoadOptionsContext({}, [
+			customerLookup,
+			customerLookup,
+			customerLookup,
+		]);
+		const credentials = {
+			companyId: 'My Company',
+			entityType: 'topLevel',
+			locationId: '',
+			maxConcurrentRequests: 2,
+		};
+		ctx.getCredentials = vi.fn(async () => ({ ...credentials }));
+
+		await getObjectFields(ctx, 'CUSTOMER');
+		credentials.entityType = 'location';
+		credentials.locationId = '10.100';
+		await getObjectFields(ctx, 'CUSTOMER');
+		credentials.companyId = 'My Other Company';
+		await getObjectFields(ctx, 'CUSTOMER');
+		await getObjectFields(ctx, 'CUSTOMER');
+
+		expect(bodies).toHaveLength(3);
+	});
+
 	it('does not keep a failed lookup', async () => {
 		const { ctx, bodies } = createLoadOptionsContext({}, [
 			response(failure('lookup', 'l1', 'BL01001973', 'Object definition not found')),

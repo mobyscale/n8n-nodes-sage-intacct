@@ -18,7 +18,7 @@ The node does not contain a list of objects or fields for the XML API. It reads 
 
 ### API transaction cost
 
-Each `inspect` and `lookup` call is an API transaction. The node keeps the results in memory for 10 minutes for each credential, object and document type. A change to the fields of an object in Sage Intacct can take up to 10 minutes to show in n8n. A restart of n8n clears the memory.
+Each `inspect` and `lookup` call is an API transaction. The node keeps the results in memory for 10 minutes for each credential, company, entity, object and document type. A change of the company or the entity in the credential uses a new memory entry. A change to the fields of an object in Sage Intacct can take up to 10 minutes to show in n8n. A restart of n8n clears the memory.
 
 Operations that use the field types (**Convert Types**) or all fields of an object also run `lookup`. The same 10 minute memory applies.
 
