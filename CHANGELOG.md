@@ -6,6 +6,7 @@
 
 - Project scaffold with the n8n node CLI configuration.
 - Credentials: Sage Intacct OAuth2 API (REST) and Sage Intacct API (XML Web Services).
+- The XML credential sends requests only to `https` URLs on `intacct.com`. It rejects a different Endpoint URL and ignores a different session endpoint from `getAPISession`.
 - Transports: REST transport and XML transport. Both limit concurrent requests and retry throttled requests.
 - XML layer: request writer, response parser and error handling.
 - CI: lint, build, n8n Cloud scan and unit tests. A publish workflow with npm provenance.
