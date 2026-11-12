@@ -1,0 +1,210 @@
+import type {
+	IDataObject,
+	IExecuteFunctions,
+	IHookFunctions,
+	IHttpRequestMethods,
+	IHttpRequestOptions,
+	ILoadOptionsFunctions,
+	IN8nHttpFullResponse,
+	IPollFunctions,
+	JsonObject,
+} from 'n8n-workflow';
+import { NodeApiError, NodeOperationError, sleep } from 'n8n-workflow';
+import {
+	getRetryDelayMs,
+	isRetryableNetworkError,
+	isRetryableStatus,
+	MAX_RETRIES,
+	withConcurrency,
+} from './common';
+
+export type RestContext =
+	IExecuteFunctions | ILoadOptionsFunctions | IPollFunctions | IHookFunctions;
+
+export const REST_BASE_URL = 'https://api.intacct.com/ia/api/v1';
+export const REST_CREDENTIAL_TYPE = 'sageIntacctOAuth2Api';
+export const DEFAULT_MAX_CONCURRENT_REQUESTS = 2;
+
+const LIMIT_CACHE_TTL_MS = 60_000;
+const limitCache = new Map<string, { limit: number; expiresAt: number }>();
+
+export interface RestRequestOptions {
+	method: IHttpRequestMethods;
+	path: string;
+	qs?: IDataObject;
+	body?: IDataObject | IDataObject[];
+	itemIndex?: number;
+	/** Set to true for a POST request that is safe to send again, such as a query. */
+	idempotent?: boolean;
+}
+
+export function assertValidPath(ctx: RestContext, path: string, itemIndex?: number): void {
+	const valid =
+		typeof path === 'string' &&
+		path.startsWith('/') &&
+		!path.startsWith('//') &&
+		!path.includes('..') &&
+		!path.includes('://') &&
+		!path.includes('\\') &&
+		![...path].some((char) => char <= ' ' || char === '\u007f') &&
+		!path.includes('#');
+	if (!valid) {
+		throw new NodeOperationError(ctx.getNode(), `Invalid REST API path "${String(path)}"`, {
+			itemIndex,
+		});
+	}
+}
+
+function isIdempotent(options: RestRequestOptions): boolean {
+	return options.idempotent ?? options.method !== 'POST';
+}
+
+async function getConcurrencySettings(ctx: RestContext): Promise<{ key: string; limit: number }> {
+	const key = ctx.getNode().credentials?.[REST_CREDENTIAL_TYPE]?.id ?? 'default';
+	const cached = limitCache.get(key);
+	if (cached && cached.expiresAt > Date.now()) return { key, limit: cached.limit };
+
+	let limit = DEFAULT_MAX_CONCURRENT_REQUESTS;
+	try {
+		const credentials = await ctx.getCredentials<{ maxConcurrentRequests?: number }>(
+			REST_CREDENTIAL_TYPE,
+		);
+		const configured = Number(credentials.maxConcurrentRequests);
+		if (Number.isFinite(configured) && configured >= 1) limit = Math.floor(configured);
+	} catch {
+		limit = DEFAULT_MAX_CONCURRENT_REQUESTS;
+	}
+	limitCache.set(key, { limit, expiresAt: Date.now() + LIMIT_CACHE_TTL_MS });
+	return { key, limit };
+}
+
+interface IntacctErrorDetail {
+	code?: string;
+	message?: string;
+	errorId?: string;
+	target?: string;
+}
+
+interface IntacctError extends IntacctErrorDetail {
+	supportId?: string;
+	details?: IntacctErrorDetail[];
+}
+
+function getErrorBody(body: unknown): IntacctError | undefined {
+	let parsed: unknown = Buffer.isBuffer(body) ? body.toString('utf8') : body;
+	if (typeof parsed === 'string') {
+		const text: string = parsed;
+		try {
+			parsed = JSON.parse(text);
+		} catch {
+			return text ? { message: text.slice(0, 500) } : undefined;
+		}
+	}
+	const result = (parsed as IDataObject | undefined)?.['ia::result'] as IDataObject | undefined;
+	const error = result?.['ia::error'] as IntacctError | undefined;
+	return error && typeof error === 'object' ? error : undefined;
+}
+
+function describeDetail(detail: IntacctErrorDetail): string {
+	const text = [detail.errorId, detail.target, detail.message].filter(Boolean);
+	return text.length > 0 ? text.join(' ') : (detail.code ?? '');
+}
+
+export function toRestApiError(
+	ctx: RestContext,
+	response: IN8nHttpFullResponse,
+	itemIndex?: number,
+): NodeApiError {
+	const error = getErrorBody(response.body);
+	const status = response.statusCode;
+	const title = [error?.code, error?.errorId, error?.message].filter(Boolean).join(': ');
+	const message = title || `Sage Intacct REST API request failed with status ${status}`;
+	const lines = (error?.details ?? []).map(describeDetail).filter(Boolean);
+	if (error?.supportId) lines.push(`Support ID: ${error.supportId}`);
+
+	return new NodeApiError(ctx.getNode(), { statusCode: status, message } as JsonObject, {
+		message,
+		description: lines.join('\n') || undefined,
+		httpCode: String(status),
+		itemIndex,
+	});
+}
+
+/**
+ * Sends a request through n8n so that n8n owns OAuth 2.0 token handling. Status errors come back as
+ * responses so that the Intacct error body can be read. A 401 is sent again without that flag,
+ * because n8n renews the token only when the request throws a 401.
+ */
+export async function restRequestFull(
+	this: RestContext,
+	options: RestRequestOptions,
+): Promise<IN8nHttpFullResponse> {
+	assertValidPath(this, options.path, options.itemIndex);
+	const idempotent = isIdempotent(options);
+	const { key, limit } = await getConcurrencySettings(this);
+
+	const requestOptions: IHttpRequestOptions = {
+		method: options.method,
+		url: `${REST_BASE_URL}${options.path}`,
+		json: true,
+		returnFullResponse: true,
+		ignoreHttpStatusErrors: true,
+	};
+	if (options.qs && Object.keys(options.qs).length > 0) requestOptions.qs = options.qs;
+	if (options.body !== undefined) requestOptions.body = options.body;
+
+	const send = async (overrides?: Partial<IHttpRequestOptions>) =>
+		await withConcurrency(
+			key,
+			limit,
+			async () =>
+				(await this.helpers.httpRequestWithAuthentication.call(this, REST_CREDENTIAL_TYPE, {
+					...requestOptions,
+					...overrides,
+				})) as IN8nHttpFullResponse,
+		);
+
+	for (let attempt = 0; ; attempt++) {
+		let response: IN8nHttpFullResponse;
+		try {
+			response = await send();
+			if (response.statusCode === 401) {
+				response = await send({ ignoreHttpStatusErrors: false });
+			}
+		} catch (error) {
+			if (attempt < MAX_RETRIES && isRetryableNetworkError(error, { idempotent })) {
+				await sleep(getRetryDelayMs(attempt));
+				continue;
+			}
+			throw new NodeApiError(this.getNode(), error as JsonObject, {
+				itemIndex: options.itemIndex,
+			});
+		}
+
+		if (attempt < MAX_RETRIES && isRetryableStatus(response.statusCode, { idempotent })) {
+			await sleep(getRetryDelayMs(attempt, response.headers?.['retry-after']));
+			continue;
+		}
+
+		if (response.statusCode >= 400) throw toRestApiError(this, response, options.itemIndex);
+		return response;
+	}
+}
+
+export async function restRequest(
+	this: RestContext,
+	options: RestRequestOptions,
+): Promise<IDataObject> {
+	const response = await restRequestFull.call(this, options);
+	let body = response.body;
+	if (Buffer.isBuffer(body)) body = body.toString('utf8');
+	if (typeof body === 'string') {
+		if (body.trim() === '') return {};
+		try {
+			body = JSON.parse(body);
+		} catch {
+			return { data: body };
+		}
+	}
+	return body !== null && typeof body === 'object' ? (body as IDataObject) : {};
+}
