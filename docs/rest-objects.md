@@ -7,6 +7,7 @@ This page lists the standard objects of the Sage Intacct REST API that the node 
 - **Operations** are the operations that the spec has for the object. Run Action is possible when the object has actions.
 - **Default fields** are the fields that Get and Get Many return when you do not add fields or select Return All Fields.
 - **Required** lists the fields that the create request requires.
+- **Lines** is the line field of a header object and the line object, for example the lines of an invoice.
 - Custom objects and custom fields are not in this list. The node reads them at run time. See [REST API](rest-api.md).
 
 ## Modules
@@ -36,674 +37,674 @@ This page lists the standard objects of the Sage Intacct REST API that the node 
 
 Resource: `accounts-payable`. Objects: 33.
 
-| Object | Path | XML name | Operations | Actions | Default fields | Required |
-| --- | --- | --- | --- | --- | --- | --- |
-| Account label | `accounts-payable/account-label` | `APACCOUNTLABEL` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `description`, `status`, `audit.modifiedDateTime`, `href` | `description`, `id`, `status` |
-| Adjustment | `accounts-payable/adjustment` | `APADJUSTMENT` | Get, Get Many, Create, Update, Delete | `reverse`, `submit` | `key`, `id`, `description`, `state`, `createdDate`, `totalEntered`, `totalBaseAmountDue`, `adjustmentNumber`, `referenceNumber`, `audit.modifiedDateTime`, `href` | `createdDate`, `vendor` |
-| Adjustment line | `accounts-payable/adjustment-line` | `APADJUSTMENTITEM` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `totalTxnAmount`, `lineNumber`, `audit.modifiedDateTime`, `href` | `accountLabel`, `apAdjustment`, `txnAmount` |
-| Adjustment summary | `accounts-payable/adjustment-summary` | `APADJUSTMENTBATCH` | Get, Get Many |  | `key`, `id`, `name`, `status`, `state`, `glPostingDate`, `totalAmount`, `audit.modifiedDateTime`, `href` |  |
-| Adjustment tax entry | `accounts-payable/adjustment-tax-entry` |  | Get, Get Many |  | `key`, `id` |  |
-| Advance | `accounts-payable/advance` |  | Get, Get Many, Create, Update, Delete | `reverse`, `submit` | `key`, `id`, `description`, `state`, `advanceDate`, `dueDate`, `totalEntered`, `totalDue`, `referenceNumber`, `audit.modifiedDateTime`, `href` | `advanceDate`, `financialEntity`, `paymentMethod` |
-| Advance line | `accounts-payable/advance-line` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `lineNumber`, `audit.modifiedDateTime`, `href` | `accountLabel`, `apAdvance`, `txnAmount` |
-| Amortization template | `accounts-payable/amortization-template` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `description`, `status`, `audit.modifiedDateTime`, `href` | `description`, `glAccount`, `glJournal`, `id` |
-| Bill | `accounts-payable/bill` | `APBILL` | Get, Get Many, Create, Update, Delete | `approve`, `decline`, `recall`, `reverse`, `submit` | `key`, `id`, `description`, `state`, `postingDate`, `discountCutOffDate`, `dueDate`, `recommendedPaymentDate`, `createdDate`, `audit.modifiedDateTime`, `href` | `createdDate`, `dueDate` |
-| Bill line | `accounts-payable/bill-line` | `APBILLITEM` | Get, Get Many, Create, Update, Delete | `release` | `key`, `id`, `createdDate`, `amortizationStartDate`, `amortizationEndDate`, `totalTxnAmount`, `lineNumber`, `billNumber`, `audit.modifiedDateTime`, `href` | `bill`, `glAccount`, `txnAmount` |
-| Bill summary | `accounts-payable/bill-summary` | `APBILLBATCH` | Get, Get Many |  | `key`, `id`, `name`, `status`, `state`, `glPostingDate`, `totalAmount`, `audit.modifiedDateTime`, `href` |  |
-| Bill tax entry | `accounts-payable/bill-tax-entry` |  | Get, Get Many |  | `key`, `id` |  |
-| Check run | `accounts-payable/check-run` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `title`, `status`, `href` | `title` |
-| Joint payee | `accounts-payable/joint-payee` | `APBILLJOINTPAYEE` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `href` | `bill`, `name`, `printAs` |
-| Payment | `accounts-payable/payment` | `APPYMT` | Get, Get Many, Create, Update, Delete | `approve`, `confirm`, `decline`, `print`, `reverse`, `submit` | `key`, `id`, `description`, `state`, `txnDate`, `txnPaidDate`, `paymentDate`, `clearedDate`, `documentNumber`, `audit.modifiedDateTime`, `href` | `financialEntity`, `paymentDate`, `paymentMethod`, `vendor` |
-| Payment detail | `accounts-payable/payment-detail` | `APPYMTDETAIL` | Get, Get Many |  | `key`, `id`, `state`, `paymentDate`, `discountDate`, `audit.modifiedDateTime`, `href` |  |
-| Payment line | `accounts-payable/payment-line` | `APPYMTENTRY` | Get, Get Many |  | `key`, `id`, `description`, `lineNumber`, `audit.modifiedDateTime`, `href` |  |
-| Recurring bill | `accounts-payable/recurring-bill` | `APRECURBILL` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `description`, `status`, `totalEntered`, `referenceNumber`, `billNumber`, `billSequenceNumber`, `audit.modifiedDateTime`, `href` |  |
-| Recurring bill line | `accounts-payable/recurring-bill-line` | `APRECURBILLENTRY` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `status`, `totalTxnAmount`, `lineNumber`, `audit.modifiedDateTime`, `href` |  |
-| Recurring bill tax entry | `accounts-payable/recurring-bill-tax-entry` |  | Get, Get Many |  | `key`, `id` |  |
-| Summary | `accounts-payable/summary` | `APBATCH` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `status`, `state`, `glPostingDate`, `totalAmount`, `audit.modifiedDateTime`, `href` | `glPostingDate`, `name`, `summaryType` |
-| Term | `accounts-payable/term` | `APTERM` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `description`, `status`, `audit.modifiedDateTime`, `href` | `description`, `id` |
-| Vendor | `accounts-payable/vendor` | `VENDOR` | Get, Get Many, Create, Update, Delete | `approve`, `decline` | `key`, `id`, `name`, `status`, `state`, `currency`, `totalDue`, `vendorAccountNumber`, `audit.modifiedDateTime`, `href` | `id`, `name` |
-| Vendor account number | `accounts-payable/vendor-account-number` | `VENDORACCTNOLOCHEAD` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `vendorAccountNumber`, `href` | `location`, `vendor`, `vendorAccountNumber` |
-| Vendor bank file setup | `accounts-payable/vendor-bank-file-setup` | `VENDORBANKFILEDETAIL` | Get, Get Many |  | `key`, `id`, `bankAccountNumber`, `bsbNumber`, `href` |  |
-| Vendor contact | `accounts-payable/vendor-contact` | `VENDORENTITYCONTACTS` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `audit.modifiedDateTime`, `href` | `categoryName` |
-| Vendor email template | `accounts-payable/vendor-email-template` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `href` | `emailTemplate`, `vendor` |
-| Vendor group | `accounts-payable/vendor-group` | `VENDORGROUP` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `audit.modifiedDateTime`, `href` | `id`, `name` |
-| Vendor payment provider | `accounts-payable/vendor-payment-provider` | `PROVIDERVENDOR` | Get, Get Many, Create, Update |  | `key`, `id`, `status`, `state`, `audit.modifiedDateTime`, `href` | `paymentProvider`, `status`, `vendor` |
-| Vendor restricted department | `accounts-payable/vendor-restricted-department` |  | Get, Get Many |  | `key`, `id`, `href` |  |
-| Vendor restricted location | `accounts-payable/vendor-restricted-location` |  | Get, Get Many |  | `key`, `id`, `href` |  |
-| Vendor total | `accounts-payable/vendor-total` |  | Get, Get Many |  | `key`, `id`, `totalDue`, `href` |  |
-| Vendor type | `accounts-payable/vendor-type` | `VENDTYPE` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `status`, `audit.modifiedDateTime`, `href` | `id` |
+| Object | Path | XML name | Operations | Actions | Default fields | Required | Lines |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Account label | `accounts-payable/account-label` | `APACCOUNTLABEL` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `description`, `status`, `audit.modifiedDateTime`, `href` | `description`, `id`, `status` |  |
+| Adjustment | `accounts-payable/adjustment` | `APADJUSTMENT` | Get, Get Many, Create, Update, Delete | `reverse`, `submit` | `key`, `id`, `description`, `state`, `createdDate`, `totalEntered`, `totalBaseAmountDue`, `adjustmentNumber`, `referenceNumber`, `audit.modifiedDateTime`, `href` | `createdDate`, `vendor` | `lines` (`accounts-payable/adjustment-line`) |
+| Adjustment line | `accounts-payable/adjustment-line` | `APADJUSTMENTITEM` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `totalTxnAmount`, `lineNumber`, `audit.modifiedDateTime`, `href` | `accountLabel`, `apAdjustment`, `txnAmount` |  |
+| Adjustment summary | `accounts-payable/adjustment-summary` | `APADJUSTMENTBATCH` | Get, Get Many |  | `key`, `id`, `name`, `status`, `state`, `glPostingDate`, `totalAmount`, `audit.modifiedDateTime`, `href` |  |  |
+| Adjustment tax entry | `accounts-payable/adjustment-tax-entry` |  | Get, Get Many |  | `key`, `id` |  |  |
+| Advance | `accounts-payable/advance` |  | Get, Get Many, Create, Update, Delete | `reverse`, `submit` | `key`, `id`, `description`, `state`, `advanceDate`, `dueDate`, `totalEntered`, `totalDue`, `referenceNumber`, `audit.modifiedDateTime`, `href` | `advanceDate`, `financialEntity`, `paymentMethod` | `lines` (`accounts-payable/advance-line`) |
+| Advance line | `accounts-payable/advance-line` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `lineNumber`, `audit.modifiedDateTime`, `href` | `accountLabel`, `apAdvance`, `txnAmount` |  |
+| Amortization template | `accounts-payable/amortization-template` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `description`, `status`, `audit.modifiedDateTime`, `href` | `description`, `glAccount`, `glJournal`, `id` |  |
+| Bill | `accounts-payable/bill` | `APBILL` | Get, Get Many, Create, Update, Delete | `approve`, `decline`, `recall`, `reverse`, `submit` | `key`, `id`, `description`, `state`, `postingDate`, `discountCutOffDate`, `dueDate`, `recommendedPaymentDate`, `createdDate`, `audit.modifiedDateTime`, `href` | `createdDate`, `dueDate` | `lines` (`accounts-payable/bill-line`) |
+| Bill line | `accounts-payable/bill-line` | `APBILLITEM` | Get, Get Many, Create, Update, Delete | `release` | `key`, `id`, `createdDate`, `amortizationStartDate`, `amortizationEndDate`, `totalTxnAmount`, `lineNumber`, `billNumber`, `audit.modifiedDateTime`, `href` | `bill`, `glAccount`, `txnAmount` |  |
+| Bill summary | `accounts-payable/bill-summary` | `APBILLBATCH` | Get, Get Many |  | `key`, `id`, `name`, `status`, `state`, `glPostingDate`, `totalAmount`, `audit.modifiedDateTime`, `href` |  |  |
+| Bill tax entry | `accounts-payable/bill-tax-entry` |  | Get, Get Many |  | `key`, `id` |  |  |
+| Check run | `accounts-payable/check-run` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `title`, `status`, `href` | `title` |  |
+| Joint payee | `accounts-payable/joint-payee` | `APBILLJOINTPAYEE` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `href` | `bill`, `name`, `printAs` |  |
+| Payment | `accounts-payable/payment` | `APPYMT` | Get, Get Many, Create, Update, Delete | `approve`, `confirm`, `decline`, `print`, `reverse`, `submit` | `key`, `id`, `description`, `state`, `txnDate`, `txnPaidDate`, `paymentDate`, `clearedDate`, `documentNumber`, `audit.modifiedDateTime`, `href` | `financialEntity`, `paymentDate`, `paymentMethod`, `vendor` | `lines` (`accounts-payable/payment-line`) |
+| Payment detail | `accounts-payable/payment-detail` | `APPYMTDETAIL` | Get, Get Many |  | `key`, `id`, `state`, `paymentDate`, `discountDate`, `audit.modifiedDateTime`, `href` |  |  |
+| Payment line | `accounts-payable/payment-line` | `APPYMTENTRY` | Get, Get Many |  | `key`, `id`, `description`, `lineNumber`, `audit.modifiedDateTime`, `href` |  |  |
+| Recurring bill | `accounts-payable/recurring-bill` | `APRECURBILL` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `description`, `status`, `totalEntered`, `referenceNumber`, `billNumber`, `billSequenceNumber`, `audit.modifiedDateTime`, `href` |  | `lines` (`accounts-payable/recurring-bill-line`) |
+| Recurring bill line | `accounts-payable/recurring-bill-line` | `APRECURBILLENTRY` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `status`, `totalTxnAmount`, `lineNumber`, `audit.modifiedDateTime`, `href` |  |  |
+| Recurring bill tax entry | `accounts-payable/recurring-bill-tax-entry` |  | Get, Get Many |  | `key`, `id` |  |  |
+| Summary | `accounts-payable/summary` | `APBATCH` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `status`, `state`, `glPostingDate`, `totalAmount`, `audit.modifiedDateTime`, `href` | `glPostingDate`, `name`, `summaryType` |  |
+| Term | `accounts-payable/term` | `APTERM` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `description`, `status`, `audit.modifiedDateTime`, `href` | `description`, `id` |  |
+| Vendor | `accounts-payable/vendor` | `VENDOR` | Get, Get Many, Create, Update, Delete | `approve`, `decline` | `key`, `id`, `name`, `status`, `state`, `currency`, `totalDue`, `vendorAccountNumber`, `audit.modifiedDateTime`, `href` | `id`, `name` |  |
+| Vendor account number | `accounts-payable/vendor-account-number` | `VENDORACCTNOLOCHEAD` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `vendorAccountNumber`, `href` | `location`, `vendor`, `vendorAccountNumber` |  |
+| Vendor bank file setup | `accounts-payable/vendor-bank-file-setup` | `VENDORBANKFILEDETAIL` | Get, Get Many |  | `key`, `id`, `bankAccountNumber`, `bsbNumber`, `href` |  |  |
+| Vendor contact | `accounts-payable/vendor-contact` | `VENDORENTITYCONTACTS` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `audit.modifiedDateTime`, `href` | `categoryName` |  |
+| Vendor email template | `accounts-payable/vendor-email-template` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `href` | `emailTemplate`, `vendor` |  |
+| Vendor group | `accounts-payable/vendor-group` | `VENDORGROUP` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `audit.modifiedDateTime`, `href` | `id`, `name` |  |
+| Vendor payment provider | `accounts-payable/vendor-payment-provider` | `PROVIDERVENDOR` | Get, Get Many, Create, Update |  | `key`, `id`, `status`, `state`, `audit.modifiedDateTime`, `href` | `paymentProvider`, `status`, `vendor` |  |
+| Vendor restricted department | `accounts-payable/vendor-restricted-department` |  | Get, Get Many |  | `key`, `id`, `href` |  |  |
+| Vendor restricted location | `accounts-payable/vendor-restricted-location` |  | Get, Get Many |  | `key`, `id`, `href` |  |  |
+| Vendor total | `accounts-payable/vendor-total` |  | Get, Get Many |  | `key`, `id`, `totalDue`, `href` |  |  |
+| Vendor type | `accounts-payable/vendor-type` | `VENDTYPE` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `status`, `audit.modifiedDateTime`, `href` | `id` |  |
 
 ## Accounts Receivable
 
 Resource: `accounts-receivable`. Objects: 47.
 
-| Object | Path | XML name | Operations | Actions | Default fields | Required |
-| --- | --- | --- | --- | --- | --- | --- |
-| Account label | `accounts-receivable/account-label` | `ARACCOUNTLABEL` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `description`, `status`, `audit.modifiedDateTime`, `href` | `description`, `glAccount`, `id` |
-| Adjustment | `accounts-receivable/adjustment` | `ARADJUSTMENT` | Get, Get Many, Create, Update, Delete | `reclassify`, `reverse`, `submit` | `key`, `id`, `description`, `state`, `createdDate`, `glPostingDate`, `adjustmentNumber`, `documentNumber`, `audit.modifiedDateTime`, `href` | `createdDate` |
-| Adjustment line | `accounts-receivable/adjustment-line` | `ARADJUSTMENTITEM` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `lineNumber`, `audit.modifiedDateTime` | `arAdjustment`, `glAccount` |
-| Adjustment tax entry | `accounts-receivable/adjustment-tax-entry` |  | Get, Get Many |  | `key`, `id` |  |
-| Advance | `accounts-receivable/advance` | `ARADVANCE` | Get, Get Many, Create, Update, Delete | `reverse`, `submit` | `key`, `id`, `description`, `state`, `createdDate`, `totalEntered`, `referenceNumber`, `advanceNumber`, `audit.modifiedDateTime`, `href` | `customer` |
-| Advance line | `accounts-receivable/advance-line` | `ARADVANCEITEM` | Get, Get Many, Create, Update |  | `key`, `id`, `lineNumber`, `audit.modifiedDateTime`, `href` | `arAdvance`, `glAccount`, `txnAmount` |
-| Bill back template | `accounts-receivable/billback-template` | `BILLBACKTEMPLATE` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `description`, `status`, `href` | `description`, `id` |
-| Bill back template line | `accounts-receivable/billback-template-line` | `BBTEMPLATEITEM` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `lineNumber`, `href` | `billGLAccount`, `billbackTemplate`, `invoiceGLAccount` |
-| Customer | `accounts-receivable/customer` | `CUSTOMER` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `status`, `currency`, `activationDate`, `subscriptionEndDate`, `totalDue`, `resaleNumber`, `customerResaleNumber`, `audit.modifiedDateTime`, `href` | `name` |
-| Customer contact | `accounts-receivable/customer-contact` | `CUSTOMERENTITYCONTACTS` | Get, Get Many |  | `key`, `id`, `audit.modifiedDateTime`, `href` |  |
-| Customer electronic payment | `accounts-receivable/customer-electronic-payment` |  | Get, Get Many |  | `key`, `id`, `paymentDate`, `href` |  |
-| Customer email template | `accounts-receivable/customer-email-template` | `CUSTOMEREMAILTEMPLATE` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `href` | `customer`, `emailTemplate` |
-| Customer group | `accounts-receivable/customer-group` | `CUSTOMERGROUP` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `audit.modifiedDateTime`, `href` | `id`, `name` |
-| Customer item cross reference | `accounts-receivable/customer-item-cross-reference` | `CUSTOMERITEMCROSSREF` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `audit.modifiedDateTime`, `href` | `customer`, `item`, `itemAliasId` |
-| Customer message | `accounts-receivable/customer-message` |  | Get, Get Many, Create, Update |  | `key`, `id`, `status`, `audit.modifiedDateTime`, `href` | `id`, `message` |
-| Customer refund | `accounts-receivable/customer-refund` |  | Get, Get Many, Create, Update, Delete | `reverse`, `submit` | `key`, `id`, `description`, `state`, `paymentDate`, `refundDate`, `bankReconciliationDate`, `providerDocumentNumber`, `documentNumber`, `audit.modifiedDateTime`, `href` | `customer`, `financialEntity`, `id`, `payTo`, `paymentMethod`, `refundDate` |
-| Customer refund detail | `accounts-receivable/customer-refund-detail` |  | Get, Get Many |  | `key`, `id`, `state`, `paymentDate`, `audit.modifiedDateTime`, `href` |  |
-| Customer refund line | `accounts-receivable/customer-refund-line` |  | Get, Get Many |  | `key`, `id`, `lineNumber`, `audit.modifiedDateTime`, `href` |  |
-| Customer restricted department | `accounts-receivable/customer-restricted-department` |  | Get, Get Many |  | `key`, `id`, `href` |  |
-| Customer restricted location | `accounts-receivable/customer-restricted-location` |  | Get, Get Many |  | `key`, `id`, `href` |  |
-| Customer total | `accounts-receivable/customer-total` |  | Get, Get Many |  | `key`, `id`, `totalDue`, `href` |  |
-| Customer type | `accounts-receivable/customer-type` | `CUSTTYPE` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `status`, `audit.modifiedDateTime`, `href` | `id` |
-| Delivery history | `accounts-receivable/delivery-history` |  | Get, Get Many |  | `key`, `id`, `description`, `documentDate`, `deliveryDate`, `href` |  |
-| Dunning customer | `accounts-receivable/dunning-customer` |  | Get, Get Many |  | `key`, `id`, `totalAmountOverdue`, `totalTxnAmountOverdue`, `audit.modifiedDateTime`, `href` |  |
-| Dunning invoice | `accounts-receivable/dunning-invoice` |  | Get, Get Many |  | `key`, `id`, `audit.modifiedDateTime`, `href` |  |
-| Dunning level | `accounts-receivable/dunning-level` | `DUNNINGDEFINITION` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `status`, `audit.modifiedDateTime`, `href` | `id`, `noticeSequenceName`, `printTemplateName` |
-| Dunning notice | `accounts-receivable/dunning-notice` |  | Get, Get Many, Create |  | `key`, `id`, `currency`, `asOfDate`, `audit.modifiedDateTime`, `href` | `asOfDate`, `basedOn`, `dunningLevel`, `printTemplateName` |
-| Invoice | `accounts-receivable/invoice` | `ARINVOICE` | Get, Get Many, Create, Update, Delete | `generate-pdf`, `reclassify`, `reverse`, `submit` | `key`, `id`, `description`, `state`, `discountCutOffDate`, `invoiceDate`, `dueDate`, `totalBaseAmount`, `totalBaseAmountDue`, `audit.modifiedDateTime` | `dueDate`, `invoiceDate` |
-| Invoice line | `accounts-receivable/invoice-line` | `ARINVOICEITEM` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `createdDate`, `lineNumber`, `audit.modifiedDateTime` | `glAccount`, `invoice`, `txnAmount` |
-| Invoice summary | `accounts-receivable/invoice-summary` | `ARINVOICEBATCH` | Get, Get Many |  | `key`, `id`, `name`, `status`, `state`, `glPostingDate`, `totalAmount`, `audit.modifiedDateTime`, `href` |  |
-| Invoice tax entry | `accounts-receivable/invoice-tax-entry` |  | Get, Get Many |  | `key`, `id` |  |
-| Manual deposit | `accounts-receivable/manual-deposit` |  | Get, Get Many, Create |  | `key`, `id`, `description`, `state`, `createdDate`, `documentNumber`, `audit.modifiedDateTime`, `href` | `createdDate`, `customer`, `financialEntity`, `manualDepositSummary` |
-| Manual deposit line | `accounts-receivable/manual-deposit-line` |  | Get, Get Many |  | `key`, `id`, `lineNumber`, `audit.modifiedDateTime`, `href` |  |
-| Manual deposit summary | `accounts-receivable/manual-deposit-summary` |  | Get, Get Many |  | `key`, `id`, `name`, `status`, `state`, `glPostingDate`, `totalAmount`, `audit.modifiedDateTime`, `href` |  |
-| Payment | `accounts-receivable/payment` | `ARPYMT` | Get, Get Many, Create, Delete | `reverse`, `submit` | `key`, `id`, `description`, `state`, `bankReconciliationDate`, `paidDate`, `documentNumber`, `referenceNumber`, `audit.modifiedDateTime`, `href` |  |
-| Payment detail | `accounts-receivable/payment-detail` | `ARPYMTDETAIL` | Get, Get Many |  | `key`, `id`, `paymentDate`, `discountDate`, `audit.modifiedDateTime`, `href` |  |
-| Payment line | `accounts-receivable/payment-line` |  | Get, Get Many |  | `key`, `id`, `lineNumber`, `audit.modifiedDateTime`, `href` |  |
-| Payment summary | `accounts-receivable/payment-summary` | `ARPYMTBATCH` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `status`, `state`, `glPostingDate`, `totalAmount`, `audit.modifiedDateTime`, `href` | `glPostingDate`, `name` |
-| Recurring invoice | `accounts-receivable/recurring-invoice` | `ARRECURINVOICE` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `description`, `status`, `totalEntered`, `invoiceNumber`, `referenceNumber`, `audit.modifiedDateTime`, `href` | `invoiceNumber` |
-| Recurring invoice line | `accounts-receivable/recurring-invoice-line` | `ARRECURINVOICEENTRY` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `description`, `status`, `amount`, `startDate`, `endDate`, `totalTxnAmount`, `lineNumber`, `audit.modifiedDateTime`, `href` | `glAccount`, `recurringInvoice`, `txnAmount` |
-| Recurring invoice tax entry | `accounts-receivable/recurring-invoice-tax-entry` |  | Get, Get Many |  | `key`, `id` |  |
-| Revenue recognition template | `accounts-receivable/revenue-recognition-template` | `REVRECTEMPLATE` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `description`, `status`, `recognitionStartDate`, `totalPeriods`, `audit.modifiedDateTime`, `href` | `description`, `id` |
-| Shipping method | `accounts-receivable/shipping-method` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `status`, `href` | `id` |
-| Summary | `accounts-receivable/summary` | `ARBATCH` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `status`, `state`, `glPostingDate`, `totalAmount`, `audit.modifiedDateTime`, `href` | `glPostingDate`, `name`, `recordType`, `status` |
-| Term | `accounts-receivable/term` | `ARTERM` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `description`, `status`, `audit.modifiedDateTime`, `href` | `description`, `id` |
-| Territory | `accounts-receivable/territory` | `TERRITORY` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `status`, `audit.modifiedDateTime`, `href` |  |
-| Territory group | `accounts-receivable/territory-group` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `audit.modifiedDateTime`, `href` | `groupMembers`, `id`, `name` |
+| Object | Path | XML name | Operations | Actions | Default fields | Required | Lines |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Account label | `accounts-receivable/account-label` | `ARACCOUNTLABEL` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `description`, `status`, `audit.modifiedDateTime`, `href` | `description`, `glAccount`, `id` |  |
+| Adjustment | `accounts-receivable/adjustment` | `ARADJUSTMENT` | Get, Get Many, Create, Update, Delete | `reclassify`, `reverse`, `submit` | `key`, `id`, `description`, `state`, `createdDate`, `glPostingDate`, `adjustmentNumber`, `documentNumber`, `audit.modifiedDateTime`, `href` | `createdDate` | `lines` (`accounts-receivable/adjustment-line`) |
+| Adjustment line | `accounts-receivable/adjustment-line` | `ARADJUSTMENTITEM` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `lineNumber`, `audit.modifiedDateTime` | `arAdjustment`, `glAccount` |  |
+| Adjustment tax entry | `accounts-receivable/adjustment-tax-entry` |  | Get, Get Many |  | `key`, `id` |  |  |
+| Advance | `accounts-receivable/advance` | `ARADVANCE` | Get, Get Many, Create, Update, Delete | `reverse`, `submit` | `key`, `id`, `description`, `state`, `createdDate`, `totalEntered`, `referenceNumber`, `advanceNumber`, `audit.modifiedDateTime`, `href` | `customer` | `items` (`accounts-receivable/advance-line`) |
+| Advance line | `accounts-receivable/advance-line` | `ARADVANCEITEM` | Get, Get Many, Create, Update |  | `key`, `id`, `lineNumber`, `audit.modifiedDateTime`, `href` | `arAdvance`, `glAccount`, `txnAmount` |  |
+| Bill back template | `accounts-receivable/billback-template` | `BILLBACKTEMPLATE` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `description`, `status`, `href` | `description`, `id` | `lines` (`accounts-receivable/billback-template-line`) |
+| Bill back template line | `accounts-receivable/billback-template-line` | `BBTEMPLATEITEM` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `lineNumber`, `href` | `billGLAccount`, `billbackTemplate`, `invoiceGLAccount` |  |
+| Customer | `accounts-receivable/customer` | `CUSTOMER` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `status`, `currency`, `activationDate`, `subscriptionEndDate`, `totalDue`, `resaleNumber`, `customerResaleNumber`, `audit.modifiedDateTime`, `href` | `name` |  |
+| Customer contact | `accounts-receivable/customer-contact` | `CUSTOMERENTITYCONTACTS` | Get, Get Many |  | `key`, `id`, `audit.modifiedDateTime`, `href` |  |  |
+| Customer electronic payment | `accounts-receivable/customer-electronic-payment` |  | Get, Get Many |  | `key`, `id`, `paymentDate`, `href` |  |  |
+| Customer email template | `accounts-receivable/customer-email-template` | `CUSTOMEREMAILTEMPLATE` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `href` | `customer`, `emailTemplate` |  |
+| Customer group | `accounts-receivable/customer-group` | `CUSTOMERGROUP` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `audit.modifiedDateTime`, `href` | `id`, `name` |  |
+| Customer item cross reference | `accounts-receivable/customer-item-cross-reference` | `CUSTOMERITEMCROSSREF` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `audit.modifiedDateTime`, `href` | `customer`, `item`, `itemAliasId` |  |
+| Customer message | `accounts-receivable/customer-message` |  | Get, Get Many, Create, Update |  | `key`, `id`, `status`, `audit.modifiedDateTime`, `href` | `id`, `message` |  |
+| Customer refund | `accounts-receivable/customer-refund` |  | Get, Get Many, Create, Update, Delete | `reverse`, `submit` | `key`, `id`, `description`, `state`, `paymentDate`, `refundDate`, `bankReconciliationDate`, `providerDocumentNumber`, `documentNumber`, `audit.modifiedDateTime`, `href` | `customer`, `financialEntity`, `id`, `payTo`, `paymentMethod`, `refundDate` | `lines` (`accounts-receivable/customer-refund-line`) |
+| Customer refund detail | `accounts-receivable/customer-refund-detail` |  | Get, Get Many |  | `key`, `id`, `state`, `paymentDate`, `audit.modifiedDateTime`, `href` |  |  |
+| Customer refund line | `accounts-receivable/customer-refund-line` |  | Get, Get Many |  | `key`, `id`, `lineNumber`, `audit.modifiedDateTime`, `href` |  |  |
+| Customer restricted department | `accounts-receivable/customer-restricted-department` |  | Get, Get Many |  | `key`, `id`, `href` |  |  |
+| Customer restricted location | `accounts-receivable/customer-restricted-location` |  | Get, Get Many |  | `key`, `id`, `href` |  |  |
+| Customer total | `accounts-receivable/customer-total` |  | Get, Get Many |  | `key`, `id`, `totalDue`, `href` |  |  |
+| Customer type | `accounts-receivable/customer-type` | `CUSTTYPE` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `status`, `audit.modifiedDateTime`, `href` | `id` |  |
+| Delivery history | `accounts-receivable/delivery-history` |  | Get, Get Many |  | `key`, `id`, `description`, `documentDate`, `deliveryDate`, `href` |  |  |
+| Dunning customer | `accounts-receivable/dunning-customer` |  | Get, Get Many |  | `key`, `id`, `totalAmountOverdue`, `totalTxnAmountOverdue`, `audit.modifiedDateTime`, `href` |  |  |
+| Dunning invoice | `accounts-receivable/dunning-invoice` |  | Get, Get Many |  | `key`, `id`, `audit.modifiedDateTime`, `href` |  |  |
+| Dunning level | `accounts-receivable/dunning-level` | `DUNNINGDEFINITION` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `status`, `audit.modifiedDateTime`, `href` | `id`, `noticeSequenceName`, `printTemplateName` |  |
+| Dunning notice | `accounts-receivable/dunning-notice` |  | Get, Get Many, Create |  | `key`, `id`, `currency`, `asOfDate`, `audit.modifiedDateTime`, `href` | `asOfDate`, `basedOn`, `dunningLevel`, `printTemplateName` |  |
+| Invoice | `accounts-receivable/invoice` | `ARINVOICE` | Get, Get Many, Create, Update, Delete | `generate-pdf`, `reclassify`, `reverse`, `submit` | `key`, `id`, `description`, `state`, `discountCutOffDate`, `invoiceDate`, `dueDate`, `totalBaseAmount`, `totalBaseAmountDue`, `audit.modifiedDateTime` | `dueDate`, `invoiceDate` | `lines` (`accounts-receivable/invoice-line`) |
+| Invoice line | `accounts-receivable/invoice-line` | `ARINVOICEITEM` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `createdDate`, `lineNumber`, `audit.modifiedDateTime` | `glAccount`, `invoice`, `txnAmount` |  |
+| Invoice summary | `accounts-receivable/invoice-summary` | `ARINVOICEBATCH` | Get, Get Many |  | `key`, `id`, `name`, `status`, `state`, `glPostingDate`, `totalAmount`, `audit.modifiedDateTime`, `href` |  |  |
+| Invoice tax entry | `accounts-receivable/invoice-tax-entry` |  | Get, Get Many |  | `key`, `id` |  |  |
+| Manual deposit | `accounts-receivable/manual-deposit` |  | Get, Get Many, Create |  | `key`, `id`, `description`, `state`, `createdDate`, `documentNumber`, `audit.modifiedDateTime`, `href` | `createdDate`, `customer`, `financialEntity`, `manualDepositSummary` | `lines` (`accounts-receivable/manual-deposit-line`) |
+| Manual deposit line | `accounts-receivable/manual-deposit-line` |  | Get, Get Many |  | `key`, `id`, `lineNumber`, `audit.modifiedDateTime`, `href` |  |  |
+| Manual deposit summary | `accounts-receivable/manual-deposit-summary` |  | Get, Get Many |  | `key`, `id`, `name`, `status`, `state`, `glPostingDate`, `totalAmount`, `audit.modifiedDateTime`, `href` |  |  |
+| Payment | `accounts-receivable/payment` | `ARPYMT` | Get, Get Many, Create, Delete | `reverse`, `submit` | `key`, `id`, `description`, `state`, `bankReconciliationDate`, `paidDate`, `documentNumber`, `referenceNumber`, `audit.modifiedDateTime`, `href` |  | `lines` (`accounts-receivable/payment-line`) |
+| Payment detail | `accounts-receivable/payment-detail` | `ARPYMTDETAIL` | Get, Get Many |  | `key`, `id`, `paymentDate`, `discountDate`, `audit.modifiedDateTime`, `href` |  |  |
+| Payment line | `accounts-receivable/payment-line` |  | Get, Get Many |  | `key`, `id`, `lineNumber`, `audit.modifiedDateTime`, `href` |  |  |
+| Payment summary | `accounts-receivable/payment-summary` | `ARPYMTBATCH` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `status`, `state`, `glPostingDate`, `totalAmount`, `audit.modifiedDateTime`, `href` | `glPostingDate`, `name` |  |
+| Recurring invoice | `accounts-receivable/recurring-invoice` | `ARRECURINVOICE` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `description`, `status`, `totalEntered`, `invoiceNumber`, `referenceNumber`, `audit.modifiedDateTime`, `href` | `invoiceNumber` | `lines` (`accounts-receivable/recurring-invoice-line`) |
+| Recurring invoice line | `accounts-receivable/recurring-invoice-line` | `ARRECURINVOICEENTRY` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `description`, `status`, `amount`, `startDate`, `endDate`, `totalTxnAmount`, `lineNumber`, `audit.modifiedDateTime`, `href` | `glAccount`, `recurringInvoice`, `txnAmount` |  |
+| Recurring invoice tax entry | `accounts-receivable/recurring-invoice-tax-entry` |  | Get, Get Many |  | `key`, `id` |  |  |
+| Revenue recognition template | `accounts-receivable/revenue-recognition-template` | `REVRECTEMPLATE` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `description`, `status`, `recognitionStartDate`, `totalPeriods`, `audit.modifiedDateTime`, `href` | `description`, `id` |  |
+| Shipping method | `accounts-receivable/shipping-method` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `status`, `href` | `id` |  |
+| Summary | `accounts-receivable/summary` | `ARBATCH` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `status`, `state`, `glPostingDate`, `totalAmount`, `audit.modifiedDateTime`, `href` | `glPostingDate`, `name`, `recordType`, `status` |  |
+| Term | `accounts-receivable/term` | `ARTERM` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `description`, `status`, `audit.modifiedDateTime`, `href` | `description`, `id` |  |
+| Territory | `accounts-receivable/territory` | `TERRITORY` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `status`, `audit.modifiedDateTime`, `href` |  |  |
+| Territory group | `accounts-receivable/territory-group` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `audit.modifiedDateTime`, `href` | `groupMembers`, `id`, `name` |  |
 
 ## Cash Management
 
 Resource: `cash-management`. Objects: 54.
 
-| Object | Path | XML name | Operations | Actions | Default fields | Required |
-| --- | --- | --- | --- | --- | --- | --- |
-| Account reconciliation source record | `cash-management/reconciliation-source-record` |  | Get, Get Many |  | `key`, `id`, `audit.modifiedDateTime`, `href` |  |
-| AR advance transaction line template | `cash-management/ar-advance-txn-line-template` | `CMRULEARADVANCENTRYTMPL` | Get, Get Many |  | `key`, `id`, `status`, `audit.modifiedDateTime`, `href` |  |
-| AR advance transaction template | `cash-management/ar-advance-txn-template` | `CMRULEARADVANCETMPL` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `status`, `audit.modifiedDateTime`, `href` | `id`, `name` |
-| Bank account | `cash-management/bank-account` | `ALLACCOUNTS` | Get, Get Many |  | `key`, `id`, `name`, `currency`, `href` |  |
-| Bank fee | `cash-management/bank-fee` | `BANKFEE` | Get, Get Many, Create, Update | `reverse` | `key`, `id`, `description`, `state`, `txnDate`, `clearingDate`, `totalEntered`, `referenceNumber`, `documentNumber`, `audit.modifiedDateTime`, `href` | `bankAccount`, `txnDate`, `txnType` |
-| Bank fee line | `cash-management/bank-fee-line` | `BANKFEEENTRY` | Get, Get Many |  | `key`, `id`, `description`, `status`, `totalTxnAmount`, `audit.modifiedDateTime`, `href` |  |
-| Bank fee tax entry | `cash-management/bank-fee-tax-entry` | `BANKFEETAXENTRY` | Get, Get Many |  | `key`, `id` |  |
-| Bank feed | `cash-management/bank-feed` | `BANKACCTTXNFEED` | Get, Get Many, Create, Delete |  | `key`, `id`, `feedDate`, `audit.modifiedDateTime`, `href` | `feedDate`, `feedType` |
-| Bank file | `cash-management/bank-file` | `BANKFILE` | Get, Get Many, Delete |  | `key`, `id`, `state`, `currency`, `totalPayments`, `totalAmount`, `audit.modifiedDateTime`, `href` |  |
-| Bank file detail | `cash-management/bank-file-detail` | `BANKFILEDETAIL` | Get, Get Many |  | `key`, `id`, `description`, `amount`, `audit.modifiedDateTime`, `href` |  |
-| Bank reconciliation | `cash-management/bank-reconciliation` | `BANKACCTRECON` | Get, Get Many, Create | `reopen` | `key`, `id`, `reconciliationDate`, `cutoffDate`, `audit.modifiedDateTime`, `href` | `bankAccount`, `endingBalance`, `reconciliationDate`, `reconciliationMode` |
-| Bank reconciliation record | `cash-management/bank-reconciliation-record` | `BANKACCTRECONRECORD` | Get, Get Many |  | `key`, `id`, `audit.modifiedDateTime`, `href` |  |
-| Bank transaction | `cash-management/bank-transaction` | `BANKTXN` | Get, Get Many | `assign-customer`, `ignore`, `stop-ignoring` | `key`, `id`, `description`, `amount`, `postingDate`, `reconciliationDate`, `documentNumber`, `bankReferenceNumber`, `audit.modifiedDateTime`, `href` |  |
-| Bank transaction assignment rule | `cash-management/bank-txn-assignment-rule` | `BANKTXNASSIGNRULE` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `status`, `audit.modifiedDateTime`, `href` | `filterAttributes`, `name`, `ruleId` |
-| Bank transaction assignment rule filter | `cash-management/bank-txn-assignment-rule-filter` | `BANKTXNASSIGNRULEATTR` | Get, Get Many |  | `key`, `id`, `href` |  |
-| Bank transaction rule | `cash-management/bank-txn-rule` | `BANKTXNRULE` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `status`, `audit.modifiedDateTime`, `href` | `filterAttributes`, `name`, `ruleId`, `ruleType` |
-| Bank transaction rule filter | `cash-management/bank-txn-rule-filter` | `BANKTXNRULEFILTERATTR` | Get, Get Many |  | `key`, `id`, `audit.modifiedDateTime`, `href` |  |
-| Bank transaction rule group | `cash-management/bank-txn-rule-group` | `BANKTXNRULEGROUPATTR` | Get, Get Many |  | `key`, `id`, `audit.modifiedDateTime`, `href` |  |
-| Bank transaction rule map | `cash-management/bank-txn-rule-map` | `BANKTXNRULEMAP` | Get, Get Many, Delete |  | `key`, `id`, `audit.modifiedDateTime` |  |
-| Bank transaction rule match | `cash-management/bank-txn-rule-match` | `BANKTXNRULEMATCHATTR` | Get, Get Many |  | `key`, `id`, `audit.modifiedDateTime` |  |
-| Bank transaction rule set | `cash-management/bank-txn-rule-set` | `BANKTXNRULESET` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `status`, `audit.modifiedDateTime`, `href` | `name`, `ruleSetId` |
-| Bank transaction rule set run detail | `cash-management/bank-txn-rule-set-run-detail` | `BANKTXNRULERUNDETAIL` | Get, Get Many |  | `key`, `id`, `status`, `audit.modifiedDateTime`, `href` |  |
-| Bank transaction rule set run log | `cash-management/bank-txn-rule-set-run-log` | `BANKTXNRULERUN` | Get, Get Many, Create |  | `key`, `id`, `status`, `totalProcessedTxns`, `totalProcessedBankTxns`, `totalMatchedTxns`, `totalCreatedTxns`, `audit.modifiedDateTime`, `href` | `feedType` |
-| Checking account | `cash-management/checking-account` | `CHECKINGACCOUNT` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `status`, `audit.modifiedDateTime`, `href` | `id`, `location` |
-| Credit card account | `cash-management/credit-card-account` | `CREDITCARD` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `status`, `audit.modifiedDateTime`, `href` | `id`, `vendor` |
-| Credit card fee | `cash-management/credit-card-fee` | `CREDITCARDFEE` | Get, Get Many, Create, Update | `reverse` | `key`, `id`, `description`, `state`, `txnDate`, `clearingDate`, `totalEntered`, `referenceNumber`, `audit.modifiedDateTime`, `href` | `txnDate` |
-| Credit card fee line | `cash-management/credit-card-fee-line` | `CREDITCARDFEEENTRY` | Get, Get Many |  | `key`, `id`, `description`, `status`, `totalTxnAmount`, `audit.modifiedDateTime`, `href` |  |
-| Credit card fee tax entry | `cash-management/credit-card-fee-tax-entry` | `CREDITCARDFEETAXENTRY` | Get, Get Many |  | `key`, `id` |  |
-| Credit card reconciliation | `cash-management/credit-card-reconciliation` | `CREDITACCTRECON` | Get, Get Many, Create, Delete | `reopen` | `key`, `id`, `reconciliationDate`, `cutoffDate`, `audit.modifiedDateTime`, `href` | `endingBalance`, `reconciliationDate`, `reconciliationMode` |
-| Credit card reconciliation record | `cash-management/credit-card-reconciliation-record` | `CREDITACCTRECONRECORD` | Get, Get Many |  | `key`, `id`, `audit.modifiedDateTime`, `href` |  |
-| Credit card transaction | `cash-management/credit-card-txn` | `CCTRANSACTION` | Get, Get Many, Create, Update, Delete | `reverse` | `key`, `id`, `description`, `state`, `txnDate`, `clearingDate`, `totalEntered`, `totalPaid`, `totalDue`, `audit.modifiedDateTime`, `href` | `txnDate` |
-| Credit card transaction line | `cash-management/credit-card-txn-line` | `CCTRANSACTIONENTRY` | Get, Get Many |  | `key`, `id`, `description`, `amount`, `totalTxnAmount`, `totalPaid`, `lineNumber`, `audit.modifiedDateTime`, `href` |  |
-| Credit card transaction line template | `cash-management/credit-card-txn-line-template` | `CMRULECCTXNENTRYTMPL` | Get, Get Many |  | `key`, `id`, `status`, `lineNumber`, `audit.modifiedDateTime`, `href` |  |
-| Credit card transaction tax entry | `cash-management/credit-card-txn-tax-entry` |  | Get, Get Many |  | `key`, `id` |  |
-| Credit card transaction template | `cash-management/credit-card-txn-template` | `CMRULECCTXNTMPL` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `status`, `audit.modifiedDateTime`, `href` | `id`, `name` |
-| Deposit | `cash-management/deposit` | `DEPOSIT` | Get, Get Many, Create | `reverse` | `key`, `id`, `description`, `state`, `txnDate`, `reversalDate`, `reversedDate`, `postingDate`, `totalEntered`, `audit.modifiedDateTime`, `href` | `bankAccount`, `txnDate` |
-| Deposit detail | `cash-management/deposit-detail` | `DEPOSITDETAIL` | Get, Get Many |  | `key`, `id`, `status`, `currency`, `state`, `totalEntered`, `documentNumber`, `audit.modifiedDateTime`, `href` |  |
-| Deposit line | `cash-management/deposit-line` | `DEPOSITENTRY` | Get, Get Many |  | `key`, `id`, `description`, `status`, `amount`, `audit.modifiedDateTime` |  |
-| Financial institution | `cash-management/financial-institution` | `FINANCIALINSTITUTION` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `totalAccounts`, `audit.modifiedDateTime`, `href` | `financialInstitutionId` |
-| Funds transfer | `cash-management/funds-transfer` | `FUNDSTRANSFER` | Get, Get Many, Create | `reverse` | `key`, `id`, `description`, `state`, `clearingDate`, `sendDate`, `referenceNumber`, `audit.modifiedDateTime`, `href` | `sendDate`, `transferFromAccount`, `transferToAccount` |
-| Funds transfer line | `cash-management/funds-transfer-line` |  | Get, Get Many |  | `key`, `id`, `lineNumber`, `audit.modifiedDateTime`, `href` |  |
-| Initial open item | `cash-management/initial-open-item` |  | Get, Get Many |  | `key`, `id`, `audit.modifiedDateTime`, `href` |  |
-| Journal entry line template | `cash-management/journal-entry-line-template` | `CMRULEGLENTRYTMPL` | Get, Get Many |  | `key`, `id`, `href` |  |
-| Journal entry template | `cash-management/journal-entry-template` | `CMRULEGLBATCHTMPL` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `status`, `audit.modifiedDateTime`, `href` | `glJournal`, `id`, `lines`, `name` |
-| Other receipt | `cash-management/other-receipt` | `OTHERRECEIPTS` | Get, Get Many, Create, Update, Delete | `reverse` | `key`, `id`, `description`, `currency`, `state`, `txnDate`, `txnPaidDate`, `reconciliationDate`, `clearingDate`, `audit.modifiedDateTime`, `href` | `bankAccount`, `depositDate`, `payer`, `paymentMethod`, `txnDate`, `txnPaidDate` |
-| Other receipt line | `cash-management/other-receipt-line` | `OTHERRECEIPTSENTRY` | Get, Get Many |  | `key`, `id`, `description`, `status`, `amount`, `currency`, `totalTxnAmount`, `lineNumber`, `audit.modifiedDateTime`, `href` |  |
-| Other receipt tax entry | `cash-management/other-receipt-tax-entry` |  | Get, Get Many |  | `key`, `id` |  |
-| Payment provider | `cash-management/payment-provider` | `PAYMENTPROVIDER` | Get, Get Many |  | `key`, `id`, `name`, `state`, `audit.modifiedDateTime`, `href` |  |
-| Payment provider bank account | `cash-management/payment-provider-bank-account` | `PROVIDERBANKACCOUNT` | Get, Get Many, Create, Update |  | `key`, `id`, `status`, `state`, `providerReferenceNumber`, `checkStartNumber`, `audit.modifiedDateTime`, `href` |  |
-| Provider payment method | `cash-management/provider-payment-method` | `PROVIDERPAYMENTMETHOD` | Get, Get Many |  | `key`, `id`, `status`, `audit.modifiedDateTime`, `href` |  |
-| Received payment | `cash-management/received-payment` |  | Get, Get Many, Create |  | `key`, `id`, `audit.modifiedDateTime`, `href` | `paymentApplicationMethod` |
-| Received payment line | `cash-management/received-payment-line` |  | Get, Get Many |  | `key`, `id`, `status`, `audit.modifiedDateTime`, `href` |  |
-| Savings account | `cash-management/savings-account` | `SAVINGSACCOUNT` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `status`, `audit.modifiedDateTime`, `href` | `id`, `location` |
-| Undeposited fund | `cash-management/undeposited-fund` | `UNDEPOSITEDFUNDS` | Get, Get Many |  | `key`, `id`, `currency`, `totalEntered`, `documentNumber`, `audit.modifiedDateTime`, `href` |  |
+| Object | Path | XML name | Operations | Actions | Default fields | Required | Lines |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Account reconciliation source record | `cash-management/reconciliation-source-record` |  | Get, Get Many |  | `key`, `id`, `audit.modifiedDateTime`, `href` |  |  |
+| AR advance transaction line template | `cash-management/ar-advance-txn-line-template` | `CMRULEARADVANCENTRYTMPL` | Get, Get Many |  | `key`, `id`, `status`, `audit.modifiedDateTime`, `href` |  |  |
+| AR advance transaction template | `cash-management/ar-advance-txn-template` | `CMRULEARADVANCETMPL` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `status`, `audit.modifiedDateTime`, `href` | `id`, `name` | `lines` (`cash-management/ar-advance-txn-line-template`) |
+| Bank account | `cash-management/bank-account` | `ALLACCOUNTS` | Get, Get Many |  | `key`, `id`, `name`, `currency`, `href` |  |  |
+| Bank fee | `cash-management/bank-fee` | `BANKFEE` | Get, Get Many, Create, Update | `reverse` | `key`, `id`, `description`, `state`, `txnDate`, `clearingDate`, `totalEntered`, `referenceNumber`, `documentNumber`, `audit.modifiedDateTime`, `href` | `bankAccount`, `txnDate`, `txnType` | `lines` (`cash-management/bank-fee-line`) |
+| Bank fee line | `cash-management/bank-fee-line` | `BANKFEEENTRY` | Get, Get Many |  | `key`, `id`, `description`, `status`, `totalTxnAmount`, `audit.modifiedDateTime`, `href` |  |  |
+| Bank fee tax entry | `cash-management/bank-fee-tax-entry` | `BANKFEETAXENTRY` | Get, Get Many |  | `key`, `id` |  |  |
+| Bank feed | `cash-management/bank-feed` | `BANKACCTTXNFEED` | Get, Get Many, Create, Delete |  | `key`, `id`, `feedDate`, `audit.modifiedDateTime`, `href` | `feedDate`, `feedType` |  |
+| Bank file | `cash-management/bank-file` | `BANKFILE` | Get, Get Many, Delete |  | `key`, `id`, `state`, `currency`, `totalPayments`, `totalAmount`, `audit.modifiedDateTime`, `href` |  |  |
+| Bank file detail | `cash-management/bank-file-detail` | `BANKFILEDETAIL` | Get, Get Many |  | `key`, `id`, `description`, `amount`, `audit.modifiedDateTime`, `href` |  |  |
+| Bank reconciliation | `cash-management/bank-reconciliation` | `BANKACCTRECON` | Get, Get Many, Create | `reopen` | `key`, `id`, `reconciliationDate`, `cutoffDate`, `audit.modifiedDateTime`, `href` | `bankAccount`, `endingBalance`, `reconciliationDate`, `reconciliationMode` |  |
+| Bank reconciliation record | `cash-management/bank-reconciliation-record` | `BANKACCTRECONRECORD` | Get, Get Many |  | `key`, `id`, `audit.modifiedDateTime`, `href` |  |  |
+| Bank transaction | `cash-management/bank-transaction` | `BANKTXN` | Get, Get Many | `assign-customer`, `ignore`, `stop-ignoring` | `key`, `id`, `description`, `amount`, `postingDate`, `reconciliationDate`, `documentNumber`, `bankReferenceNumber`, `audit.modifiedDateTime`, `href` |  |  |
+| Bank transaction assignment rule | `cash-management/bank-txn-assignment-rule` | `BANKTXNASSIGNRULE` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `status`, `audit.modifiedDateTime`, `href` | `filterAttributes`, `name`, `ruleId` |  |
+| Bank transaction assignment rule filter | `cash-management/bank-txn-assignment-rule-filter` | `BANKTXNASSIGNRULEATTR` | Get, Get Many |  | `key`, `id`, `href` |  |  |
+| Bank transaction rule | `cash-management/bank-txn-rule` | `BANKTXNRULE` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `status`, `audit.modifiedDateTime`, `href` | `filterAttributes`, `name`, `ruleId`, `ruleType` |  |
+| Bank transaction rule filter | `cash-management/bank-txn-rule-filter` | `BANKTXNRULEFILTERATTR` | Get, Get Many |  | `key`, `id`, `audit.modifiedDateTime`, `href` |  |  |
+| Bank transaction rule group | `cash-management/bank-txn-rule-group` | `BANKTXNRULEGROUPATTR` | Get, Get Many |  | `key`, `id`, `audit.modifiedDateTime`, `href` |  |  |
+| Bank transaction rule map | `cash-management/bank-txn-rule-map` | `BANKTXNRULEMAP` | Get, Get Many, Delete |  | `key`, `id`, `audit.modifiedDateTime` |  |  |
+| Bank transaction rule match | `cash-management/bank-txn-rule-match` | `BANKTXNRULEMATCHATTR` | Get, Get Many |  | `key`, `id`, `audit.modifiedDateTime` |  |  |
+| Bank transaction rule set | `cash-management/bank-txn-rule-set` | `BANKTXNRULESET` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `status`, `audit.modifiedDateTime`, `href` | `name`, `ruleSetId` |  |
+| Bank transaction rule set run detail | `cash-management/bank-txn-rule-set-run-detail` | `BANKTXNRULERUNDETAIL` | Get, Get Many |  | `key`, `id`, `status`, `audit.modifiedDateTime`, `href` |  |  |
+| Bank transaction rule set run log | `cash-management/bank-txn-rule-set-run-log` | `BANKTXNRULERUN` | Get, Get Many, Create |  | `key`, `id`, `status`, `totalProcessedTxns`, `totalProcessedBankTxns`, `totalMatchedTxns`, `totalCreatedTxns`, `audit.modifiedDateTime`, `href` | `feedType` |  |
+| Checking account | `cash-management/checking-account` | `CHECKINGACCOUNT` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `status`, `audit.modifiedDateTime`, `href` | `id`, `location` |  |
+| Credit card account | `cash-management/credit-card-account` | `CREDITCARD` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `status`, `audit.modifiedDateTime`, `href` | `id`, `vendor` |  |
+| Credit card fee | `cash-management/credit-card-fee` | `CREDITCARDFEE` | Get, Get Many, Create, Update | `reverse` | `key`, `id`, `description`, `state`, `txnDate`, `clearingDate`, `totalEntered`, `referenceNumber`, `audit.modifiedDateTime`, `href` | `txnDate` | `lines` (`cash-management/credit-card-fee-line`) |
+| Credit card fee line | `cash-management/credit-card-fee-line` | `CREDITCARDFEEENTRY` | Get, Get Many |  | `key`, `id`, `description`, `status`, `totalTxnAmount`, `audit.modifiedDateTime`, `href` |  |  |
+| Credit card fee tax entry | `cash-management/credit-card-fee-tax-entry` | `CREDITCARDFEETAXENTRY` | Get, Get Many |  | `key`, `id` |  |  |
+| Credit card reconciliation | `cash-management/credit-card-reconciliation` | `CREDITACCTRECON` | Get, Get Many, Create, Delete | `reopen` | `key`, `id`, `reconciliationDate`, `cutoffDate`, `audit.modifiedDateTime`, `href` | `endingBalance`, `reconciliationDate`, `reconciliationMode` |  |
+| Credit card reconciliation record | `cash-management/credit-card-reconciliation-record` | `CREDITACCTRECONRECORD` | Get, Get Many |  | `key`, `id`, `audit.modifiedDateTime`, `href` |  |  |
+| Credit card transaction | `cash-management/credit-card-txn` | `CCTRANSACTION` | Get, Get Many, Create, Update, Delete | `reverse` | `key`, `id`, `description`, `state`, `txnDate`, `clearingDate`, `totalEntered`, `totalPaid`, `totalDue`, `audit.modifiedDateTime`, `href` | `txnDate` | `lines` (`cash-management/credit-card-txn-line`) |
+| Credit card transaction line | `cash-management/credit-card-txn-line` | `CCTRANSACTIONENTRY` | Get, Get Many |  | `key`, `id`, `description`, `amount`, `totalTxnAmount`, `totalPaid`, `lineNumber`, `audit.modifiedDateTime`, `href` |  |  |
+| Credit card transaction line template | `cash-management/credit-card-txn-line-template` | `CMRULECCTXNENTRYTMPL` | Get, Get Many |  | `key`, `id`, `status`, `lineNumber`, `audit.modifiedDateTime`, `href` |  |  |
+| Credit card transaction tax entry | `cash-management/credit-card-txn-tax-entry` |  | Get, Get Many |  | `key`, `id` |  |  |
+| Credit card transaction template | `cash-management/credit-card-txn-template` | `CMRULECCTXNTMPL` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `status`, `audit.modifiedDateTime`, `href` | `id`, `name` | `lines` (`cash-management/credit-card-txn-line-template`) |
+| Deposit | `cash-management/deposit` | `DEPOSIT` | Get, Get Many, Create | `reverse` | `key`, `id`, `description`, `state`, `txnDate`, `reversalDate`, `reversedDate`, `postingDate`, `totalEntered`, `audit.modifiedDateTime`, `href` | `bankAccount`, `txnDate` | `lines` (`cash-management/deposit-line`) |
+| Deposit detail | `cash-management/deposit-detail` | `DEPOSITDETAIL` | Get, Get Many |  | `key`, `id`, `status`, `currency`, `state`, `totalEntered`, `documentNumber`, `audit.modifiedDateTime`, `href` |  |  |
+| Deposit line | `cash-management/deposit-line` | `DEPOSITENTRY` | Get, Get Many |  | `key`, `id`, `description`, `status`, `amount`, `audit.modifiedDateTime` |  |  |
+| Financial institution | `cash-management/financial-institution` | `FINANCIALINSTITUTION` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `totalAccounts`, `audit.modifiedDateTime`, `href` | `financialInstitutionId` |  |
+| Funds transfer | `cash-management/funds-transfer` | `FUNDSTRANSFER` | Get, Get Many, Create | `reverse` | `key`, `id`, `description`, `state`, `clearingDate`, `sendDate`, `referenceNumber`, `audit.modifiedDateTime`, `href` | `sendDate`, `transferFromAccount`, `transferToAccount` | `lines` (`cash-management/funds-transfer-line`) |
+| Funds transfer line | `cash-management/funds-transfer-line` |  | Get, Get Many |  | `key`, `id`, `lineNumber`, `audit.modifiedDateTime`, `href` |  |  |
+| Initial open item | `cash-management/initial-open-item` |  | Get, Get Many |  | `key`, `id`, `audit.modifiedDateTime`, `href` |  |  |
+| Journal entry line template | `cash-management/journal-entry-line-template` | `CMRULEGLENTRYTMPL` | Get, Get Many |  | `key`, `id`, `href` |  |  |
+| Journal entry template | `cash-management/journal-entry-template` | `CMRULEGLBATCHTMPL` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `status`, `audit.modifiedDateTime`, `href` | `glJournal`, `id`, `lines`, `name` | `lines` (`cash-management/journal-entry-line-template`) |
+| Other receipt | `cash-management/other-receipt` | `OTHERRECEIPTS` | Get, Get Many, Create, Update, Delete | `reverse` | `key`, `id`, `description`, `currency`, `state`, `txnDate`, `txnPaidDate`, `reconciliationDate`, `clearingDate`, `audit.modifiedDateTime`, `href` | `bankAccount`, `depositDate`, `payer`, `paymentMethod`, `txnDate`, `txnPaidDate` | `lines` (`cash-management/other-receipt-line`) |
+| Other receipt line | `cash-management/other-receipt-line` | `OTHERRECEIPTSENTRY` | Get, Get Many |  | `key`, `id`, `description`, `status`, `amount`, `currency`, `totalTxnAmount`, `lineNumber`, `audit.modifiedDateTime`, `href` |  |  |
+| Other receipt tax entry | `cash-management/other-receipt-tax-entry` |  | Get, Get Many |  | `key`, `id` |  |  |
+| Payment provider | `cash-management/payment-provider` | `PAYMENTPROVIDER` | Get, Get Many |  | `key`, `id`, `name`, `state`, `audit.modifiedDateTime`, `href` |  |  |
+| Payment provider bank account | `cash-management/payment-provider-bank-account` | `PROVIDERBANKACCOUNT` | Get, Get Many, Create, Update |  | `key`, `id`, `status`, `state`, `providerReferenceNumber`, `checkStartNumber`, `audit.modifiedDateTime`, `href` |  |  |
+| Provider payment method | `cash-management/provider-payment-method` | `PROVIDERPAYMENTMETHOD` | Get, Get Many |  | `key`, `id`, `status`, `audit.modifiedDateTime`, `href` |  |  |
+| Received payment | `cash-management/received-payment` |  | Get, Get Many, Create |  | `key`, `id`, `audit.modifiedDateTime`, `href` | `paymentApplicationMethod` | `receivedPaymentLine` (`cash-management/received-payment-line`) |
+| Received payment line | `cash-management/received-payment-line` |  | Get, Get Many |  | `key`, `id`, `status`, `audit.modifiedDateTime`, `href` |  |  |
+| Savings account | `cash-management/savings-account` | `SAVINGSACCOUNT` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `status`, `audit.modifiedDateTime`, `href` | `id`, `location` |  |
+| Undeposited fund | `cash-management/undeposited-fund` | `UNDEPOSITEDFUNDS` | Get, Get Many |  | `key`, `id`, `currency`, `totalEntered`, `documentNumber`, `audit.modifiedDateTime`, `href` |  |  |
 
 ## Common Resources
 
 Resource: `core`. Objects: 6.
 
-| Object | Path | XML name | Operations | Actions | Default fields | Required |
-| --- | --- | --- | --- | --- | --- | --- |
-| Operation | `core/operation` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `description`, `status`, `href` | `id` |
-| Schedule | `core/schedule` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `description`, `status`, `startDate`, `endDate`, `repeatDate`, `nextExecutionDate`, `dueDate`, `href` | `id` |
-| Scheduled operation | `core/scheduled-operation` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `description`, `status`, `href` | `id` |
-| System view | `core/system-view` |  | Get Many |  |  |  |
-| Transaction definition | `core/txn-definition` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `href` | `id` |
-| User view | `core/user-view` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `status`, `audit.modifiedDateTime`, `href` | `name`, `query` |
+| Object | Path | XML name | Operations | Actions | Default fields | Required | Lines |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Operation | `core/operation` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `description`, `status`, `href` | `id` |  |
+| Schedule | `core/schedule` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `description`, `status`, `startDate`, `endDate`, `repeatDate`, `nextExecutionDate`, `dueDate`, `href` | `id` |  |
+| Scheduled operation | `core/scheduled-operation` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `description`, `status`, `href` | `id` |  |
+| System view | `core/system-view` |  | Get Many |  |  |  |  |
+| Transaction definition | `core/txn-definition` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `href` | `id` |  |
+| User view | `core/user-view` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `status`, `audit.modifiedDateTime`, `href` | `name`, `query` |  |
 
 ## Company Configuration
 
 Resource: `company-config`. Objects: 51.
 
-| Object | Path | XML name | Operations | Actions | Default fields | Required |
-| --- | --- | --- | --- | --- | --- | --- |
-| Advanced audit history | `company-config/advanced-audit-history` | `ADVAUDITHISTORY` | Get, Get Many |  | `key`, `id`, `href` |  |
-| Affiliate entity | `company-config/affiliate-entity` |  | Get, Get Many |  | `key`, `id`, `name`, `status`, `audit.modifiedDateTime`, `href` |  |
-| Affiliate entity group | `company-config/affiliate-entity-group` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `audit.modifiedDateTime`, `href` | `id`, `name` |
-| Attachment | `company-config/attachment` | `SUPPORTINGDOCUMENTS` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `audit.modifiedDateTime`, `href` | `folder`, `name` |
-| Audit history | `company-config/audit-history` | `AUDITHISTORY` | Get, Get Many |  | `key`, `id`, `href` |  |
-| Class | `company-config/class` | `CLASS` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `status`, `audit.modifiedDateTime`, `href` | `id`, `name` |
-| Class group | `company-config/class-group` | `CLASSGROUP` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `audit.modifiedDateTime`, `href` | `id`, `name` |
-| Cloud storage | `company-config/cloud-storage` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `status`, `state`, `audit.modifiedDateTime`, `href` | `id`, `owner`, `storageType` |
-| Company message | `company-config/company-message` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `status`, `createdDate`, `expirationDate`, `audit.modifiedDateTime`, `href` | `message`, `subject` |
-| Contact | `company-config/contact` | `CONTACT` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `status`, `href` | `id`, `printAs` |
-| Contact version | `company-config/contact-version` | `CONTACTVERSION` | Get, Get Many |  | `key`, `id`, `status`, `href` |  |
-| Cover letter template | `company-config/cover-letter-template` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `status`, `audit.modifiedDateTime`, `href` | `file`, `name` |
-| Department | `company-config/department` | `DEPARTMENT` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `status`, `number`, `audit.modifiedDateTime`, `href` | `id`, `name` |
-| Department group | `company-config/department-group` | `DEPARTMENTGROUP` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `audit.modifiedDateTime`, `href` | `id`, `name` |
-| Department group member | `company-config/department-group-member` | `DEPARTMENTGRPMEMBER` | Get, Get Many |  | `key`, `id`, `audit.modifiedDateTime`, `href` |  |
-| Document sequence | `company-config/document-sequence` | `SEQNUM` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `status`, `startingNumber`, `endingNumber`, `nextNumber`, `audit.modifiedDateTime`, `href` | `id`, `printTitle` |
-| Document sequence rollover | `company-config/document-sequence-rollover` |  | Get, Get Many |  | `key`, `id`, `nextNumber`, `audit.modifiedDateTime`, `href` |  |
-| Earning type | `company-config/earning-type` | `EARNINGTYPE` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `audit.modifiedDateTime` | `id` |
-| Email delivery record | `company-config/email-delivery-record` |  | Get, Get Many |  | `key`, `id`, `status`, `href` |  |
-| Email template | `company-config/email-template` | `EMAILTEMPLATE` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `status`, `audit.modifiedDateTime`, `href` | `body`, `name`, `subject` |
-| Employee | `company-config/employee` | `EMPLOYEE` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `status`, `startDate`, `birthDate`, `endDate`, `audit.modifiedDateTime`, `href` | `id` |
-| Employee bank file setup | `company-config/employee-bank-file-setup` |  | Get, Get Many |  | `key`, `id`, `bankAccountNumber`, `bsbNumber`, `href` |  |
-| Employee group | `company-config/employee-group` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `audit.modifiedDateTime`, `href` | `id`, `name` |
-| Employee rate | `company-config/employee-rate` | `EMPLOYEERATE` | Get, Get Many, Delete |  | `key`, `id`, `startDate`, `endDate`, `audit.modifiedDateTime`, `href` |  |
-| Employee type | `company-config/employee-type` | `EMPLOYEETYPE` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `status`, `audit.modifiedDateTime`, `href` | `id` |
-| Entity | `company-config/entity` | `LOCATIONENTITY` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `status`, `startDate`, `endDate`, `openBooksStartDate`, `statutoryReportingPeriodDate`, `audit.modifiedDateTime`, `href` | `federalId`, `id`, `name` |
-| Exchange rate | `company-config/exchange-rate` | `EXCHANGERATE` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `audit.modifiedDateTime`, `href` | `exchangeRateType`, `fromCurrency`, `toCurrency` |
-| Exchange rate line | `company-config/exchange-rate-line` | `EXCHANGERATEENTRY` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `effectiveStartDate`, `audit.modifiedDateTime`, `href` | `effectiveStartDate`, `exchangeRate`, `rate` |
-| Exchange rate type | `company-config/exchange-rate-type` | `EXCHANGERATETYPES` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `audit.modifiedDateTime`, `href` | `name` |
-| External authorization | `company-config/external-authorization` |  | Get, Get Many, Create, Update |  | `key`, `id`, `description`, `expirationDate`, `href` | `accessType`, `externalCompanyId` |
-| File | `company-config/file` |  | Get, Get Many, Delete |  | `key`, `id`, `name`, `href` |  |
-| Folder | `company-config/folder` | `SUPPORTINGDOCUMENTGRPS` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `description`, `status`, `audit.modifiedDateTime`, `href` | `id` |
-| Holiday | `company-config/holiday` |  | Get, Get Many |  | `key`, `id`, `name`, `holidayDate`, `audit.modifiedDateTime`, `href` |  |
-| Holiday schedule | `company-config/holiday-schedule` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `audit.modifiedDateTime`, `href` | `id` |
-| Inter entity advanced map | `company-config/inter-entity-advanced-map` |  | Get, Get Many, Delete |  | `key`, `id`, `href` |  |
-| Inter entity basic map | `company-config/inter-entity-basic-map` |  | Get, Get Many, Delete |  | `key`, `id`, `audit.modifiedDateTime`, `href` |  |
-| Inter-entity account mapping | `company-config/inter-entity-account-mapping` |  | Get, Get Many, Update |  | `key`, `id`, `href` |  |
-| Location | `company-config/location` | `LOCATION` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `status`, `startDate`, `endDate`, `audit.modifiedDateTime`, `href` | `id`, `name` |
-| Location group | `company-config/location-group` | `LOCATIONGROUP` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `audit.modifiedDateTime`, `href` | `id`, `name` |
-| Location group member | `company-config/location-group-member` | `LOCATIONGRPMEMBER` | Get, Get Many |  | `key`, `id`, `audit.modifiedDateTime`, `href` |  |
-| Payment provider notification | `company-config/payment-provider-notification` |  | Get, Get Many |  | `key`, `id`, `state`, `audit.modifiedDateTime`, `href` |  |
-| Permission | `company-config/permission` | `PERMISSION` | Get, Get Many |  | `key`, `id`, `name`, `href` |  |
-| Role | `company-config/role` | `ROLES` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `description`, `audit.modifiedDateTime`, `href` | `id` |
-| Role permission assignment | `company-config/role-permission-assignment` | `ROLEPOLICYASSIGNMENT` | Get, Get Many, Update |  | `key`, `id`, `audit.modifiedDateTime`, `href` |  |
-| Role user group map | `company-config/role-user-group-map` | `ROLEGROUPS` | Get, Get Many |  | `key`, `id`, `audit.modifiedDateTime`, `href` |  |
-| Role user map | `company-config/role-user-map` | `ROLEUSERS` | Get, Get Many |  | `key`, `id`, `audit.modifiedDateTime`, `href` |  |
-| Sandbox | `company-config/sandbox` | `SANDBOX` | Get, Get Many, Create, Update, Delete | `refresh` | `key`, `id`, `name`, `state`, `expirationDate`, `audit.modifiedDateTime`, `href` | `name` |
-| Transaction currency | `company-config/txn-currency` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `audit.modifiedDateTime`, `href` | `currencyFormat`, `currencyType`, `id` |
-| User | `company-config/user` | `USERINFO` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `status`, `audit.modifiedDateTime`, `href` | `accountEmail`, `contact`, `id` |
-| User group | `company-config/user-group` | `USERGROUP` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `description`, `audit.modifiedDateTime`, `href` | `description`, `id` |
-| User group member | `company-config/user-group-member` | `MEMBERUGROUP` | Get, Get Many, Create, Delete |  | `key`, `id`, `audit.modifiedDateTime`, `href` | `user`, `userGroup` |
+| Object | Path | XML name | Operations | Actions | Default fields | Required | Lines |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Advanced audit history | `company-config/advanced-audit-history` | `ADVAUDITHISTORY` | Get, Get Many |  | `key`, `id`, `href` |  |  |
+| Affiliate entity | `company-config/affiliate-entity` |  | Get, Get Many |  | `key`, `id`, `name`, `status`, `audit.modifiedDateTime`, `href` |  |  |
+| Affiliate entity group | `company-config/affiliate-entity-group` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `audit.modifiedDateTime`, `href` | `id`, `name` |  |
+| Attachment | `company-config/attachment` | `SUPPORTINGDOCUMENTS` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `audit.modifiedDateTime`, `href` | `folder`, `name` |  |
+| Audit history | `company-config/audit-history` | `AUDITHISTORY` | Get, Get Many |  | `key`, `id`, `href` |  |  |
+| Class | `company-config/class` | `CLASS` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `status`, `audit.modifiedDateTime`, `href` | `id`, `name` |  |
+| Class group | `company-config/class-group` | `CLASSGROUP` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `audit.modifiedDateTime`, `href` | `id`, `name` |  |
+| Cloud storage | `company-config/cloud-storage` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `status`, `state`, `audit.modifiedDateTime`, `href` | `id`, `owner`, `storageType` |  |
+| Company message | `company-config/company-message` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `status`, `createdDate`, `expirationDate`, `audit.modifiedDateTime`, `href` | `message`, `subject` |  |
+| Contact | `company-config/contact` | `CONTACT` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `status`, `href` | `id`, `printAs` |  |
+| Contact version | `company-config/contact-version` | `CONTACTVERSION` | Get, Get Many |  | `key`, `id`, `status`, `href` |  |  |
+| Cover letter template | `company-config/cover-letter-template` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `status`, `audit.modifiedDateTime`, `href` | `file`, `name` |  |
+| Department | `company-config/department` | `DEPARTMENT` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `status`, `number`, `audit.modifiedDateTime`, `href` | `id`, `name` |  |
+| Department group | `company-config/department-group` | `DEPARTMENTGROUP` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `audit.modifiedDateTime`, `href` | `id`, `name` |  |
+| Department group member | `company-config/department-group-member` | `DEPARTMENTGRPMEMBER` | Get, Get Many |  | `key`, `id`, `audit.modifiedDateTime`, `href` |  |  |
+| Document sequence | `company-config/document-sequence` | `SEQNUM` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `status`, `startingNumber`, `endingNumber`, `nextNumber`, `audit.modifiedDateTime`, `href` | `id`, `printTitle` |  |
+| Document sequence rollover | `company-config/document-sequence-rollover` |  | Get, Get Many |  | `key`, `id`, `nextNumber`, `audit.modifiedDateTime`, `href` |  |  |
+| Earning type | `company-config/earning-type` | `EARNINGTYPE` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `audit.modifiedDateTime` | `id` |  |
+| Email delivery record | `company-config/email-delivery-record` |  | Get, Get Many |  | `key`, `id`, `status`, `href` |  |  |
+| Email template | `company-config/email-template` | `EMAILTEMPLATE` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `status`, `audit.modifiedDateTime`, `href` | `body`, `name`, `subject` |  |
+| Employee | `company-config/employee` | `EMPLOYEE` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `status`, `startDate`, `birthDate`, `endDate`, `audit.modifiedDateTime`, `href` | `id` |  |
+| Employee bank file setup | `company-config/employee-bank-file-setup` |  | Get, Get Many |  | `key`, `id`, `bankAccountNumber`, `bsbNumber`, `href` |  |  |
+| Employee group | `company-config/employee-group` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `audit.modifiedDateTime`, `href` | `id`, `name` |  |
+| Employee rate | `company-config/employee-rate` | `EMPLOYEERATE` | Get, Get Many, Delete |  | `key`, `id`, `startDate`, `endDate`, `audit.modifiedDateTime`, `href` |  |  |
+| Employee type | `company-config/employee-type` | `EMPLOYEETYPE` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `status`, `audit.modifiedDateTime`, `href` | `id` |  |
+| Entity | `company-config/entity` | `LOCATIONENTITY` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `status`, `startDate`, `endDate`, `openBooksStartDate`, `statutoryReportingPeriodDate`, `audit.modifiedDateTime`, `href` | `federalId`, `id`, `name` |  |
+| Exchange rate | `company-config/exchange-rate` | `EXCHANGERATE` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `audit.modifiedDateTime`, `href` | `exchangeRateType`, `fromCurrency`, `toCurrency` | `lines` (`company-config/exchange-rate-line`) |
+| Exchange rate line | `company-config/exchange-rate-line` | `EXCHANGERATEENTRY` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `effectiveStartDate`, `audit.modifiedDateTime`, `href` | `effectiveStartDate`, `exchangeRate`, `rate` |  |
+| Exchange rate type | `company-config/exchange-rate-type` | `EXCHANGERATETYPES` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `audit.modifiedDateTime`, `href` | `name` |  |
+| External authorization | `company-config/external-authorization` |  | Get, Get Many, Create, Update |  | `key`, `id`, `description`, `expirationDate`, `href` | `accessType`, `externalCompanyId` |  |
+| File | `company-config/file` |  | Get, Get Many, Delete |  | `key`, `id`, `name`, `href` |  |  |
+| Folder | `company-config/folder` | `SUPPORTINGDOCUMENTGRPS` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `description`, `status`, `audit.modifiedDateTime`, `href` | `id` |  |
+| Holiday | `company-config/holiday` |  | Get, Get Many |  | `key`, `id`, `name`, `holidayDate`, `audit.modifiedDateTime`, `href` |  |  |
+| Holiday schedule | `company-config/holiday-schedule` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `audit.modifiedDateTime`, `href` | `id` |  |
+| Inter entity advanced map | `company-config/inter-entity-advanced-map` |  | Get, Get Many, Delete |  | `key`, `id`, `href` |  |  |
+| Inter entity basic map | `company-config/inter-entity-basic-map` |  | Get, Get Many, Delete |  | `key`, `id`, `audit.modifiedDateTime`, `href` |  |  |
+| Inter-entity account mapping | `company-config/inter-entity-account-mapping` |  | Get, Get Many, Update |  | `key`, `id`, `href` |  |  |
+| Location | `company-config/location` | `LOCATION` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `status`, `startDate`, `endDate`, `audit.modifiedDateTime`, `href` | `id`, `name` |  |
+| Location group | `company-config/location-group` | `LOCATIONGROUP` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `audit.modifiedDateTime`, `href` | `id`, `name` |  |
+| Location group member | `company-config/location-group-member` | `LOCATIONGRPMEMBER` | Get, Get Many |  | `key`, `id`, `audit.modifiedDateTime`, `href` |  |  |
+| Payment provider notification | `company-config/payment-provider-notification` |  | Get, Get Many |  | `key`, `id`, `state`, `audit.modifiedDateTime`, `href` |  |  |
+| Permission | `company-config/permission` | `PERMISSION` | Get, Get Many |  | `key`, `id`, `name`, `href` |  |  |
+| Role | `company-config/role` | `ROLES` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `description`, `audit.modifiedDateTime`, `href` | `id` |  |
+| Role permission assignment | `company-config/role-permission-assignment` | `ROLEPOLICYASSIGNMENT` | Get, Get Many, Update |  | `key`, `id`, `audit.modifiedDateTime`, `href` |  |  |
+| Role user group map | `company-config/role-user-group-map` | `ROLEGROUPS` | Get, Get Many |  | `key`, `id`, `audit.modifiedDateTime`, `href` |  |  |
+| Role user map | `company-config/role-user-map` | `ROLEUSERS` | Get, Get Many |  | `key`, `id`, `audit.modifiedDateTime`, `href` |  |  |
+| Sandbox | `company-config/sandbox` | `SANDBOX` | Get, Get Many, Create, Update, Delete | `refresh` | `key`, `id`, `name`, `state`, `expirationDate`, `audit.modifiedDateTime`, `href` | `name` |  |
+| Transaction currency | `company-config/txn-currency` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `audit.modifiedDateTime`, `href` | `currencyFormat`, `currencyType`, `id` |  |
+| User | `company-config/user` | `USERINFO` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `status`, `audit.modifiedDateTime`, `href` | `accountEmail`, `contact`, `id` |  |
+| User group | `company-config/user-group` | `USERGROUP` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `description`, `audit.modifiedDateTime`, `href` | `description`, `id` |  |
+| User group member | `company-config/user-group-member` | `MEMBERUGROUP` | Get, Get Many, Create, Delete |  | `key`, `id`, `audit.modifiedDateTime`, `href` | `user`, `userGroup` |  |
 
 ## Consolidation
 
 Resource: `consolidation`. Objects: 11.
 
-| Object | Path | XML name | Operations | Actions | Default fields | Required |
-| --- | --- | --- | --- | --- | --- | --- |
-| Consolidation adjustment journal | `consolidation/adjustment-journal` | `GCBOOKADJJOURNAL` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `audit.modifiedDateTime`, `href` | `consolidationBookId`, `glJournal`, `userDefinedBookType` |
-| Consolidation book | `consolidation/book` | `GCBOOK` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `description`, `status`, `audit.modifiedDateTime`, `href` | `accountingMethod`, `bookJournal`, `description`, `elimination`, `id`, `statisticalJournal` |
-| Consolidation elimination account | `consolidation/elimination-account` | `GCBOOKELIMACCOUNT` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `audit.modifiedDateTime`, `href` | `consolidationBook`, `glAccount` |
-| Consolidation entity | `consolidation/entity` | `GCBOOKENTITY` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `audit.modifiedDateTime`, `href` | `consolidationBook`, `consolidationEntity` |
-| Consolidation override account | `consolidation/override-account` | `GCBOOKACCTRATETYPE` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `audit.modifiedDateTime`, `href` | `consolidationBook`, `exchangeRate`, `glAccount` |
-| Consolidation ownership entity | `consolidation/ownership-entity` | `GCOWNERSHIPSENTITY` | Get, Get Many, Delete |  | `key`, `id`, `audit.modifiedDateTime`, `href` |  |
-| Consolidation ownership structure | `consolidation/ownership-structure` | `GCOWNERSHIPSTRUCTURE` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `description`, `status`, `audit.modifiedDateTime`, `href` | `id` |
-| Consolidation ownership structure period | `consolidation/ownership-structure-period` | `GCOWNERSHIPSTRUCTUREDETAIL` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `status`, `state`, `audit.modifiedDateTime`, `href` | `fromPeriod`, `state` |
-| Consolidation ownership subsidiary entity | `consolidation/ownership-subsidiary-entity` | `GCOWNERSHIPCHILDENTITY` | Get, Get Many, Delete |  | `key`, `id`, `audit.modifiedDateTime`, `href` |  |
-| Consolidation run status | `consolidation/run-status` |  | Get, Get Many |  | `key`, `id`, `status`, `audit.modifiedDateTime`, `href` |  |
-| Consolidation time period | `consolidation/time-period` |  | Get, Get Many |  | `key`, `id`, `startDate`, `endDate`, `href` |  |
+| Object | Path | XML name | Operations | Actions | Default fields | Required | Lines |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Consolidation adjustment journal | `consolidation/adjustment-journal` | `GCBOOKADJJOURNAL` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `audit.modifiedDateTime`, `href` | `consolidationBookId`, `glJournal`, `userDefinedBookType` |  |
+| Consolidation book | `consolidation/book` | `GCBOOK` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `description`, `status`, `audit.modifiedDateTime`, `href` | `accountingMethod`, `bookJournal`, `description`, `elimination`, `id`, `statisticalJournal` |  |
+| Consolidation elimination account | `consolidation/elimination-account` | `GCBOOKELIMACCOUNT` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `audit.modifiedDateTime`, `href` | `consolidationBook`, `glAccount` |  |
+| Consolidation entity | `consolidation/entity` | `GCBOOKENTITY` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `audit.modifiedDateTime`, `href` | `consolidationBook`, `consolidationEntity` |  |
+| Consolidation override account | `consolidation/override-account` | `GCBOOKACCTRATETYPE` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `audit.modifiedDateTime`, `href` | `consolidationBook`, `exchangeRate`, `glAccount` |  |
+| Consolidation ownership entity | `consolidation/ownership-entity` | `GCOWNERSHIPSENTITY` | Get, Get Many, Delete |  | `key`, `id`, `audit.modifiedDateTime`, `href` |  |  |
+| Consolidation ownership structure | `consolidation/ownership-structure` | `GCOWNERSHIPSTRUCTURE` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `description`, `status`, `audit.modifiedDateTime`, `href` | `id` |  |
+| Consolidation ownership structure period | `consolidation/ownership-structure-period` | `GCOWNERSHIPSTRUCTUREDETAIL` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `status`, `state`, `audit.modifiedDateTime`, `href` | `fromPeriod`, `state` |  |
+| Consolidation ownership subsidiary entity | `consolidation/ownership-subsidiary-entity` | `GCOWNERSHIPCHILDENTITY` | Get, Get Many, Delete |  | `key`, `id`, `audit.modifiedDateTime`, `href` |  |  |
+| Consolidation run status | `consolidation/run-status` |  | Get, Get Many |  | `key`, `id`, `status`, `audit.modifiedDateTime`, `href` |  |  |
+| Consolidation time period | `consolidation/time-period` |  | Get, Get Many |  | `key`, `id`, `startDate`, `endDate`, `href` |  |  |
 
 ## Construction
 
 Resource: `construction`. Objects: 61.
 
-| Object | Path | XML name | Operations | Actions | Default fields | Required |
-| --- | --- | --- | --- | --- | --- | --- |
-| Accumulation type | `construction/accumulation-type` | `ACCUMULATIONTYPE` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `status`, `audit.modifiedDateTime`, `href` |  |
-| Advanced retainage step | `construction/advanced-retainage-step` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `lineNumber`, `audit.modifiedDateTime`, `href` |  |
-| AP releasable retainage | `construction/ap-releasable-retainage` |  | Get, Get Many |  | `key`, `id`, `lineNumber`, `href` |  |
-| AP retainage release | `construction/ap-retainage-release` | `APRETAINAGERELEASE` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `description`, `state`, `releaseDate`, `glPostingDate`, `audit.modifiedDateTime`, `href` | `description` |
-| AP retainage release line | `construction/ap-retainage-release-line` | `APRETAINAGERELEASEENTRY` | Get, Get Many |  | `key`, `id`, `audit.modifiedDateTime`, `href` |  |
-| AR releasable retainage | `construction/ar-releasable-retainage` |  | Get, Get Many |  | `key`, `id`, `lineNumber`, `href` |  |
-| AR retainage release | `construction/ar-retainage-release` | `ARRETAINAGERELEASE` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `description`, `state`, `releaseDate`, `glPostingDate`, `audit.modifiedDateTime`, `href` | `description` |
-| AR retainage release line | `construction/ar-retainage-release-line` | `ARRETAINAGERELEASEENTRY` | Get, Get Many |  | `key`, `id`, `audit.modifiedDateTime`, `href` |  |
-| Change request | `construction/change-request` | `CHANGEREQUEST` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `description`, `changeRequestDate`, `costEffectiveDate`, `priceEffectiveDate`, `totalCost`, `totalPrice`, `audit.modifiedDateTime`, `href` | `changeRequestDate`, `id`, `project` |
-| Change request line | `construction/change-request-line` | `CHANGEREQUESTENTRY` | Get, Get Many |  | `key`, `id`, `audit.modifiedDateTime`, `href` |  |
-| Change request status | `construction/change-request-status` | `CHANGEREQUESTSTATUS` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `status`, `audit.modifiedDateTime`, `href` | `id`, `workflowType` |
-| Change request type | `construction/change-request-type` | `CHANGEREQUESTTYPE` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `status`, `audit.modifiedDateTime`, `href` | `id` |
-| Compliance definition | `construction/compliance-definition` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `status`, `audit.modifiedDateTime`, `href` | `category`, `id`, `name`, `paymentNotification`, `validationRule` |
-| Compliance definition association | `construction/compliance-definition-association` |  | Get, Get Many |  | `key`, `id`, `audit.modifiedDateTime`, `href` |  |
-| Compliance record | `construction/compliance-record` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `status`, `amount`, `effectiveDate`, `expirationDate`, `receivedDate`, `policyNumber`, `referenceNumber`, `audit.modifiedDateTime`, `href` | `complianceType`, `name`, `vendor` |
-| Compliance type | `construction/compliance-type` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `status`, `audit.modifiedDateTime`, `href` | `complianceDefinition`, `complianceRecordIdSequence`, `id`, `name` |
-| Cost type | `construction/cost-type` | `COSTTYPE` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `status`, `audit.modifiedDateTime`, `href` | `name`, `project` |
-| Cost type observed percent completed | `construction/cost-type-observed-percent-completed` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `asOfDate`, `audit.modifiedDateTime`, `href` | `asOfDate`, `costType`, `percentComplete` |
-| Employee position | `construction/employee-position` | `EMPLOYEEPOSITION` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `status`, `audit.modifiedDateTime`, `href` | `id`, `name` |
-| Labor class | `construction/labor-class` | `LABORCLASS` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `status`, `audit.modifiedDateTime`, `href` | `id` |
-| Labor shift | `construction/labor-shift` | `LABORSHIFT` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `status`, `audit.modifiedDateTime`, `href` | `id` |
-| Labor union | `construction/labor-union` | `LABORUNION` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `status`, `audit.modifiedDateTime`, `href` | `id` |
-| Primary document AP bill | `construction/primary-document-accounts-payable-bill` |  | Get, Get Many |  | `key`, `id`, `href` |  |
-| Primary document AP payment | `construction/primary-document-accounts-payable-payment` |  | Get, Get Many |  | `key`, `id`, `href` |  |
-| Primary document detail | `construction/primary-document-detail` |  | Get, Get Many |  | `key`, `id`, `href` |  |
-| Primary document retainage release | `construction/primary-document-retainage-release` |  | Get, Get Many |  | `key`, `id`, `href` |  |
-| Primary document summary | `construction/primary-document-summary` |  | Get, Get Many |  | `key`, `id`, `href` |  |
-| Project billable expense | `construction/project-billable-expense` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `txnDate`, `glPostingDate`, `sourceExpenseRecordNumber`, `sourceDocumentLineNumber`, `audit.modifiedDateTime`, `href` | `expenseSource`, `expenseType` |
-| Project change order | `construction/project-change-order` | `PROJECTCHANGEORDER` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `description`, `status`, `state`, `projectChangeOrderDate`, `priceEffectiveDate`, `totalCost`, `totalPrice`, `audit.modifiedDateTime`, `href` | `item`, `priceEffectiveDate`, `project`, `projectChangeOrderDate` |
-| Project contract | `construction/project-contract` | `PROJECTCONTRACT` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `status`, `contractDate`, `audit.modifiedDateTime`, `href` | `contractDate`, `customer`, `name`, `project` |
-| Project contract billing invoice detail | `construction/project-contract-billing-invoice-detail` |  | Get, Get Many |  | `key`, `id`, `externalReferenceNumber`, `internalReferenceNumber`, `audit.modifiedDateTime`, `href` |  |
-| Project contract billing invoice summary | `construction/project-contract-billing-invoice-summary` |  | Get, Get Many |  | `key`, `id`, `billingThroughDate`, `billingApplicationNumber`, `audit.modifiedDateTime`, `href` |  |
-| Project contract line | `construction/project-contract-line` | `PROJECTCONTRACTLINE` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `status`, `contractLineDate`, `audit.modifiedDateTime`, `href` | `id` |
-| Project contract line entry | `construction/project-contract-line-entry` | `PROJECTCONTRACTLINEENTRY` | Get, Get Many, Delete |  | `key`, `id`, `priceEffectiveDate`, `audit.modifiedDateTime`, `href` |  |
-| Project contract line task map | `construction/project-contract-line-task-map` |  | Get, Get Many, Create, Delete |  | `key`, `id`, `audit.modifiedDateTime`, `href` | `projectContractLine`, `task` |
-| Project contract type | `construction/project-contract-type` | `PROJECTCONTRACTTYPE` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `status`, `audit.modifiedDateTime`, `href` | `id` |
-| Project estimate | `construction/project-estimate` | `PJESTIMATE` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `description`, `status`, `currency`, `estimateDate`, `totalEstimateAmount`, `audit.modifiedDateTime`, `href` | `id`, `project` |
-| Project estimate line | `construction/project-estimate-line` | `PJESTIMATEENTRY` | Get, Get Many |  | `key`, `id`, `amount`, `currency`, `effectiveDate`, `lineNumber`, `audit.modifiedDateTime`, `href` |  |
-| Project estimate type | `construction/project-estimate-type` | `PJESTIMATETYPE` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `status`, `audit.modifiedDateTime`, `href` | `id` |
-| Project expense | `construction/project-expense` |  | Get, Get Many |  | `key`, `id`, `txnDate`, `glPostingDate`, `sourceDocumentLineNumber`, `href` |  |
-| Property lease | `construction/property-lease` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `status`, `startDate`, `endDate`, `moveInDate`, `noticeTerminationDate`, `intendedMoveOutDate`, `actualMoveOutDate`, `audit.modifiedDateTime`, `href` | `id`, `name` |
-| Property lease business category | `construction/property-lease-business-category` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `status`, `audit.modifiedDateTime`, `href` | `id` |
-| Property lease state | `construction/property-lease-state` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `status`, `audit.modifiedDateTime`, `href` | `id` |
-| Property lease tenant | `construction/property-lease-tenant` |  | Get, Get Many |  | `key`, `id`, `audit.modifiedDateTime`, `href` |  |
-| Property lease termination reason | `construction/property-lease-termination-reason` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `status`, `audit.modifiedDateTime`, `href` | `id` |
-| Property lease type | `construction/property-lease-type` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `status`, `audit.modifiedDateTime`, `href` | `id` |
-| Property lease unit | `construction/property-lease-unit` |  | Get, Get Many |  | `key`, `id`, `moveInDate`, `audit.modifiedDateTime`, `href` |  |
-| Rate table | `construction/rate-table` | `RATETABLE` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `status`, `audit.modifiedDateTime` | `id`, `name` |
-| Rate table accounts payable line | `construction/rate-table-accounts-payable-line` | `RATETABLEAPENTRY` | Get, Get Many |  | `key`, `id`, `description`, `startDate`, `lineNumber`, `audit.modifiedDateTime`, `href` |  |
-| Rate table credit card line | `construction/rate-table-credit-card-line` | `RATETABLECCENTRY` | Get, Get Many |  | `key`, `id`, `description`, `startDate`, `lineNumber`, `audit.modifiedDateTime`, `href` |  |
-| Rate table employee expense line | `construction/rate-table-employee-expense-line` | `RATETABLEEXPENSEENTRY` | Get, Get Many |  | `key`, `id`, `description`, `startDate`, `lineNumber`, `audit.modifiedDateTime`, `href` |  |
-| Rate table journal line | `construction/rate-table-journal-line` | `RATETABLEGLENTRY` | Get, Get Many |  | `key`, `id`, `description`, `startDate`, `lineNumber`, `audit.modifiedDateTime`, `href` |  |
-| Rate table purchasing line | `construction/rate-table-purchasing-line` | `RATETABLEPOENTRY` | Get, Get Many |  | `key`, `id`, `description`, `startDate`, `lineNumber`, `audit.modifiedDateTime`, `href` |  |
-| Rate table timesheet line | `construction/rate-table-timesheet-line` | `RATETABLETSENTRY` | Get, Get Many |  | `key`, `id`, `description`, `startDate`, `lineNumber`, `audit.modifiedDateTime`, `href` |  |
-| Standard cost type | `construction/standard-cost-type` | `STANDARDCOSTTYPE` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `status`, `audit.modifiedDateTime`, `href` | `id`, `name` |
-| Standard task | `construction/standard-task` | `STANDARDTASK` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `status`, `audit.modifiedDateTime`, `href` | `id`, `name` |
-| Work order | `construction/work-order` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `status`, `workOrderDate`, `closedDate`, `audit.modifiedDateTime`, `href` | `id` |
-| Work order call type | `construction/work-order-call-type` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `status`, `audit.modifiedDateTime`, `href` | `id` |
-| Work order problem code | `construction/work-order-problem-code` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `status`, `audit.modifiedDateTime`, `href` | `id` |
-| Work order state | `construction/work-order-state` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `status`, `audit.modifiedDateTime`, `href` | `id` |
-| Work order type | `construction/work-order-type` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `status`, `audit.modifiedDateTime`, `href` | `id` |
+| Object | Path | XML name | Operations | Actions | Default fields | Required | Lines |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Accumulation type | `construction/accumulation-type` | `ACCUMULATIONTYPE` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `status`, `audit.modifiedDateTime`, `href` |  |  |
+| Advanced retainage step | `construction/advanced-retainage-step` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `lineNumber`, `audit.modifiedDateTime`, `href` |  |  |
+| AP releasable retainage | `construction/ap-releasable-retainage` |  | Get, Get Many |  | `key`, `id`, `lineNumber`, `href` |  |  |
+| AP retainage release | `construction/ap-retainage-release` | `APRETAINAGERELEASE` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `description`, `state`, `releaseDate`, `glPostingDate`, `audit.modifiedDateTime`, `href` | `description` | `apRetainageReleaseLines` (`construction/ap-retainage-release-line`) |
+| AP retainage release line | `construction/ap-retainage-release-line` | `APRETAINAGERELEASEENTRY` | Get, Get Many |  | `key`, `id`, `audit.modifiedDateTime`, `href` |  |  |
+| AR releasable retainage | `construction/ar-releasable-retainage` |  | Get, Get Many |  | `key`, `id`, `lineNumber`, `href` |  |  |
+| AR retainage release | `construction/ar-retainage-release` | `ARRETAINAGERELEASE` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `description`, `state`, `releaseDate`, `glPostingDate`, `audit.modifiedDateTime`, `href` | `description` | `arRetainageReleaseLines` (`construction/ar-retainage-release-line`) |
+| AR retainage release line | `construction/ar-retainage-release-line` | `ARRETAINAGERELEASEENTRY` | Get, Get Many |  | `key`, `id`, `audit.modifiedDateTime`, `href` |  |  |
+| Change request | `construction/change-request` | `CHANGEREQUEST` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `description`, `changeRequestDate`, `costEffectiveDate`, `priceEffectiveDate`, `totalCost`, `totalPrice`, `audit.modifiedDateTime`, `href` | `changeRequestDate`, `id`, `project` | `changeRequestLines` (`construction/change-request-line`) |
+| Change request line | `construction/change-request-line` | `CHANGEREQUESTENTRY` | Get, Get Many |  | `key`, `id`, `audit.modifiedDateTime`, `href` |  |  |
+| Change request status | `construction/change-request-status` | `CHANGEREQUESTSTATUS` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `status`, `audit.modifiedDateTime`, `href` | `id`, `workflowType` |  |
+| Change request type | `construction/change-request-type` | `CHANGEREQUESTTYPE` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `status`, `audit.modifiedDateTime`, `href` | `id` |  |
+| Compliance definition | `construction/compliance-definition` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `status`, `audit.modifiedDateTime`, `href` | `category`, `id`, `name`, `paymentNotification`, `validationRule` |  |
+| Compliance definition association | `construction/compliance-definition-association` |  | Get, Get Many |  | `key`, `id`, `audit.modifiedDateTime`, `href` |  |  |
+| Compliance record | `construction/compliance-record` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `status`, `amount`, `effectiveDate`, `expirationDate`, `receivedDate`, `policyNumber`, `referenceNumber`, `audit.modifiedDateTime`, `href` | `complianceType`, `name`, `vendor` |  |
+| Compliance type | `construction/compliance-type` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `status`, `audit.modifiedDateTime`, `href` | `complianceDefinition`, `complianceRecordIdSequence`, `id`, `name` |  |
+| Cost type | `construction/cost-type` | `COSTTYPE` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `status`, `audit.modifiedDateTime`, `href` | `name`, `project` |  |
+| Cost type observed percent completed | `construction/cost-type-observed-percent-completed` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `asOfDate`, `audit.modifiedDateTime`, `href` | `asOfDate`, `costType`, `percentComplete` |  |
+| Employee position | `construction/employee-position` | `EMPLOYEEPOSITION` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `status`, `audit.modifiedDateTime`, `href` | `id`, `name` |  |
+| Labor class | `construction/labor-class` | `LABORCLASS` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `status`, `audit.modifiedDateTime`, `href` | `id` |  |
+| Labor shift | `construction/labor-shift` | `LABORSHIFT` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `status`, `audit.modifiedDateTime`, `href` | `id` |  |
+| Labor union | `construction/labor-union` | `LABORUNION` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `status`, `audit.modifiedDateTime`, `href` | `id` |  |
+| Primary document AP bill | `construction/primary-document-accounts-payable-bill` |  | Get, Get Many |  | `key`, `id`, `href` |  |  |
+| Primary document AP payment | `construction/primary-document-accounts-payable-payment` |  | Get, Get Many |  | `key`, `id`, `href` |  |  |
+| Primary document detail | `construction/primary-document-detail` |  | Get, Get Many |  | `key`, `id`, `href` |  |  |
+| Primary document retainage release | `construction/primary-document-retainage-release` |  | Get, Get Many |  | `key`, `id`, `href` |  |  |
+| Primary document summary | `construction/primary-document-summary` |  | Get, Get Many |  | `key`, `id`, `href` |  |  |
+| Project billable expense | `construction/project-billable-expense` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `txnDate`, `glPostingDate`, `sourceExpenseRecordNumber`, `sourceDocumentLineNumber`, `audit.modifiedDateTime`, `href` | `expenseSource`, `expenseType` |  |
+| Project change order | `construction/project-change-order` | `PROJECTCHANGEORDER` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `description`, `status`, `state`, `projectChangeOrderDate`, `priceEffectiveDate`, `totalCost`, `totalPrice`, `audit.modifiedDateTime`, `href` | `item`, `priceEffectiveDate`, `project`, `projectChangeOrderDate` |  |
+| Project contract | `construction/project-contract` | `PROJECTCONTRACT` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `status`, `contractDate`, `audit.modifiedDateTime`, `href` | `contractDate`, `customer`, `name`, `project` |  |
+| Project contract billing invoice detail | `construction/project-contract-billing-invoice-detail` |  | Get, Get Many |  | `key`, `id`, `externalReferenceNumber`, `internalReferenceNumber`, `audit.modifiedDateTime`, `href` |  |  |
+| Project contract billing invoice summary | `construction/project-contract-billing-invoice-summary` |  | Get, Get Many |  | `key`, `id`, `billingThroughDate`, `billingApplicationNumber`, `audit.modifiedDateTime`, `href` |  |  |
+| Project contract line | `construction/project-contract-line` | `PROJECTCONTRACTLINE` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `status`, `contractLineDate`, `audit.modifiedDateTime`, `href` | `id` |  |
+| Project contract line entry | `construction/project-contract-line-entry` | `PROJECTCONTRACTLINEENTRY` | Get, Get Many, Delete |  | `key`, `id`, `priceEffectiveDate`, `audit.modifiedDateTime`, `href` |  |  |
+| Project contract line task map | `construction/project-contract-line-task-map` |  | Get, Get Many, Create, Delete |  | `key`, `id`, `audit.modifiedDateTime`, `href` | `projectContractLine`, `task` |  |
+| Project contract type | `construction/project-contract-type` | `PROJECTCONTRACTTYPE` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `status`, `audit.modifiedDateTime`, `href` | `id` |  |
+| Project estimate | `construction/project-estimate` | `PJESTIMATE` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `description`, `status`, `currency`, `estimateDate`, `totalEstimateAmount`, `audit.modifiedDateTime`, `href` | `id`, `project` | `projectEstimateLines` (`construction/project-estimate-line`) |
+| Project estimate line | `construction/project-estimate-line` | `PJESTIMATEENTRY` | Get, Get Many |  | `key`, `id`, `amount`, `currency`, `effectiveDate`, `lineNumber`, `audit.modifiedDateTime`, `href` |  |  |
+| Project estimate type | `construction/project-estimate-type` | `PJESTIMATETYPE` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `status`, `audit.modifiedDateTime`, `href` | `id` |  |
+| Project expense | `construction/project-expense` |  | Get, Get Many |  | `key`, `id`, `txnDate`, `glPostingDate`, `sourceDocumentLineNumber`, `href` |  |  |
+| Property lease | `construction/property-lease` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `status`, `startDate`, `endDate`, `moveInDate`, `noticeTerminationDate`, `intendedMoveOutDate`, `actualMoveOutDate`, `audit.modifiedDateTime`, `href` | `id`, `name` |  |
+| Property lease business category | `construction/property-lease-business-category` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `status`, `audit.modifiedDateTime`, `href` | `id` |  |
+| Property lease state | `construction/property-lease-state` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `status`, `audit.modifiedDateTime`, `href` | `id` |  |
+| Property lease tenant | `construction/property-lease-tenant` |  | Get, Get Many |  | `key`, `id`, `audit.modifiedDateTime`, `href` |  |  |
+| Property lease termination reason | `construction/property-lease-termination-reason` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `status`, `audit.modifiedDateTime`, `href` | `id` |  |
+| Property lease type | `construction/property-lease-type` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `status`, `audit.modifiedDateTime`, `href` | `id` |  |
+| Property lease unit | `construction/property-lease-unit` |  | Get, Get Many |  | `key`, `id`, `moveInDate`, `audit.modifiedDateTime`, `href` |  |  |
+| Rate table | `construction/rate-table` | `RATETABLE` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `status`, `audit.modifiedDateTime` | `id`, `name` |  |
+| Rate table accounts payable line | `construction/rate-table-accounts-payable-line` | `RATETABLEAPENTRY` | Get, Get Many |  | `key`, `id`, `description`, `startDate`, `lineNumber`, `audit.modifiedDateTime`, `href` |  |  |
+| Rate table credit card line | `construction/rate-table-credit-card-line` | `RATETABLECCENTRY` | Get, Get Many |  | `key`, `id`, `description`, `startDate`, `lineNumber`, `audit.modifiedDateTime`, `href` |  |  |
+| Rate table employee expense line | `construction/rate-table-employee-expense-line` | `RATETABLEEXPENSEENTRY` | Get, Get Many |  | `key`, `id`, `description`, `startDate`, `lineNumber`, `audit.modifiedDateTime`, `href` |  |  |
+| Rate table journal line | `construction/rate-table-journal-line` | `RATETABLEGLENTRY` | Get, Get Many |  | `key`, `id`, `description`, `startDate`, `lineNumber`, `audit.modifiedDateTime`, `href` |  |  |
+| Rate table purchasing line | `construction/rate-table-purchasing-line` | `RATETABLEPOENTRY` | Get, Get Many |  | `key`, `id`, `description`, `startDate`, `lineNumber`, `audit.modifiedDateTime`, `href` |  |  |
+| Rate table timesheet line | `construction/rate-table-timesheet-line` | `RATETABLETSENTRY` | Get, Get Many |  | `key`, `id`, `description`, `startDate`, `lineNumber`, `audit.modifiedDateTime`, `href` |  |  |
+| Standard cost type | `construction/standard-cost-type` | `STANDARDCOSTTYPE` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `status`, `audit.modifiedDateTime`, `href` | `id`, `name` |  |
+| Standard task | `construction/standard-task` | `STANDARDTASK` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `status`, `audit.modifiedDateTime`, `href` | `id`, `name` |  |
+| Work order | `construction/work-order` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `status`, `workOrderDate`, `closedDate`, `audit.modifiedDateTime`, `href` | `id` |  |
+| Work order call type | `construction/work-order-call-type` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `status`, `audit.modifiedDateTime`, `href` | `id` |  |
+| Work order problem code | `construction/work-order-problem-code` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `status`, `audit.modifiedDateTime`, `href` | `id` |  |
+| Work order state | `construction/work-order-state` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `status`, `audit.modifiedDateTime`, `href` | `id` |  |
+| Work order type | `construction/work-order-type` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `status`, `audit.modifiedDateTime`, `href` | `id` |  |
 
 ## Construction Forecasting
 
 Resource: `construction-forecasting`. Objects: 8.
 
-| Object | Path | XML name | Operations | Actions | Default fields | Required |
-| --- | --- | --- | --- | --- | --- | --- |
-| WIP forecast detail | `construction-forecasting/wip-forecast-detail` |  | Get, Get Many, Update |  | `key`, `id`, `href` |  |
-| WIP period | `construction-forecasting/wip-period` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `state`, `periodStartDate`, `periodEndDate`, `fiscalYearEndDate`, `audit.modifiedDateTime`, `href` | `assignedEntity`, `periodEndDate` |
-| WIP project | `construction-forecasting/wip-project` |  | Get, Get Many, Create, Update |  | `key`, `id`, `glPostedDate`, `periodEndDate`, `totalContractValue`, `totalGrossProfitEstimatedAtCompletion`, `audit.modifiedDateTime`, `href` | `project`, `wipPeriod` |
-| WIP project manager forecast | `construction-forecasting/wip-project-manager-forecast` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `periodEndDate`, `audit.modifiedDateTime`, `href` | `project`, `wipPeriod` |
-| WIP project setting | `construction-forecasting/wip-project-setting` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `costsCompleteDate`, `billingsCompleteDate`, `audit.modifiedDateTime`, `href` | `wipTargetProject` |
-| WIP setup | `construction-forecasting/wip-setup` |  | Get, Get Many, Create, Update |  | `key`, `id`, `audit.modifiedDateTime`, `href` | `autoCreateNextPeriod`, `reconciliationMethod` |
-| WIP setup account | `construction-forecasting/wip-setup-account` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `audit.modifiedDateTime`, `href` | `account`, `wipAccountType` |
-| WIP target project | `construction-forecasting/wip-target-project` |  | Get, Get Many, Update |  | `key`, `id`, `name`, `status`, `startDate`, `endDate`, `salesOrderNumber`, `purchaseOrderNumber`, `purchaseQuoteNumber`, `documentNumber`, `audit.modifiedDateTime`, `href` |  |
+| Object | Path | XML name | Operations | Actions | Default fields | Required | Lines |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| WIP forecast detail | `construction-forecasting/wip-forecast-detail` |  | Get, Get Many, Update |  | `key`, `id`, `href` |  |  |
+| WIP period | `construction-forecasting/wip-period` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `state`, `periodStartDate`, `periodEndDate`, `fiscalYearEndDate`, `audit.modifiedDateTime`, `href` | `assignedEntity`, `periodEndDate` |  |
+| WIP project | `construction-forecasting/wip-project` |  | Get, Get Many, Create, Update |  | `key`, `id`, `glPostedDate`, `periodEndDate`, `totalContractValue`, `totalGrossProfitEstimatedAtCompletion`, `audit.modifiedDateTime`, `href` | `project`, `wipPeriod` |  |
+| WIP project manager forecast | `construction-forecasting/wip-project-manager-forecast` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `periodEndDate`, `audit.modifiedDateTime`, `href` | `project`, `wipPeriod` |  |
+| WIP project setting | `construction-forecasting/wip-project-setting` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `costsCompleteDate`, `billingsCompleteDate`, `audit.modifiedDateTime`, `href` | `wipTargetProject` |  |
+| WIP setup | `construction-forecasting/wip-setup` |  | Get, Get Many, Create, Update |  | `key`, `id`, `audit.modifiedDateTime`, `href` | `autoCreateNextPeriod`, `reconciliationMethod` |  |
+| WIP setup account | `construction-forecasting/wip-setup-account` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `audit.modifiedDateTime`, `href` | `account`, `wipAccountType` |  |
+| WIP target project | `construction-forecasting/wip-target-project` |  | Get, Get Many, Update |  | `key`, `id`, `name`, `status`, `startDate`, `endDate`, `salesOrderNumber`, `purchaseOrderNumber`, `purchaseQuoteNumber`, `documentNumber`, `audit.modifiedDateTime`, `href` |  |  |
 
 ## Contracts and Revenue Management
 
 Resource: `contracts`. Objects: 35.
 
-| Object | Path | XML name | Operations | Actions | Default fields | Required |
-| --- | --- | --- | --- | --- | --- | --- |
-| Billing price list | `contracts/billing-price-list` | `CONTRACTPRICELIST` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `description`, `status`, `audit.modifiedDateTime`, `href` | `id` |
-| Billing price list entry | `contracts/billing-price-list-entry` | `CONTRACTITEMPRICELIST` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `status`, `audit.modifiedDateTime`, `href` | `billingPriceList`, `item`, `priceType`, `variableUnitDivisor` |
-| Billing price list entry line | `contracts/billing-price-list-entry-line` | `CONTRACTITEMPRICELISTENTRY` | Get, Get Many, Update, Delete |  | `key`, `id`, `startDate`, `audit.modifiedDateTime`, `href` |  |
-| Billing price list entry line tier | `contracts/billing-price-list-entry-line-tier` | `CONTRACTITEMPRCLSTENTYTIER` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `audit.modifiedDateTime`, `href` | `beginQuantity`, `tierRate` |
-| Billing schedule | `contracts/billing-schedule` | `CONTRACTBILLINGSCHEDULE` | Get, Get Many, Update |  | `key`, `id`, `status`, `estimateRevaluationDate`, `cancellationDate`, `audit.modifiedDateTime`, `href` |  |
-| Billing schedule line | `contracts/billing-schedule-line` | `CONTRACTBILLINGSCHEDULEENTRY` | Get, Get Many |  | `key`, `id`, `state`, `scheduledBillingDate`, `actualBillingDate`, `servicePeriodStartDate`, `servicePeriodEndDate`, `audit.modifiedDateTime`, `href` |  |
-| Billing template | `contracts/billing-template` | `CONTRACTBILLINGTETMPLATE` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `description`, `status`, `audit.modifiedDateTime`, `href` | `id` |
-| Billing template line | `contracts/billing-template-line` | `CONTRACTBILLINGTETMPLATEENTRY` | Get, Get Many |  | `key`, `id`, `status`, `audit.modifiedDateTime`, `href` |  |
-| Bulk action run summary | `contracts/bulk-action-run-summary` |  | Get, Get Many |  | `key`, `id`, `description`, `audit.modifiedDateTime`, `href` |  |
-| Compliance checklist | `contracts/compliance-checklist-task` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `completionDate`, `audit.modifiedDateTime`, `href` | `contractComplianceTask`, `contractKey` |
-| Compliance note | `contracts/compliance-note` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `status`, `audit.modifiedDateTime`, `href` | `contractKey`, `note` |
-| Compliance task | `contracts/compliance-task` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `status`, `taskNumber`, `audit.modifiedDateTime`, `href` | `name` |
-| Contract | `contracts/contract` | `CONTRACT` | Get, Get Many, Create, Update, Delete | `cancel`, `clear-all-mea`, `clear-last-active-mea`, `expire`, `hold-schedules`, `post`, `renew`, `resume-schedules`, `uncancel` | `key`, `id`, `name`, `status`, `state`, `startDate`, `endDate`, `cancellationDate`, `audit.modifiedDateTime`, `href` | `endDate`, `id`, `name`, `paymentTerm`, `startDate` |
-| Contract group | `contracts/contract-group` | `CONTRACTGROUP` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `audit.modifiedDateTime`, `href` | `id` |
-| Contract group member | `contracts/contract-group-member` |  | Get, Get Many |  | `key`, `id`, `audit.modifiedDateTime`, `href` |  |
-| Contract line | `contracts/contract-line` | `CONTRACTDETAIL` | Get, Get Many, Create, Update, Delete | `deliver`, `hold-schedules`, `post`, `reestimate`, `resume-schedules`, `revalue`, `uncancel` | `key`, `id`, `state`, `startDate`, `endDate`, `cancelationDate`, `deliveryDate`, `postingDate`, `audit.modifiedDateTime`, `href` | `billing`, `contract`, `dimensions`, `item` |
-| Contract renewal template | `contracts/contract-renewal-template` | `CONTRACTRENEWALMACRO` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `status`, `href` | `description`, `name` |
-| Contract transaction history | `contracts/contract-txn-history` |  | Get, Get Many |  | `key`, `id`, `amount`, `txnDate`, `audit.modifiedDateTime`, `href` |  |
-| Contract type | `contracts/contract-type` | `CONTRACTTYPE` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `description`, `status`, `audit.modifiedDateTime`, `href` | `id` |
-| Contract usage | `contracts/contract-usage` | `CONTRACTUSAGE` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `usageDate`, `servicePeriodStartDate`, `servicePeriodEndDate`, `audit.modifiedDateTime`, `href` | `contractLine`, `quantity`, `usageDate` |
-| Evergreen template | `contracts/evergreen-template` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `description`, `status`, `href` | `description`, `id` |
-| Expense | `contracts/expense` | `CONTRACTEXPENSE` | Get, Get Many, Create, Update, Delete | `hold-schedules`, `post`, `resume-schedules` | `key`, `id`, `state`, `postingDate`, `cancelationDate`, `lineNumber`, `audit.modifiedDateTime`, `href` | `contract`, `dimensions`, `item`, `postingDate`, `txnAmount` |
-| Expense schedule | `contracts/expense-schedule` | `CONTRACTEXPENSESCHEDULE` | Get, Get Many, Update |  | `key`, `id`, `status`, `cancellationDate`, `audit.modifiedDateTime`, `href` |  |
-| Expense schedule line | `contracts/expense-schedule-line` | `CONTRACTEXPENSESCHEDULEENTRY` | Get, Get Many | `post`, `unpost` | `key`, `id`, `state`, `scheduledPostingDate`, `actualPostingDate`, `audit.modifiedDateTime`, `href` |  |
-| Expense template | `contracts/expense-template` | `CONTRACTEXPENSETEMPLATE` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `description`, `status`, `audit.modifiedDateTime`, `href` | `id` |
-| Expense template line | `contracts/expense-template-line` | `CONTRACTEXPENSETEMPLATEENTRY` | Get, Get Many |  | `key`, `id`, `status`, `audit.modifiedDateTime`, `href` |  |
-| Historical schedule run | `contracts/historical-schedule-run` |  | Get, Get Many |  | `key`, `id`, `state`, `asOfDate`, `audit.modifiedDateTime`, `href` |  |
-| MEA allocation | `contracts/contract-mea-allocation` | `CONTRACTMEABUNDLE` | Get, Get Many, Create |  | `key`, `id`, `description`, `status`, `effectiveDate`, `audit.modifiedDateTime`, `href` | `applyToJournal1`, `applyToJournal2`, `contract`, `description`, `effectiveDate`, `id` |
-| MEA category | `contracts/mea-category` | `MEACATEGORY` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `description`, `status`, `audit.modifiedDateTime`, `href` | `id` |
-| MEA price list | `contracts/mea-price-list` | `CONTRACTMEAPRICELIST` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `description`, `status`, `audit.modifiedDateTime`, `href` | `id` |
-| MEA price list entry | `contracts/mea-price-list-entry` | `CONTRACTMEAITEMPRICELIST` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `status`, `audit.modifiedDateTime`, `href` | `currency`, `item`, `meaPriceList` |
-| MEA price list entry line | `contracts/mea-price-list-entry-line` | `CONTRACTMEAITEMPRICELISTENTRY` | Get, Get Many, Update, Delete |  | `key`, `id`, `startDate`, `audit.modifiedDateTime`, `href` |  |
-| Revenue schedule | `contracts/revenue-schedule` | `CONTRACTREVENUESCHEDULE` | Get, Get Many, Update |  | `key`, `id`, `status`, `estimateRevaluationDate`, `cancellationDate`, `audit.modifiedDateTime`, `href` |  |
-| Revenue schedule line | `contracts/revenue-schedule-line` | `CONTRACTREVENUESCHEDULEENTRY` | Get, Get Many | `post`, `unpost` | `key`, `id`, `state`, `actualPostingDate`, `scheduledPostingDate`, `derivedPostingDate`, `audit.modifiedDateTime`, `href` |  |
-| Revenue template | `contracts/revenue-template` | `CONTRACTREVENUETEMPLATE` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `description`, `status`, `audit.modifiedDateTime`, `href` | `id` |
+| Object | Path | XML name | Operations | Actions | Default fields | Required | Lines |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Billing price list | `contracts/billing-price-list` | `CONTRACTPRICELIST` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `description`, `status`, `audit.modifiedDateTime`, `href` | `id` |  |
+| Billing price list entry | `contracts/billing-price-list-entry` | `CONTRACTITEMPRICELIST` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `status`, `audit.modifiedDateTime`, `href` | `billingPriceList`, `item`, `priceType`, `variableUnitDivisor` | `lines` (`contracts/billing-price-list-entry-line`) |
+| Billing price list entry line | `contracts/billing-price-list-entry-line` | `CONTRACTITEMPRICELISTENTRY` | Get, Get Many, Update, Delete |  | `key`, `id`, `startDate`, `audit.modifiedDateTime`, `href` |  |  |
+| Billing price list entry line tier | `contracts/billing-price-list-entry-line-tier` | `CONTRACTITEMPRCLSTENTYTIER` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `audit.modifiedDateTime`, `href` | `beginQuantity`, `tierRate` |  |
+| Billing schedule | `contracts/billing-schedule` | `CONTRACTBILLINGSCHEDULE` | Get, Get Many, Update |  | `key`, `id`, `status`, `estimateRevaluationDate`, `cancellationDate`, `audit.modifiedDateTime`, `href` |  | `lines` (`contracts/billing-schedule-line`) |
+| Billing schedule line | `contracts/billing-schedule-line` | `CONTRACTBILLINGSCHEDULEENTRY` | Get, Get Many |  | `key`, `id`, `state`, `scheduledBillingDate`, `actualBillingDate`, `servicePeriodStartDate`, `servicePeriodEndDate`, `audit.modifiedDateTime`, `href` |  |  |
+| Billing template | `contracts/billing-template` | `CONTRACTBILLINGTETMPLATE` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `description`, `status`, `audit.modifiedDateTime`, `href` | `id` | `lines` (`contracts/billing-template-line`) |
+| Billing template line | `contracts/billing-template-line` | `CONTRACTBILLINGTETMPLATEENTRY` | Get, Get Many |  | `key`, `id`, `status`, `audit.modifiedDateTime`, `href` |  |  |
+| Bulk action run summary | `contracts/bulk-action-run-summary` |  | Get, Get Many |  | `key`, `id`, `description`, `audit.modifiedDateTime`, `href` |  |  |
+| Compliance checklist | `contracts/compliance-checklist-task` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `completionDate`, `audit.modifiedDateTime`, `href` | `contractComplianceTask`, `contractKey` |  |
+| Compliance note | `contracts/compliance-note` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `status`, `audit.modifiedDateTime`, `href` | `contractKey`, `note` |  |
+| Compliance task | `contracts/compliance-task` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `status`, `taskNumber`, `audit.modifiedDateTime`, `href` | `name` |  |
+| Contract | `contracts/contract` | `CONTRACT` | Get, Get Many, Create, Update, Delete | `cancel`, `clear-all-mea`, `clear-last-active-mea`, `expire`, `hold-schedules`, `post`, `renew`, `resume-schedules`, `uncancel` | `key`, `id`, `name`, `status`, `state`, `startDate`, `endDate`, `cancellationDate`, `audit.modifiedDateTime`, `href` | `endDate`, `id`, `name`, `paymentTerm`, `startDate` |  |
+| Contract group | `contracts/contract-group` | `CONTRACTGROUP` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `audit.modifiedDateTime`, `href` | `id` |  |
+| Contract group member | `contracts/contract-group-member` |  | Get, Get Many |  | `key`, `id`, `audit.modifiedDateTime`, `href` |  |  |
+| Contract line | `contracts/contract-line` | `CONTRACTDETAIL` | Get, Get Many, Create, Update, Delete | `deliver`, `hold-schedules`, `post`, `reestimate`, `resume-schedules`, `revalue`, `uncancel` | `key`, `id`, `state`, `startDate`, `endDate`, `cancelationDate`, `deliveryDate`, `postingDate`, `audit.modifiedDateTime`, `href` | `billing`, `contract`, `dimensions`, `item` |  |
+| Contract renewal template | `contracts/contract-renewal-template` | `CONTRACTRENEWALMACRO` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `status`, `href` | `description`, `name` |  |
+| Contract transaction history | `contracts/contract-txn-history` |  | Get, Get Many |  | `key`, `id`, `amount`, `txnDate`, `audit.modifiedDateTime`, `href` |  |  |
+| Contract type | `contracts/contract-type` | `CONTRACTTYPE` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `description`, `status`, `audit.modifiedDateTime`, `href` | `id` |  |
+| Contract usage | `contracts/contract-usage` | `CONTRACTUSAGE` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `usageDate`, `servicePeriodStartDate`, `servicePeriodEndDate`, `audit.modifiedDateTime`, `href` | `contractLine`, `quantity`, `usageDate` |  |
+| Evergreen template | `contracts/evergreen-template` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `description`, `status`, `href` | `description`, `id` |  |
+| Expense | `contracts/expense` | `CONTRACTEXPENSE` | Get, Get Many, Create, Update, Delete | `hold-schedules`, `post`, `resume-schedules` | `key`, `id`, `state`, `postingDate`, `cancelationDate`, `lineNumber`, `audit.modifiedDateTime`, `href` | `contract`, `dimensions`, `item`, `postingDate`, `txnAmount` |  |
+| Expense schedule | `contracts/expense-schedule` | `CONTRACTEXPENSESCHEDULE` | Get, Get Many, Update |  | `key`, `id`, `status`, `cancellationDate`, `audit.modifiedDateTime`, `href` |  | `expenseScheduleLines` (`contracts/expense-schedule-line`) |
+| Expense schedule line | `contracts/expense-schedule-line` | `CONTRACTEXPENSESCHEDULEENTRY` | Get, Get Many | `post`, `unpost` | `key`, `id`, `state`, `scheduledPostingDate`, `actualPostingDate`, `audit.modifiedDateTime`, `href` |  |  |
+| Expense template | `contracts/expense-template` | `CONTRACTEXPENSETEMPLATE` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `description`, `status`, `audit.modifiedDateTime`, `href` | `id` | `lines` (`contracts/expense-template-line`) |
+| Expense template line | `contracts/expense-template-line` | `CONTRACTEXPENSETEMPLATEENTRY` | Get, Get Many |  | `key`, `id`, `status`, `audit.modifiedDateTime`, `href` |  |  |
+| Historical schedule run | `contracts/historical-schedule-run` |  | Get, Get Many |  | `key`, `id`, `state`, `asOfDate`, `audit.modifiedDateTime`, `href` |  |  |
+| MEA allocation | `contracts/contract-mea-allocation` | `CONTRACTMEABUNDLE` | Get, Get Many, Create |  | `key`, `id`, `description`, `status`, `effectiveDate`, `audit.modifiedDateTime`, `href` | `applyToJournal1`, `applyToJournal2`, `contract`, `description`, `effectiveDate`, `id` |  |
+| MEA category | `contracts/mea-category` | `MEACATEGORY` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `description`, `status`, `audit.modifiedDateTime`, `href` | `id` |  |
+| MEA price list | `contracts/mea-price-list` | `CONTRACTMEAPRICELIST` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `description`, `status`, `audit.modifiedDateTime`, `href` | `id` |  |
+| MEA price list entry | `contracts/mea-price-list-entry` | `CONTRACTMEAITEMPRICELIST` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `status`, `audit.modifiedDateTime`, `href` | `currency`, `item`, `meaPriceList` | `lines` (`contracts/mea-price-list-entry-line`) |
+| MEA price list entry line | `contracts/mea-price-list-entry-line` | `CONTRACTMEAITEMPRICELISTENTRY` | Get, Get Many, Update, Delete |  | `key`, `id`, `startDate`, `audit.modifiedDateTime`, `href` |  |  |
+| Revenue schedule | `contracts/revenue-schedule` | `CONTRACTREVENUESCHEDULE` | Get, Get Many, Update |  | `key`, `id`, `status`, `estimateRevaluationDate`, `cancellationDate`, `audit.modifiedDateTime`, `href` |  | `revenueScheduleLines` (`contracts/revenue-schedule-line`) |
+| Revenue schedule line | `contracts/revenue-schedule-line` | `CONTRACTREVENUESCHEDULEENTRY` | Get, Get Many | `post`, `unpost` | `key`, `id`, `state`, `actualPostingDate`, `scheduledPostingDate`, `derivedPostingDate`, `audit.modifiedDateTime`, `href` |  |  |
+| Revenue template | `contracts/revenue-template` | `CONTRACTREVENUETEMPLATE` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `description`, `status`, `audit.modifiedDateTime`, `href` | `id` |  |
 
 ## Expenses
 
 Resource: `expenses`. Objects: 14.
 
-| Object | Path | XML name | Operations | Actions | Default fields | Required |
-| --- | --- | --- | --- | --- | --- | --- |
-| Electronic receipt | `expenses/electronic-receipt` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `description`, `state`, `currency`, `createdDate`, `totalAmount`, `receiptNumber`, `audit.modifiedDateTime`, `href` | `createdDate`, `employee` |
-| Electronic receipt line | `expenses/electronic-receipt-line` |  | Get, Get Many |  | `key`, `id`, `currency`, `state`, `entryDate`, `lineNumber`, `audit.modifiedDateTime`, `href` |  |
-| Employee expense | `expenses/employee-expense` | `EEXPENSE` | Get, Get Many, Create, Update, Delete | `recall`, `reverse` | `key`, `id`, `description`, `state`, `createdDate`, `expenseReportNumber`, `audit.modifiedDateTime` | `createdDate`, `employee`, `lines` |
-| Employee expense adjustment | `expenses/employee-expense-adjustment` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `description`, `state`, `createdDate`, `expenseAdjustmentReportNumber`, `audit.modifiedDateTime`, `href` |  |
-| Employee expense adjustment line | `expenses/employee-expense-adjustment-line` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `state`, `entryDate`, `totalSelected`, `totalPaid`, `lineNumber`, `audit.modifiedDateTime` |  |
-| Employee expense approval record | `expenses/employee-expense-approval-record` |  | Get, Get Many |  | `key`, `id`, `state`, `recordDate`, `href` |  |
-| Employee expense line | `expenses/employee-expense-line` | `EEXPENSEITEM` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `state`, `entryDate`, `totalSelected`, `totalPaid`, `lineNumber`, `audit.modifiedDateTime`, `href` | `txnAmount` |
-| Employee expense payment type | `expenses/employee-expense-payment-type` | `EXPENSEPAYMENTTYPE` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `description`, `status`, `audit.modifiedDateTime`, `href` | `id` |
-| Employee expense summary | `expenses/employee-expense-summary` | `EEBATCH` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `status`, `state`, `postingDate`, `totalAmount`, `href` | `name`, `postingDate` |
-| Employee expense tax entry | `expenses/employee-expense-tax-entry` |  | Get, Get Many |  | `key`, `id` |  |
-| Employee expense type | `expenses/employee-expense-type` | `EEACCOUNTLABEL` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `description`, `status`, `audit.modifiedDateTime`, `href` | `description`, `glAccount`, `id` |
-| Expense lines to approve | `expenses/expense-to-approve-line` |  | Get, Get Many |  | `key`, `id`, `state`, `entryDate`, `totalSelected`, `totalPaid`, `lineNumber`, `audit.modifiedDateTime` |  |
-| Expenses to approve | `expenses/expense-to-approve` |  | Get, Get Many |  | `key`, `id`, `description`, `state`, `createdDate`, `expenseReportNumber`, `audit.modifiedDateTime` |  |
-| Unit rate | `expenses/unit-rate` |  | Get, Get Many |  | `key`, `id`, `startDate`, `audit.modifiedDateTime`, `href` |  |
+| Object | Path | XML name | Operations | Actions | Default fields | Required | Lines |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Electronic receipt | `expenses/electronic-receipt` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `description`, `state`, `currency`, `createdDate`, `totalAmount`, `receiptNumber`, `audit.modifiedDateTime`, `href` | `createdDate`, `employee` | `lines` (`expenses/electronic-receipt-line`) |
+| Electronic receipt line | `expenses/electronic-receipt-line` |  | Get, Get Many |  | `key`, `id`, `currency`, `state`, `entryDate`, `lineNumber`, `audit.modifiedDateTime`, `href` |  |  |
+| Employee expense | `expenses/employee-expense` | `EEXPENSE` | Get, Get Many, Create, Update, Delete | `recall`, `reverse` | `key`, `id`, `description`, `state`, `createdDate`, `expenseReportNumber`, `audit.modifiedDateTime` | `createdDate`, `employee`, `lines` | `lines` (`expenses/employee-expense-line`) |
+| Employee expense adjustment | `expenses/employee-expense-adjustment` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `description`, `state`, `createdDate`, `expenseAdjustmentReportNumber`, `audit.modifiedDateTime`, `href` |  | `lines` (`expenses/employee-expense-adjustment-line`) |
+| Employee expense adjustment line | `expenses/employee-expense-adjustment-line` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `state`, `entryDate`, `totalSelected`, `totalPaid`, `lineNumber`, `audit.modifiedDateTime` |  |  |
+| Employee expense approval record | `expenses/employee-expense-approval-record` |  | Get, Get Many |  | `key`, `id`, `state`, `recordDate`, `href` |  |  |
+| Employee expense line | `expenses/employee-expense-line` | `EEXPENSEITEM` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `state`, `entryDate`, `totalSelected`, `totalPaid`, `lineNumber`, `audit.modifiedDateTime`, `href` | `txnAmount` |  |
+| Employee expense payment type | `expenses/employee-expense-payment-type` | `EXPENSEPAYMENTTYPE` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `description`, `status`, `audit.modifiedDateTime`, `href` | `id` |  |
+| Employee expense summary | `expenses/employee-expense-summary` | `EEBATCH` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `status`, `state`, `postingDate`, `totalAmount`, `href` | `name`, `postingDate` |  |
+| Employee expense tax entry | `expenses/employee-expense-tax-entry` |  | Get, Get Many |  | `key`, `id` |  |  |
+| Employee expense type | `expenses/employee-expense-type` | `EEACCOUNTLABEL` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `description`, `status`, `audit.modifiedDateTime`, `href` | `description`, `glAccount`, `id` |  |
+| Expense lines to approve | `expenses/expense-to-approve-line` |  | Get, Get Many |  | `key`, `id`, `state`, `entryDate`, `totalSelected`, `totalPaid`, `lineNumber`, `audit.modifiedDateTime` |  |  |
+| Expenses to approve | `expenses/expense-to-approve` |  | Get, Get Many |  | `key`, `id`, `description`, `state`, `createdDate`, `expenseReportNumber`, `audit.modifiedDateTime` |  | `lines` (`expenses/expense-to-approve-line`) |
+| Unit rate | `expenses/unit-rate` |  | Get, Get Many |  | `key`, `id`, `startDate`, `audit.modifiedDateTime`, `href` |  |  |
 
 ## Fixed Assets Management
 
 Resource: `fixed-assets`. Objects: 13.
 
-| Object | Path | XML name | Operations | Actions | Default fields | Required |
-| --- | --- | --- | --- | --- | --- | --- |
-| Asset | `fixed-assets/asset` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `status`, `state`, `inServiceDate`, `capitalizationDate`, `acquisitionDate`, `transferDate`, `splitDate`, `audit.modifiedDateTime`, `href` | `id`, `name` |
-| Asset classification | `fixed-assets/asset-classification` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `status`, `audit.modifiedDateTime`, `href` | `id`, `name` |
-| Asset depreciation rule | `fixed-assets/asset-depreciation-rule` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `audit.modifiedDateTime`, `href` | `asset.key`, `id` |
-| Classification depreciation rule | `fixed-assets/classification-depreciation-rule` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `audit.modifiedDateTime`, `href` | `classification.key`, `id` |
-| Depreciation method | `fixed-assets/depreciation-method` |  | Get, Get Many |  | `key`, `id`, `name`, `audit.modifiedDateTime`, `href` |  |
-| Depreciation schedule | `fixed-assets/depreciation-schedule` |  | Get, Get Many |  | `key`, `id`, `state`, `historicalLastPostedDate`, `totalAccumulatedDepreciationAmount`, `audit.modifiedDateTime`, `href` |  |
-| Depreciation schedule entry | `fixed-assets/depreciation-schedule-entry` |  | Get, Get Many |  | `key`, `id`, `state`, `scheduledPostingDate`, `actualPostingDate`, `audit.modifiedDateTime`, `href` |  |
-| Disposal | `fixed-assets/disposal` |  | Get, Get Many, Delete |  | `key`, `id`, `state`, `disposalDate`, `reversalDate`, `audit.modifiedDateTime`, `href` |  |
-| Disposal depreciation schedule map | `fixed-assets/disposal-depreciation-schedule-map` |  | Get, Get Many |  | `key`, `id`, `audit.modifiedDateTime`, `href` |  |
-| Setup | `fixed-assets/setup` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `goLiveDate`, `audit.modifiedDateTime`, `href` |  |
-| Setup posting rule | `fixed-assets/setup-posting-rule` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `audit.modifiedDateTime`, `href` | `id` |
-| Transfer history | `fixed-assets/transfer-history` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `state`, `transferDate`, `reversalDate`, `audit.modifiedDateTime`, `href` | `asset.key`, `transferDate` |
-| Transfer journal entry map | `fixed-assets/transfer-journal-entry-map` |  | Get, Get Many |  | `key`, `id`, `audit.modifiedDateTime`, `href` |  |
+| Object | Path | XML name | Operations | Actions | Default fields | Required | Lines |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Asset | `fixed-assets/asset` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `status`, `state`, `inServiceDate`, `capitalizationDate`, `acquisitionDate`, `transferDate`, `splitDate`, `audit.modifiedDateTime`, `href` | `id`, `name` |  |
+| Asset classification | `fixed-assets/asset-classification` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `status`, `audit.modifiedDateTime`, `href` | `id`, `name` |  |
+| Asset depreciation rule | `fixed-assets/asset-depreciation-rule` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `audit.modifiedDateTime`, `href` | `asset.key`, `id` |  |
+| Classification depreciation rule | `fixed-assets/classification-depreciation-rule` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `audit.modifiedDateTime`, `href` | `classification.key`, `id` |  |
+| Depreciation method | `fixed-assets/depreciation-method` |  | Get, Get Many |  | `key`, `id`, `name`, `audit.modifiedDateTime`, `href` |  |  |
+| Depreciation schedule | `fixed-assets/depreciation-schedule` |  | Get, Get Many |  | `key`, `id`, `state`, `historicalLastPostedDate`, `totalAccumulatedDepreciationAmount`, `audit.modifiedDateTime`, `href` |  |  |
+| Depreciation schedule entry | `fixed-assets/depreciation-schedule-entry` |  | Get, Get Many |  | `key`, `id`, `state`, `scheduledPostingDate`, `actualPostingDate`, `audit.modifiedDateTime`, `href` |  |  |
+| Disposal | `fixed-assets/disposal` |  | Get, Get Many, Delete |  | `key`, `id`, `state`, `disposalDate`, `reversalDate`, `audit.modifiedDateTime`, `href` |  |  |
+| Disposal depreciation schedule map | `fixed-assets/disposal-depreciation-schedule-map` |  | Get, Get Many |  | `key`, `id`, `audit.modifiedDateTime`, `href` |  |  |
+| Setup | `fixed-assets/setup` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `goLiveDate`, `audit.modifiedDateTime`, `href` |  |  |
+| Setup posting rule | `fixed-assets/setup-posting-rule` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `audit.modifiedDateTime`, `href` | `id` |  |
+| Transfer history | `fixed-assets/transfer-history` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `state`, `transferDate`, `reversalDate`, `audit.modifiedDateTime`, `href` | `asset.key`, `transferDate` |  |
+| Transfer journal entry map | `fixed-assets/transfer-journal-entry-map` |  | Get, Get Many |  | `key`, `id`, `audit.modifiedDateTime`, `href` |  |  |
 
 ## General Ledger
 
 Resource: `general-ledger`. Objects: 53.
 
-| Object | Path | XML name | Operations | Actions | Default fields | Required |
-| --- | --- | --- | --- | --- | --- | --- |
-| Account | `general-ledger/account` | `GLACCOUNT` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `status`, `audit.modifiedDateTime`, `href` | `id`, `name` |
-| Account allocation | `general-ledger/account-allocation` | `GLACCTALLOCATION` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `status`, `maxPostedJournalEntryDate`, `audit.modifiedDateTime`, `href` | `description`, `name` |
-| Account allocation basis | `general-ledger/account-allocation-basis` | `GLACCTALLOCATIONBASIS` | Get, Get Many, Update |  | `key`, `id`, `audit.modifiedDateTime`, `href` |  |
-| Account allocation group | `general-ledger/account-allocation-group` | `GLACCTALLOCATIONGRP` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `status`, `audit.modifiedDateTime`, `href` | `description`, `errorProcessingMethod`, `lines`, `name` |
-| Account allocation group member | `general-ledger/account-allocation-group-member` | `GLACCTALLOCATIONGRPMEMBER` | Get, Get Many |  | `key`, `id`, `status`, `audit.modifiedDateTime`, `href` |  |
-| Account allocation reversal | `general-ledger/account-allocation-reverse` | `GLACCTALLOCATIONREVERSE` | Get, Get Many, Update |  | `key`, `id`, `audit.modifiedDateTime`, `href` |  |
-| Account allocation run | `general-ledger/account-allocation-run` | `GLACCTALLOCATIONRUN` | Get, Get Many, Create, Delete | `restart` | `key`, `id`, `description`, `state`, `asOfDate`, `glPostingDate`, `audit.modifiedDateTime`, `href` | `asOfDate`, `email`, `glPostingDate` |
-| Account allocation source | `general-ledger/account-allocation-source` | `GLACCTALLOCATIONSOURCE` | Get, Get Many, Update |  | `key`, `id`, `currency`, `audit.modifiedDateTime`, `href` |  |
-| Account allocation target | `general-ledger/account-allocation-target` | `GLACCTALLOCATIONTARGET` | Get, Get Many, Update |  | `key`, `id`, `audit.modifiedDateTime`, `href` |  |
-| Account category | `general-ledger/account-category` |  | Get, Get Many |  | `key`, `id`, `href` |  |
-| Account group | `general-ledger/account-group` | `GLACCTGRP` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `title`, `audit.modifiedDateTime`, `href` | `id` |
-| Account group category member | `general-ledger/account-group-category-member` |  | Get, Get Many |  | `key`, `id`, `audit.modifiedDateTime`, `href` |  |
-| Account group hierarchy | `general-ledger/account-group-hierarchy` |  | Get, Get Many |  | `key`, `id`, `href` |  |
-| Account group map | `general-ledger/account-group-map` |  | Get, Get Many |  | `key`, `id`, `href` |  |
-| Account group member | `general-ledger/account-group-member` |  | Get, Get Many |  | `key`, `id`, `audit.modifiedDateTime`, `href` |  |
-| Account group purpose | `general-ledger/account-group-purpose` | `GLACCTGRPPURPOSE` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `status`, `audit.modifiedDateTime`, `href` | `id` |
-| Account name entity map | `general-ledger/account-name-entity-map` | `ACCTTITLEBYLOC` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `href` | `glAccount`, `location`, `name` |
-| Account range | `general-ledger/account-range` | `ACCTRANGE` | Get, Get Many |  | `key`, `id`, `audit.modifiedDateTime`, `href` |  |
-| Accounting sequence | `general-ledger/accounting-sequence` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `startDate`, `endDate`, `audit.modifiedDateTime`, `href` | `endDate`, `startDate` |
-| Accounting sequence line | `general-ledger/accounting-sequence-line` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `audit.modifiedDateTime`, `href` | `accountingSequence`, `documentSequence`, `gljournal` |
-| Adjustment journal | `general-ledger/adjustment-journal` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `status`, `audit.modifiedDateTime`, `href` | `id`, `name` |
-| Budget | `general-ledger/budget` | `GLBUDGETHEADER` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `description`, `status`, `currency`, `audit.modifiedDateTime`, `href` | `description`, `id` |
-| Budget detail | `general-ledger/budget-detail` | `GLBUDGETITEM` | Get, Get Many |  | `key`, `id`, `amount`, `audit.modifiedDateTime`, `href` |  |
-| Computation account group | `general-ledger/account-group-computation` |  | Get, Get Many |  | `key`, `id`, `audit.modifiedDateTime`, `href` |  |
-| Financial graph | `general-ledger/financial-graph` |  | Get, Get Many, Delete |  | `key`, `id`, `name`, `status`, `asOfDate`, `audit.modifiedDateTime`, `href` |  |
-| GAAP adjustment journal | `general-ledger/gaap-adjustment-journal` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `status`, `audit.modifiedDateTime`, `href` | `id`, `name` |
-| Journal | `general-ledger/journal` | `GLJOURNAL` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `status`, `audit.modifiedDateTime`, `href` | `id`, `name` |
-| Journal entry | `general-ledger/journal-entry` | `GLBATCH` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `description`, `state`, `postingDate`, `automaticReversalDate`, `reversedFromDate`, `txnNumber`, `referenceNumber`, `audit.modifiedDateTime`, `href` | `description`, `glJournal`, `lines`, `postingDate` |
-| Journal entry line | `general-ledger/journal-entry-line` | `GLENTRY` | Get, Get Many, Delete |  | `key`, `id`, `description`, `state`, `entryDate`, `lineNumber`, `audit.modifiedDateTime`, `href` |  |
-| Journal entry tax entry | `general-ledger/journal-entry-tax-entry` |  | Get, Get Many |  | `key`, `id` |  |
-| Journal entry transaction template | `general-ledger/journal-entry-txn-template` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `description`, `status`, `audit.modifiedDateTime`, `href` | `description`, `id`, `journal`, `lines` |
-| Journal entry transaction template line | `general-ledger/journal-entry-txn-template-line` |  | Get, Get Many, Delete |  | `key`, `id`, `status`, `href` |  |
-| Recurring account allocation | `general-ledger/recurring-account-allocation` | `RECURGLACCTALLOCATION` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `audit.modifiedDateTime`, `href` | `name` |
-| Recurring journal entry | `general-ledger/recurring-journal-entry` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `description`, `status`, `txnNumber`, `referenceNumber`, `audit.modifiedDateTime`, `href` | `description`, `glJournal`, `lines` |
-| Recurring journal entry line | `general-ledger/recurring-journal-entry-line` |  | Get, Get Many, Update, Delete |  | `key`, `id`, `lineNumber`, `audit.modifiedDateTime`, `href` |  |
-| Report audience | `general-ledger/report-audience` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `status`, `audit.modifiedDateTime`, `href` | `name` |
-| Report type | `general-ledger/report-type` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `status`, `audit.modifiedDateTime`, `href` | `name` |
-| Reporting account | `general-ledger/reporting-account` |  | Get, Get Many, Delete |  | `key`, `id`, `name`, `accountNumber`, `audit.modifiedDateTime`, `href` |  |
-| Reporting account map | `general-ledger/reporting-account-map` |  | Get, Get Many |  | `key`, `id`, `status`, `audit.modifiedDateTime`, `href` |  |
-| Reporting account set | `general-ledger/reporting-account-set` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `status`, `audit.modifiedDateTime`, `href` | `id` |
-| Reporting account set permission | `general-ledger/reporting-account-set-permission` |  | Get, Get Many, Delete |  | `key`, `id`, `audit.modifiedDateTime`, `href` |  |
-| Reporting category | `general-ledger/reporting-category` | `REPORTINGCATEGORY` | Get, Get Many |  | `key`, `id`, `status`, `audit.modifiedDateTime`, `href` |  |
-| Reporting period | `general-ledger/reporting-period` | `REPORTINGPERIOD` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `status`, `startDate`, `endDate`, `audit.modifiedDateTime`, `href` | `columnHeader1`, `id` |
-| Statistical account | `general-ledger/statistical-account` | `STATACCOUNT` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `status`, `audit.modifiedDateTime`, `href` | `id`, `name` |
-| Statistical adjustment journal | `general-ledger/statistical-adjustment-journal` | `STATADJJOURNAL` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `status`, `audit.modifiedDateTime`, `href` | `id`, `name` |
-| Statistical journal | `general-ledger/statistical-journal` | `STATJOURNAL` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `status`, `audit.modifiedDateTime`, `href` | `id`, `name` |
-| Statistical journal entry | `general-ledger/statistical-journal-entry` | `GLBATCH` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `description`, `state`, `postingDate`, `automaticReversalDate`, `reversedFromDate`, `txnNumber`, `sequenceNumber`, `audit.modifiedDateTime`, `href` | `description`, `lines`, `postingDate`, `statisticalJournal` |
-| Statistical journal entry line | `general-ledger/statistical-journal-entry-line` | `GLENTRY` | Get, Get Many |  | `key`, `id`, `description`, `state`, `entryDate`, `lineNumber`, `audit.modifiedDateTime`, `href` |  |
-| Tax adjustment journal | `general-ledger/tax-adjustment-journal` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `status`, `audit.modifiedDateTime`, `href` | `id`, `name` |
-| Transaction allocation template | `general-ledger/txn-allocation-template` | `ALLOCATION` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `description`, `status`, `documentNumber`, `audit.modifiedDateTime`, `href` | `id`, `lines` |
-| Transaction allocation template line | `general-ledger/txn-allocation-template-line` | `ALLOCATIONENTRY` | Get, Get Many |  | `key`, `id`, `lineNumber`, `audit.modifiedDateTime`, `href` |  |
-| User-defined book | `general-ledger/user-defined-book` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `description`, `status`, `audit.modifiedDateTime`, `href` | `description`, `id` |
-| User-defined journal | `general-ledger/user-defined-journal` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `status`, `audit.modifiedDateTime`, `href` | `id`, `name`, `userDefinedBook` |
+| Object | Path | XML name | Operations | Actions | Default fields | Required | Lines |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Account | `general-ledger/account` | `GLACCOUNT` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `status`, `audit.modifiedDateTime`, `href` | `id`, `name` |  |
+| Account allocation | `general-ledger/account-allocation` | `GLACCTALLOCATION` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `status`, `maxPostedJournalEntryDate`, `audit.modifiedDateTime`, `href` | `description`, `name` |  |
+| Account allocation basis | `general-ledger/account-allocation-basis` | `GLACCTALLOCATIONBASIS` | Get, Get Many, Update |  | `key`, `id`, `audit.modifiedDateTime`, `href` |  |  |
+| Account allocation group | `general-ledger/account-allocation-group` | `GLACCTALLOCATIONGRP` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `status`, `audit.modifiedDateTime`, `href` | `description`, `errorProcessingMethod`, `lines`, `name` | `lines` (`general-ledger/account-allocation-group-member`) |
+| Account allocation group member | `general-ledger/account-allocation-group-member` | `GLACCTALLOCATIONGRPMEMBER` | Get, Get Many |  | `key`, `id`, `status`, `audit.modifiedDateTime`, `href` |  |  |
+| Account allocation reversal | `general-ledger/account-allocation-reverse` | `GLACCTALLOCATIONREVERSE` | Get, Get Many, Update |  | `key`, `id`, `audit.modifiedDateTime`, `href` |  |  |
+| Account allocation run | `general-ledger/account-allocation-run` | `GLACCTALLOCATIONRUN` | Get, Get Many, Create, Delete | `restart` | `key`, `id`, `description`, `state`, `asOfDate`, `glPostingDate`, `audit.modifiedDateTime`, `href` | `asOfDate`, `email`, `glPostingDate` |  |
+| Account allocation source | `general-ledger/account-allocation-source` | `GLACCTALLOCATIONSOURCE` | Get, Get Many, Update |  | `key`, `id`, `currency`, `audit.modifiedDateTime`, `href` |  |  |
+| Account allocation target | `general-ledger/account-allocation-target` | `GLACCTALLOCATIONTARGET` | Get, Get Many, Update |  | `key`, `id`, `audit.modifiedDateTime`, `href` |  |  |
+| Account category | `general-ledger/account-category` |  | Get, Get Many |  | `key`, `id`, `href` |  |  |
+| Account group | `general-ledger/account-group` | `GLACCTGRP` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `title`, `audit.modifiedDateTime`, `href` | `id` |  |
+| Account group category member | `general-ledger/account-group-category-member` |  | Get, Get Many |  | `key`, `id`, `audit.modifiedDateTime`, `href` |  |  |
+| Account group hierarchy | `general-ledger/account-group-hierarchy` |  | Get, Get Many |  | `key`, `id`, `href` |  |  |
+| Account group map | `general-ledger/account-group-map` |  | Get, Get Many |  | `key`, `id`, `href` |  |  |
+| Account group member | `general-ledger/account-group-member` |  | Get, Get Many |  | `key`, `id`, `audit.modifiedDateTime`, `href` |  |  |
+| Account group purpose | `general-ledger/account-group-purpose` | `GLACCTGRPPURPOSE` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `status`, `audit.modifiedDateTime`, `href` | `id` |  |
+| Account name entity map | `general-ledger/account-name-entity-map` | `ACCTTITLEBYLOC` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `href` | `glAccount`, `location`, `name` |  |
+| Account range | `general-ledger/account-range` | `ACCTRANGE` | Get, Get Many |  | `key`, `id`, `audit.modifiedDateTime`, `href` |  |  |
+| Accounting sequence | `general-ledger/accounting-sequence` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `startDate`, `endDate`, `audit.modifiedDateTime`, `href` | `endDate`, `startDate` | `lines` (`general-ledger/accounting-sequence-line`) |
+| Accounting sequence line | `general-ledger/accounting-sequence-line` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `audit.modifiedDateTime`, `href` | `accountingSequence`, `documentSequence`, `gljournal` |  |
+| Adjustment journal | `general-ledger/adjustment-journal` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `status`, `audit.modifiedDateTime`, `href` | `id`, `name` |  |
+| Budget | `general-ledger/budget` | `GLBUDGETHEADER` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `description`, `status`, `currency`, `audit.modifiedDateTime`, `href` | `description`, `id` | `lines` (`general-ledger/budget-detail`) |
+| Budget detail | `general-ledger/budget-detail` | `GLBUDGETITEM` | Get, Get Many |  | `key`, `id`, `amount`, `audit.modifiedDateTime`, `href` |  |  |
+| Computation account group | `general-ledger/account-group-computation` |  | Get, Get Many |  | `key`, `id`, `audit.modifiedDateTime`, `href` |  |  |
+| Financial graph | `general-ledger/financial-graph` |  | Get, Get Many, Delete |  | `key`, `id`, `name`, `status`, `asOfDate`, `audit.modifiedDateTime`, `href` |  |  |
+| GAAP adjustment journal | `general-ledger/gaap-adjustment-journal` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `status`, `audit.modifiedDateTime`, `href` | `id`, `name` |  |
+| Journal | `general-ledger/journal` | `GLJOURNAL` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `status`, `audit.modifiedDateTime`, `href` | `id`, `name` |  |
+| Journal entry | `general-ledger/journal-entry` | `GLBATCH` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `description`, `state`, `postingDate`, `automaticReversalDate`, `reversedFromDate`, `txnNumber`, `referenceNumber`, `audit.modifiedDateTime`, `href` | `description`, `glJournal`, `lines`, `postingDate` | `lines` (`general-ledger/journal-entry-line`) |
+| Journal entry line | `general-ledger/journal-entry-line` | `GLENTRY` | Get, Get Many, Delete |  | `key`, `id`, `description`, `state`, `entryDate`, `lineNumber`, `audit.modifiedDateTime`, `href` |  |  |
+| Journal entry tax entry | `general-ledger/journal-entry-tax-entry` |  | Get, Get Many |  | `key`, `id` |  |  |
+| Journal entry transaction template | `general-ledger/journal-entry-txn-template` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `description`, `status`, `audit.modifiedDateTime`, `href` | `description`, `id`, `journal`, `lines` | `lines` (`general-ledger/journal-entry-txn-template-line`) |
+| Journal entry transaction template line | `general-ledger/journal-entry-txn-template-line` |  | Get, Get Many, Delete |  | `key`, `id`, `status`, `href` |  |  |
+| Recurring account allocation | `general-ledger/recurring-account-allocation` | `RECURGLACCTALLOCATION` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `audit.modifiedDateTime`, `href` | `name` |  |
+| Recurring journal entry | `general-ledger/recurring-journal-entry` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `description`, `status`, `txnNumber`, `referenceNumber`, `audit.modifiedDateTime`, `href` | `description`, `glJournal`, `lines` | `lines` (`general-ledger/recurring-journal-entry-line`) |
+| Recurring journal entry line | `general-ledger/recurring-journal-entry-line` |  | Get, Get Many, Update, Delete |  | `key`, `id`, `lineNumber`, `audit.modifiedDateTime`, `href` |  |  |
+| Report audience | `general-ledger/report-audience` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `status`, `audit.modifiedDateTime`, `href` | `name` |  |
+| Report type | `general-ledger/report-type` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `status`, `audit.modifiedDateTime`, `href` | `name` |  |
+| Reporting account | `general-ledger/reporting-account` |  | Get, Get Many, Delete |  | `key`, `id`, `name`, `accountNumber`, `audit.modifiedDateTime`, `href` |  |  |
+| Reporting account map | `general-ledger/reporting-account-map` |  | Get, Get Many |  | `key`, `id`, `status`, `audit.modifiedDateTime`, `href` |  |  |
+| Reporting account set | `general-ledger/reporting-account-set` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `status`, `audit.modifiedDateTime`, `href` | `id` |  |
+| Reporting account set permission | `general-ledger/reporting-account-set-permission` |  | Get, Get Many, Delete |  | `key`, `id`, `audit.modifiedDateTime`, `href` |  |  |
+| Reporting category | `general-ledger/reporting-category` | `REPORTINGCATEGORY` | Get, Get Many |  | `key`, `id`, `status`, `audit.modifiedDateTime`, `href` |  |  |
+| Reporting period | `general-ledger/reporting-period` | `REPORTINGPERIOD` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `status`, `startDate`, `endDate`, `audit.modifiedDateTime`, `href` | `columnHeader1`, `id` |  |
+| Statistical account | `general-ledger/statistical-account` | `STATACCOUNT` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `status`, `audit.modifiedDateTime`, `href` | `id`, `name` |  |
+| Statistical adjustment journal | `general-ledger/statistical-adjustment-journal` | `STATADJJOURNAL` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `status`, `audit.modifiedDateTime`, `href` | `id`, `name` |  |
+| Statistical journal | `general-ledger/statistical-journal` | `STATJOURNAL` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `status`, `audit.modifiedDateTime`, `href` | `id`, `name` |  |
+| Statistical journal entry | `general-ledger/statistical-journal-entry` | `GLBATCH` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `description`, `state`, `postingDate`, `automaticReversalDate`, `reversedFromDate`, `txnNumber`, `sequenceNumber`, `audit.modifiedDateTime`, `href` | `description`, `lines`, `postingDate`, `statisticalJournal` | `lines` (`general-ledger/statistical-journal-entry-line`) |
+| Statistical journal entry line | `general-ledger/statistical-journal-entry-line` | `GLENTRY` | Get, Get Many |  | `key`, `id`, `description`, `state`, `entryDate`, `lineNumber`, `audit.modifiedDateTime`, `href` |  |  |
+| Tax adjustment journal | `general-ledger/tax-adjustment-journal` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `status`, `audit.modifiedDateTime`, `href` | `id`, `name` |  |
+| Transaction allocation template | `general-ledger/txn-allocation-template` | `ALLOCATION` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `description`, `status`, `documentNumber`, `audit.modifiedDateTime`, `href` | `id`, `lines` | `lines` (`general-ledger/txn-allocation-template-line`) |
+| Transaction allocation template line | `general-ledger/txn-allocation-template-line` | `ALLOCATIONENTRY` | Get, Get Many |  | `key`, `id`, `lineNumber`, `audit.modifiedDateTime`, `href` |  |  |
+| User-defined book | `general-ledger/user-defined-book` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `description`, `status`, `audit.modifiedDateTime`, `href` | `description`, `id` |  |
+| User-defined journal | `general-ledger/user-defined-journal` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `status`, `audit.modifiedDateTime`, `href` | `id`, `name`, `userDefinedBook` |  |
 
 ## Inventory Control
 
 Resource: `inventory-control`. Objects: 55.
 
-| Object | Path | XML name | Operations | Actions | Default fields | Required |
-| --- | --- | --- | --- | --- | --- | --- |
-| Aisle | `inventory-control/aisle` | `AISLE` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `description`, `audit.modifiedDateTime`, `href` | `id` |
-| Bin | `inventory-control/bin` | `BIN` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `description`, `status`, `sequenceNumber`, `audit.modifiedDateTime`, `href` | `id` |
-| Bin face | `inventory-control/bin-face` | `BINFACE` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `description`, `audit.modifiedDateTime`, `href` | `id` |
-| Bin size | `inventory-control/bin-size` | `BINSIZE` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `description`, `audit.modifiedDateTime`, `href` | `id` |
-| Cycle count | `inventory-control/cycle-count` | `ICCYCLECOUNT` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `description`, `state`, `startDate`, `endDate`, `adjustmentDate`, `adjustmentPostDate`, `quantityOnHandLastUpdateDate`, `audit.modifiedDateTime`, `href` | `assignedTo`, `description`, `warehouse` |
-| Cycle count line | `inventory-control/cycle-count-line` | `ICCYCLECOUNTENTRY` | Get, Get Many, Delete |  | `key`, `id`, `audit.modifiedDateTime`, `href` |  |
-| Document line supplies detail | `inventory-control/document-line-supplies-detail` |  | Get, Get Many |  | `key`, `id`, `state`, `date`, `audit.modifiedDateTime`, `href` |  |
-| Inventory cycle | `inventory-control/cycle` | `INVENTORYCYCLE` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `description`, `status`, `audit.modifiedDateTime`, `href` | `id` |
-| Inventory document | `inventory-control/document` | `INVDOCUMENT` | Get, Get Many |  | `key`, `id`, `status`, `state`, `transactionDate`, `txnDate`, `total`, `totalInTxnCurrency`, `documentNumber`, `audit.modifiedDateTime`, `href` |  |
-| Inventory document history | `inventory-control/document-history` |  | Get, Get Many |  | `key`, `id`, `href` |  |
-| Inventory document line | `inventory-control/document-line` | `INVDOCUMENTENTRY` | Get, Get Many |  | `key`, `id`, `status`, `totalCost`, `lineNumber`, `audit.modifiedDateTime`, `href` |  |
-| Inventory document line detail | `inventory-control/document-line-detail` |  | Get, Get Many |  | `key`, `id`, `expirationDate`, `serialNumber`, `lotNumber`, `audit.modifiedDateTime`, `href` |  |
-| Inventory document subtotal | `inventory-control/document-subtotal` | `INVDOCUMENTSUBTOTALS` | Get, Get Many |  | `key`, `id`, `description`, `total`, `audit.modifiedDateTime`, `href` |  |
-| Inventory total | `inventory-control/total` | `INVTOTAL` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `status`, `href` | `id` |
-| Inventory transaction definition | `inventory-control/txn-definition` | `INVDOCUMENTPARAMS` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `description`, `status`, `audit.modifiedDateTime`, `href` | `id`, `status`, `templateType`, `workflowCategory` |
-| Inventory transaction definition COGS GL detail | `inventory-control/txn-definition-cogs-gl-detail` | `INVDOCUMENTPARINVGL` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `lineNumber`, `href` | `glAccount`, `inventoryTxnDefinition`, `txnType` |
-| Inventory transaction definition entity detail | `inventory-control/txn-definition-entity-detail` | `INVDOCUMENTPARENTITYPROPS` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `href` | `entity`, `inventoryTxnDefinition` |
-| Inventory transaction definition source | `inventory-control/txn-definition-source` | `INVDOCRECALLS` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `href` | `convertedFrom`, `inventoryTxnDefinition` |
-| Inventory transaction definition subtotal detail | `inventory-control/txn-definition-subtotal-detail` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `description`, `lineNumber`, `appliedToLineNumber`, `href` | `description`, `inventoryTxnDefinition`, `subtotalType`, `valueType` |
-| Inventory transaction definition total detail | `inventory-control/txn-definition-total-detail` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `href` | `inventoryTotal`, `inventoryTxnDefinition`, `maintainType`, `operation` |
-| Item | `inventory-control/item` | `ITEM` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `status`, `audit.modifiedDateTime`, `href` | `costMethod`, `id`, `itemType`, `name` |
-| Item cross reference | `inventory-control/item-cross-reference` | `ITEMCROSSREF` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `audit.modifiedDateTime`, `href` | `item`, `referenceType` |
-| Item GL group | `inventory-control/item-gl-group` | `ITEMGLGROUP` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `audit.modifiedDateTime`, `href` | `id` |
-| Item group | `inventory-control/item-group` | `ITEMGROUP` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `audit.modifiedDateTime`, `href` | `groupType`, `id`, `name` |
-| Item landed cost | `inventory-control/item-landed-cost` | `ITEMLANDEDCOST` | Get, Get Many |  | `key`, `id`, `href` |  |
-| Item vendor | `inventory-control/item-vendor` | `ITEMVENDOR` | Get, Get Many |  | `key`, `id`, `stockNumber`, `href` |  |
-| Item warehouse available inventory | `inventory-control/item-warehouse-available-inventory` |  | Get, Get Many |  | `key`, `id`, `expirationDate`, `serialNumber`, `lotNumber`, `href` |  |
-| Item warehouse inventory information | `inventory-control/item-warehouse-inventory` | `ITEMWAREHOUSEINFO` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `audit.modifiedDateTime`, `href` | `item`, `warehouse` |
-| Item warehouse standard cost | `inventory-control/item-warehouse-standard-cost` | `ITEMWAREHOUSESTDCOST` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `effectiveStartDate`, `audit.modifiedDateTime`, `href` | `effectiveStartDate`, `standardCost` |
-| Item warehouse vendor | `inventory-control/item-warehouse-vendor` | `ITEMWAREHOUSEVENDOR` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `stockNumber`, `href` | `vendor` |
-| Kit component | `inventory-control/kit-component` | `ITEMCOMPONENT` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `lineNumber`, `audit.modifiedDateTime`, `href` | `component`, `kit`, `numberOfUnits` |
-| Landed cost category | `inventory-control/landed-cost-category` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `status`, `href` | `distributionMethod`, `id`, `name` |
-| Lot category | `inventory-control/lot-category` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `href` | `id`, `name` |
-| Posting summary | `inventory-control/posting-summary` |  | Get, Get Many |  | `key`, `id`, `title`, `href` |  |
-| Price list | `inventory-control/price-list` | `INVPRICELIST` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `status`, `startDate`, `endDate`, `href` | `appliesTo`, `id` |
-| Price list entry | `inventory-control/price-list-entry` | `INVPRICELISTENTRY` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `status`, `currency`, `startDate`, `endDate`, `audit.modifiedDateTime`, `href` | `endDate`, `item`, `priceList`, `productLine`, `startDate`, `value`, `valueType` |
-| Product line | `inventory-control/product-line` | `PRODUCTLINE` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `description`, `status`, `audit.modifiedDateTime`, `href` | `id` |
-| Replenishment forecast | `inventory-control/replenishment-forecast` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `description`, `audit.modifiedDateTime`, `href` | `description`, `item` |
-| Replenishment forecast line | `inventory-control/replenishment-forecast-line` |  | Get, Get Many, Delete |  | `key`, `id`, `effectiveDate`, `audit.modifiedDateTime`, `href` |  |
-| Replenishment run | `inventory-control/replenishment-run` |  | Get, Get Many |  | `key`, `id`, `runDate`, `txnDate`, `audit.modifiedDateTime`, `href` |  |
-| Replenishment run line | `inventory-control/replenishment-run-line` |  | Get, Get Many |  | `key`, `id`, `href` |  |
-| Row | `inventory-control/row` | `ICROW` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `description`, `audit.modifiedDateTime`, `href` | `id` |
-| Serial mask | `inventory-control/serial-mask` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `href` | `id`, `length` |
-| Stockable kit document | `inventory-control/stockable-kit-document` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `status`, `state`, `transactionDate`, `total`, `totalInTxnCurrency`, `documentNumber`, `referenceNumber`, `audit.modifiedDateTime`, `href` | `transactionDate`, `txnDefinition` |
-| Stockable kit document line | `inventory-control/stockable-kit-document-line` |  | Get, Get Many |  | `key`, `id`, `status`, `lineNumber`, `audit.modifiedDateTime`, `href` |  |
-| Supplies document | `inventory-control/supplies-document` |  | Get, Get Many |  | `key`, `id`, `status`, `requestDate`, `requestedDeliveryDate`, `deliverByDate`, `cancelAfterDate`, `doNotShipBeforeDate`, `doNotShipAfterDate`, `audit.modifiedDateTime`, `href` |  |
-| Supplies document detail | `inventory-control/supplies-document-detail` |  | Get, Get Many |  | `key`, `id`, `state`, `date`, `audit.modifiedDateTime`, `href` |  |
-| Unit of measure group | `inventory-control/unit-of-measure-group` | `UOM` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `audit.modifiedDateTime`, `href` | `baseUnit`, `id` |
-| Units of measure | `inventory-control/unit-of-measure` | `UOMDETAIL` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `audit.modifiedDateTime`, `href` | `conversionFactor`, `id`, `parent` |
-| Valuation maintenance object | `inventory-control/valuation-maintenance` |  | Get, Get Many, Create, Delete |  | `key`, `id`, `name`, `state`, `audit.modifiedDateTime`, `href` | `name` |
-| Warehous | `inventory-control/warehouse` | `WAREHOUSE` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `status`, `audit.modifiedDateTime`, `href` | `id`, `location`, `name` |
-| Warehouse group | `inventory-control/warehouse-group` | `WAREHOUSEGROUP` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `audit.modifiedDateTime`, `href` | `groupType`, `id`, `name` |
-| Warehouse transfer | `inventory-control/warehouse-transfer` | `ICTRANSFER` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `description`, `transactionDate`, `outDate`, `inDate`, `referenceNumber`, `audit.modifiedDateTime`, `href` | `action`, `transactionDate`, `transferType` |
-| Warehouse transfer line | `inventory-control/warehouse-transfer-line` | `ICTRANSFERITEM` | Get, Get Many |  | `key`, `id`, `lineNumber`, `audit.modifiedDateTime`, `href` |  |
-| Zone | `inventory-control/zone` | `ZONE` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `description`, `audit.modifiedDateTime`, `href` | `id` |
+| Object | Path | XML name | Operations | Actions | Default fields | Required | Lines |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Aisle | `inventory-control/aisle` | `AISLE` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `description`, `audit.modifiedDateTime`, `href` | `id` |  |
+| Bin | `inventory-control/bin` | `BIN` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `description`, `status`, `sequenceNumber`, `audit.modifiedDateTime`, `href` | `id` |  |
+| Bin face | `inventory-control/bin-face` | `BINFACE` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `description`, `audit.modifiedDateTime`, `href` | `id` |  |
+| Bin size | `inventory-control/bin-size` | `BINSIZE` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `description`, `audit.modifiedDateTime`, `href` | `id` |  |
+| Cycle count | `inventory-control/cycle-count` | `ICCYCLECOUNT` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `description`, `state`, `startDate`, `endDate`, `adjustmentDate`, `adjustmentPostDate`, `quantityOnHandLastUpdateDate`, `audit.modifiedDateTime`, `href` | `assignedTo`, `description`, `warehouse` | `lines` (`inventory-control/cycle-count-line`) |
+| Cycle count line | `inventory-control/cycle-count-line` | `ICCYCLECOUNTENTRY` | Get, Get Many, Delete |  | `key`, `id`, `audit.modifiedDateTime`, `href` |  |  |
+| Document line supplies detail | `inventory-control/document-line-supplies-detail` |  | Get, Get Many |  | `key`, `id`, `state`, `date`, `audit.modifiedDateTime`, `href` |  |  |
+| Inventory cycle | `inventory-control/cycle` | `INVENTORYCYCLE` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `description`, `status`, `audit.modifiedDateTime`, `href` | `id` |  |
+| Inventory document | `inventory-control/document` | `INVDOCUMENT` | Get, Get Many |  | `key`, `id`, `status`, `state`, `transactionDate`, `txnDate`, `total`, `totalInTxnCurrency`, `documentNumber`, `audit.modifiedDateTime`, `href` |  | `lines` (`inventory-control/document-line`) |
+| Inventory document history | `inventory-control/document-history` |  | Get, Get Many |  | `key`, `id`, `href` |  |  |
+| Inventory document line | `inventory-control/document-line` | `INVDOCUMENTENTRY` | Get, Get Many |  | `key`, `id`, `status`, `totalCost`, `lineNumber`, `audit.modifiedDateTime`, `href` |  |  |
+| Inventory document line detail | `inventory-control/document-line-detail` |  | Get, Get Many |  | `key`, `id`, `expirationDate`, `serialNumber`, `lotNumber`, `audit.modifiedDateTime`, `href` |  |  |
+| Inventory document subtotal | `inventory-control/document-subtotal` | `INVDOCUMENTSUBTOTALS` | Get, Get Many |  | `key`, `id`, `description`, `total`, `audit.modifiedDateTime`, `href` |  |  |
+| Inventory total | `inventory-control/total` | `INVTOTAL` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `status`, `href` | `id` |  |
+| Inventory transaction definition | `inventory-control/txn-definition` | `INVDOCUMENTPARAMS` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `description`, `status`, `audit.modifiedDateTime`, `href` | `id`, `status`, `templateType`, `workflowCategory` |  |
+| Inventory transaction definition COGS GL detail | `inventory-control/txn-definition-cogs-gl-detail` | `INVDOCUMENTPARINVGL` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `lineNumber`, `href` | `glAccount`, `inventoryTxnDefinition`, `txnType` |  |
+| Inventory transaction definition entity detail | `inventory-control/txn-definition-entity-detail` | `INVDOCUMENTPARENTITYPROPS` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `href` | `entity`, `inventoryTxnDefinition` |  |
+| Inventory transaction definition source | `inventory-control/txn-definition-source` | `INVDOCRECALLS` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `href` | `convertedFrom`, `inventoryTxnDefinition` |  |
+| Inventory transaction definition subtotal detail | `inventory-control/txn-definition-subtotal-detail` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `description`, `lineNumber`, `appliedToLineNumber`, `href` | `description`, `inventoryTxnDefinition`, `subtotalType`, `valueType` |  |
+| Inventory transaction definition total detail | `inventory-control/txn-definition-total-detail` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `href` | `inventoryTotal`, `inventoryTxnDefinition`, `maintainType`, `operation` |  |
+| Item | `inventory-control/item` | `ITEM` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `status`, `audit.modifiedDateTime`, `href` | `costMethod`, `id`, `itemType`, `name` |  |
+| Item cross reference | `inventory-control/item-cross-reference` | `ITEMCROSSREF` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `audit.modifiedDateTime`, `href` | `item`, `referenceType` |  |
+| Item GL group | `inventory-control/item-gl-group` | `ITEMGLGROUP` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `audit.modifiedDateTime`, `href` | `id` |  |
+| Item group | `inventory-control/item-group` | `ITEMGROUP` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `audit.modifiedDateTime`, `href` | `groupType`, `id`, `name` |  |
+| Item landed cost | `inventory-control/item-landed-cost` | `ITEMLANDEDCOST` | Get, Get Many |  | `key`, `id`, `href` |  |  |
+| Item vendor | `inventory-control/item-vendor` | `ITEMVENDOR` | Get, Get Many |  | `key`, `id`, `stockNumber`, `href` |  |  |
+| Item warehouse available inventory | `inventory-control/item-warehouse-available-inventory` |  | Get, Get Many |  | `key`, `id`, `expirationDate`, `serialNumber`, `lotNumber`, `href` |  |  |
+| Item warehouse inventory information | `inventory-control/item-warehouse-inventory` | `ITEMWAREHOUSEINFO` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `audit.modifiedDateTime`, `href` | `item`, `warehouse` |  |
+| Item warehouse standard cost | `inventory-control/item-warehouse-standard-cost` | `ITEMWAREHOUSESTDCOST` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `effectiveStartDate`, `audit.modifiedDateTime`, `href` | `effectiveStartDate`, `standardCost` |  |
+| Item warehouse vendor | `inventory-control/item-warehouse-vendor` | `ITEMWAREHOUSEVENDOR` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `stockNumber`, `href` | `vendor` |  |
+| Kit component | `inventory-control/kit-component` | `ITEMCOMPONENT` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `lineNumber`, `audit.modifiedDateTime`, `href` | `component`, `kit`, `numberOfUnits` |  |
+| Landed cost category | `inventory-control/landed-cost-category` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `status`, `href` | `distributionMethod`, `id`, `name` |  |
+| Lot category | `inventory-control/lot-category` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `href` | `id`, `name` |  |
+| Posting summary | `inventory-control/posting-summary` |  | Get, Get Many |  | `key`, `id`, `title`, `href` |  |  |
+| Price list | `inventory-control/price-list` | `INVPRICELIST` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `status`, `startDate`, `endDate`, `href` | `appliesTo`, `id` |  |
+| Price list entry | `inventory-control/price-list-entry` | `INVPRICELISTENTRY` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `status`, `currency`, `startDate`, `endDate`, `audit.modifiedDateTime`, `href` | `endDate`, `item`, `priceList`, `productLine`, `startDate`, `value`, `valueType` |  |
+| Product line | `inventory-control/product-line` | `PRODUCTLINE` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `description`, `status`, `audit.modifiedDateTime`, `href` | `id` |  |
+| Replenishment forecast | `inventory-control/replenishment-forecast` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `description`, `audit.modifiedDateTime`, `href` | `description`, `item` | `lines` (`inventory-control/replenishment-forecast-line`) |
+| Replenishment forecast line | `inventory-control/replenishment-forecast-line` |  | Get, Get Many, Delete |  | `key`, `id`, `effectiveDate`, `audit.modifiedDateTime`, `href` |  |  |
+| Replenishment run | `inventory-control/replenishment-run` |  | Get, Get Many |  | `key`, `id`, `runDate`, `txnDate`, `audit.modifiedDateTime`, `href` |  | `lines` (`inventory-control/replenishment-run-line`) |
+| Replenishment run line | `inventory-control/replenishment-run-line` |  | Get, Get Many |  | `key`, `id`, `href` |  |  |
+| Row | `inventory-control/row` | `ICROW` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `description`, `audit.modifiedDateTime`, `href` | `id` |  |
+| Serial mask | `inventory-control/serial-mask` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `href` | `id`, `length` |  |
+| Stockable kit document | `inventory-control/stockable-kit-document` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `status`, `state`, `transactionDate`, `total`, `totalInTxnCurrency`, `documentNumber`, `referenceNumber`, `audit.modifiedDateTime`, `href` | `transactionDate`, `txnDefinition` | `lines` (`inventory-control/stockable-kit-document-line`) |
+| Stockable kit document line | `inventory-control/stockable-kit-document-line` |  | Get, Get Many |  | `key`, `id`, `status`, `lineNumber`, `audit.modifiedDateTime`, `href` |  |  |
+| Supplies document | `inventory-control/supplies-document` |  | Get, Get Many |  | `key`, `id`, `status`, `requestDate`, `requestedDeliveryDate`, `deliverByDate`, `cancelAfterDate`, `doNotShipBeforeDate`, `doNotShipAfterDate`, `audit.modifiedDateTime`, `href` |  |  |
+| Supplies document detail | `inventory-control/supplies-document-detail` |  | Get, Get Many |  | `key`, `id`, `state`, `date`, `audit.modifiedDateTime`, `href` |  |  |
+| Unit of measure group | `inventory-control/unit-of-measure-group` | `UOM` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `audit.modifiedDateTime`, `href` | `baseUnit`, `id` |  |
+| Units of measure | `inventory-control/unit-of-measure` | `UOMDETAIL` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `audit.modifiedDateTime`, `href` | `conversionFactor`, `id`, `parent` |  |
+| Valuation maintenance object | `inventory-control/valuation-maintenance` |  | Get, Get Many, Create, Delete |  | `key`, `id`, `name`, `state`, `audit.modifiedDateTime`, `href` | `name` |  |
+| Warehous | `inventory-control/warehouse` | `WAREHOUSE` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `status`, `audit.modifiedDateTime`, `href` | `id`, `location`, `name` |  |
+| Warehouse group | `inventory-control/warehouse-group` | `WAREHOUSEGROUP` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `audit.modifiedDateTime`, `href` | `groupType`, `id`, `name` |  |
+| Warehouse transfer | `inventory-control/warehouse-transfer` | `ICTRANSFER` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `description`, `transactionDate`, `outDate`, `inDate`, `referenceNumber`, `audit.modifiedDateTime`, `href` | `action`, `transactionDate`, `transferType` | `lines` (`inventory-control/warehouse-transfer-line`) |
+| Warehouse transfer line | `inventory-control/warehouse-transfer-line` | `ICTRANSFERITEM` | Get, Get Many |  | `key`, `id`, `lineNumber`, `audit.modifiedDateTime`, `href` |  |  |
+| Zone | `inventory-control/zone` | `ZONE` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `description`, `audit.modifiedDateTime`, `href` | `id` |  |
 
 ## Order Entry
 
 Resource: `order-entry`. Objects: 29.
 
-| Object | Path | XML name | Operations | Actions | Default fields | Required |
-| --- | --- | --- | --- | --- | --- | --- |
-| Accounts Receivable or direct GL account detail | `order-entry/txn-definition-ar-direct-gl-detail` | `SODOCUMENTPARPRGL` | Get, Get Many, Update, Delete |  | `key`, `id`, `status`, `lineNumber`, `href` |  |
-| Customer GL group | `order-entry/customer-gl-group` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `status`, `audit.modifiedDateTime`, `href` | `id` |
-| Document | `order-entry/document` | `SODOCUMENT` | Get, Get Many | `generate-pdf` | `key`, `id`, `status`, `state`, `txnDate`, `dueDate`, `postingDate`, `invoiceDate`, `shipByDate`, `audit.modifiedDateTime`, `href` |  |
-| Document configuration preference | `order-entry/document-configuration-preference` |  | Get, Get Many, Update |  | `key`, `id`, `audit.modifiedDateTime`, `href` |  |
-| Document history | `order-entry/document-history` | `DOCHISTORY` | Get, Get Many |  | `key`, `id`, `href` |  |
-| Document line | `order-entry/document-line` | `SODOCUMENTENTRY` | Get, Get Many |  | `key`, `id`, `status`, `revenueRecognitionStartDate`, `revenueRecognitionEndDate`, `requestedShippingDate`, `shipByDate`, `pickTicketPrintedDate`, `cancelAfterDate`, `audit.modifiedDateTime`, `href` |  |
-| Document line detail | `order-entry/document-line-detail` | `DOCUMENTENTRYTRACKDETAIL` | Get, Get Many |  | `key`, `id`, `expirationDate`, `serialNumber`, `lotNumber`, `audit.modifiedDateTime`, `href` |  |
-| Document line subtotal | `order-entry/document-line-subtotal` | `SODOCUMENTLINESUBTOTALS` | Get, Get Many |  | `key`, `id`, `description`, `status`, `total`, `href` |  |
-| Document subtotal | `order-entry/document-subtotal` | `SODOCUMENTSUBTOTALS` | Get, Get Many |  | `key`, `id`, `description`, `total`, `audit.modifiedDateTime`, `href` |  |
-| Price list | `order-entry/price-list` | `SOPRICELIST` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `status`, `startDate`, `endDate`, `href` | `id` |
-| Price list entry | `order-entry/price-list-entry` | `SOPRICELISTENTRY` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `status`, `currency`, `startDate`, `endDate`, `audit.modifiedDateTime`, `href` | `endDate`, `priceList`, `startDate`, `value`, `valueType` |
-| Price list entry tier | `order-entry/price-list-entry-tier` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `audit.modifiedDateTime`, `href` | `beginQuantity`, `priceListEntry`, `tierRangeRate` |
-| Price schedule | `order-entry/price-schedule` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `description`, `status`, `audit.modifiedDateTime`, `href` | `id` |
-| Recurring document | `order-entry/recurring-document` | `SORECURDOCUMENT` | Get, Get Many |  | `key`, `id`, `status`, `state`, `total`, `totalInTxnCurrency`, `referenceNumber`, `customerPONumber`, `audit.modifiedDateTime`, `href` |  |
-| Recurring document line | `order-entry/recurring-document-line` | `RECURSOTRANSITEM` | Get, Get Many, Delete |  | `key`, `id`, `status`, `currency`, `revenueRecognitionStartDate`, `revenueRecognitionEndDate`, `lineNumber`, `href` |  |
-| Recurring document subtotal | `order-entry/recurring-document-subtotal` | `SOSUBTOTALTEMPLATE` | Get, Get Many |  | `key`, `id`, `description`, `total`, `href` |  |
-| Recurring schedule | `order-entry/recurring-schedule` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `description`, `status`, `endDate`, `audit.modifiedDateTime`, `href` | `id`, `repeatBy`, `repeatInterval`, `startDateType` |
-| Renewal template | `order-entry/renewal-template` | `RENEWALMACRO` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `status`, `href` | `description`, `name` |
-| Subtotal template | `order-entry/subtotal-template` | `SOSUBTOTALTEMPLATE` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `audit.modifiedDateTime`, `href` | `id` |
-| Subtotal template line | `order-entry/subtotal-template-line` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `description`, `lineNumber`, `applyToLineNumber`, `href` | `description`, `glAccount`, `offsetGLAccount`, `subtotalTemplate`, `subtotalType`, `txnType`, `valueType` |
-| Transaction buy to order preference | `order-entry/txn-buy-to-order-preference` |  | Get, Get Many, Update, Delete |  | `key`, `id`, `status`, `audit.modifiedDateTime`, `href` |  |
-| Transaction definition | `order-entry/txn-definition` | `SODOCUMENTPARAMS` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `description`, `status`, `inheritDocumentNumber`, `audit.modifiedDateTime`, `href` | `id` |
-| Transaction definition additional GL detail | `order-entry/txn-definition-additional-gl-detail` | `SODOCUMENTPARADGL` | Get, Get Many, Update, Delete |  | `key`, `id`, `status`, `lineNumber`, `href` |  |
-| Transaction definition COGS detail | `order-entry/txn-definition-cogs-gl-detail` | `SODOCUMENTPARINVGL` | Get, Get Many, Update, Delete |  | `key`, `id`, `status`, `lineNumber`, `href` |  |
-| Transaction definition entity detail | `order-entry/txn-definition-entity-setting-detail` | `SODOCUMENTPARENTITYPROP` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `canInheritSourceDocumentNumber`, `audit.modifiedDateTime`, `href` | `entity`, `order-entry-txn-definition` |
-| Transaction definition inventory total detail | `order-entry/txn-definition-inventory-total-detail` | `SODOCUMENTPARTOTALS` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `href` | `inventoryTotal`, `maintainType`, `operation` |
-| Transaction definition source document detail | `order-entry/txn-definition-source-document-detail` | `SODOCRECALLS` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `href` | `sourceDocument` |
-| Transaction definition subtotal detail | `order-entry/txn-definition-subtotal-detail` | `SODOCUMENTPARSUBTOTAL` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `description`, `lineNumber`, `appliedToLineNumber`, `href` | `description`, `glAccount`, `id`, `offsetGLAccount`, `subtotalType`, `txnType`, `valueType` |
-| Transaction drop ship preference | `order-entry/txn-drop-ship-preference` |  | Get, Get Many, Update, Delete |  | `key`, `id`, `status`, `audit.modifiedDateTime`, `href` |  |
+| Object | Path | XML name | Operations | Actions | Default fields | Required | Lines |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Accounts Receivable or direct GL account detail | `order-entry/txn-definition-ar-direct-gl-detail` | `SODOCUMENTPARPRGL` | Get, Get Many, Update, Delete |  | `key`, `id`, `status`, `lineNumber`, `href` |  |  |
+| Customer GL group | `order-entry/customer-gl-group` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `status`, `audit.modifiedDateTime`, `href` | `id` |  |
+| Document | `order-entry/document` | `SODOCUMENT` | Get, Get Many | `generate-pdf` | `key`, `id`, `status`, `state`, `txnDate`, `dueDate`, `postingDate`, `invoiceDate`, `shipByDate`, `audit.modifiedDateTime`, `href` |  | `lines` (`order-entry/document-line`) |
+| Document configuration preference | `order-entry/document-configuration-preference` |  | Get, Get Many, Update |  | `key`, `id`, `audit.modifiedDateTime`, `href` |  |  |
+| Document history | `order-entry/document-history` | `DOCHISTORY` | Get, Get Many |  | `key`, `id`, `href` |  |  |
+| Document line | `order-entry/document-line` | `SODOCUMENTENTRY` | Get, Get Many |  | `key`, `id`, `status`, `revenueRecognitionStartDate`, `revenueRecognitionEndDate`, `requestedShippingDate`, `shipByDate`, `pickTicketPrintedDate`, `cancelAfterDate`, `audit.modifiedDateTime`, `href` |  |  |
+| Document line detail | `order-entry/document-line-detail` | `DOCUMENTENTRYTRACKDETAIL` | Get, Get Many |  | `key`, `id`, `expirationDate`, `serialNumber`, `lotNumber`, `audit.modifiedDateTime`, `href` |  |  |
+| Document line subtotal | `order-entry/document-line-subtotal` | `SODOCUMENTLINESUBTOTALS` | Get, Get Many |  | `key`, `id`, `description`, `status`, `total`, `href` |  |  |
+| Document subtotal | `order-entry/document-subtotal` | `SODOCUMENTSUBTOTALS` | Get, Get Many |  | `key`, `id`, `description`, `total`, `audit.modifiedDateTime`, `href` |  |  |
+| Price list | `order-entry/price-list` | `SOPRICELIST` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `status`, `startDate`, `endDate`, `href` | `id` |  |
+| Price list entry | `order-entry/price-list-entry` | `SOPRICELISTENTRY` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `status`, `currency`, `startDate`, `endDate`, `audit.modifiedDateTime`, `href` | `endDate`, `priceList`, `startDate`, `value`, `valueType` |  |
+| Price list entry tier | `order-entry/price-list-entry-tier` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `audit.modifiedDateTime`, `href` | `beginQuantity`, `priceListEntry`, `tierRangeRate` |  |
+| Price schedule | `order-entry/price-schedule` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `description`, `status`, `audit.modifiedDateTime`, `href` | `id` |  |
+| Recurring document | `order-entry/recurring-document` | `SORECURDOCUMENT` | Get, Get Many |  | `key`, `id`, `status`, `state`, `total`, `totalInTxnCurrency`, `referenceNumber`, `customerPONumber`, `audit.modifiedDateTime`, `href` |  | `lines` (`order-entry/recurring-document-line`) |
+| Recurring document line | `order-entry/recurring-document-line` | `RECURSOTRANSITEM` | Get, Get Many, Delete |  | `key`, `id`, `status`, `currency`, `revenueRecognitionStartDate`, `revenueRecognitionEndDate`, `lineNumber`, `href` |  |  |
+| Recurring document subtotal | `order-entry/recurring-document-subtotal` | `SOSUBTOTALTEMPLATE` | Get, Get Many |  | `key`, `id`, `description`, `total`, `href` |  |  |
+| Recurring schedule | `order-entry/recurring-schedule` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `description`, `status`, `endDate`, `audit.modifiedDateTime`, `href` | `id`, `repeatBy`, `repeatInterval`, `startDateType` |  |
+| Renewal template | `order-entry/renewal-template` | `RENEWALMACRO` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `status`, `href` | `description`, `name` |  |
+| Subtotal template | `order-entry/subtotal-template` | `SOSUBTOTALTEMPLATE` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `audit.modifiedDateTime`, `href` | `id` | `lines` (`order-entry/subtotal-template-line`) |
+| Subtotal template line | `order-entry/subtotal-template-line` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `description`, `lineNumber`, `applyToLineNumber`, `href` | `description`, `glAccount`, `offsetGLAccount`, `subtotalTemplate`, `subtotalType`, `txnType`, `valueType` |  |
+| Transaction buy to order preference | `order-entry/txn-buy-to-order-preference` |  | Get, Get Many, Update, Delete |  | `key`, `id`, `status`, `audit.modifiedDateTime`, `href` |  |  |
+| Transaction definition | `order-entry/txn-definition` | `SODOCUMENTPARAMS` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `description`, `status`, `inheritDocumentNumber`, `audit.modifiedDateTime`, `href` | `id` |  |
+| Transaction definition additional GL detail | `order-entry/txn-definition-additional-gl-detail` | `SODOCUMENTPARADGL` | Get, Get Many, Update, Delete |  | `key`, `id`, `status`, `lineNumber`, `href` |  |  |
+| Transaction definition COGS detail | `order-entry/txn-definition-cogs-gl-detail` | `SODOCUMENTPARINVGL` | Get, Get Many, Update, Delete |  | `key`, `id`, `status`, `lineNumber`, `href` |  |  |
+| Transaction definition entity detail | `order-entry/txn-definition-entity-setting-detail` | `SODOCUMENTPARENTITYPROP` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `canInheritSourceDocumentNumber`, `audit.modifiedDateTime`, `href` | `entity`, `order-entry-txn-definition` |  |
+| Transaction definition inventory total detail | `order-entry/txn-definition-inventory-total-detail` | `SODOCUMENTPARTOTALS` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `href` | `inventoryTotal`, `maintainType`, `operation` |  |
+| Transaction definition source document detail | `order-entry/txn-definition-source-document-detail` | `SODOCRECALLS` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `href` | `sourceDocument` |  |
+| Transaction definition subtotal detail | `order-entry/txn-definition-subtotal-detail` | `SODOCUMENTPARSUBTOTAL` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `description`, `lineNumber`, `appliedToLineNumber`, `href` | `description`, `glAccount`, `id`, `offsetGLAccount`, `subtotalType`, `txnType`, `valueType` |  |
+| Transaction drop ship preference | `order-entry/txn-drop-ship-preference` |  | Get, Get Many, Update, Delete |  | `key`, `id`, `status`, `audit.modifiedDateTime`, `href` |  |  |
 
 ## Project and Resource Management
 
 Resource: `projects`. Objects: 19.
 
-| Object | Path | XML name | Operations | Actions | Default fields | Required |
-| --- | --- | --- | --- | --- | --- | --- |
-| Employee out of office line | `projects/employee-out-of-office-line` | `OUTOFOFFICE` | Get, Get Many |  | `key`, `id`, `description`, `startDate`, `endDate`, `audit.modifiedDateTime`, `href` |  |
-| Employee out of office schedule | `projects/employee-out-of-office` | `EMPLOYEEOUTOFOFFICE` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `audit.modifiedDateTime`, `href` | `employee` |
-| Position skill | `projects/position-skill` | `POSITIONSKILL` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `description`, `status`, `audit.modifiedDateTime`, `href` | `id` |
-| Project | `projects/project` | `PROJECT` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `status`, `startDate`, `endDate`, `salesOrderNumber`, `purchaseOrderNumber`, `purchaseQuoteNumber`, `documentNumber`, `audit.modifiedDateTime` | `category`, `name` |
-| Project billing template | `projects/project-billing-template` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `status`, `href` | `description`, `name` |
-| Project billing template milestone | `projects/project-billing-template-milestone` |  | Get, Get Many |  | `key`, `id`, `description`, `href` |  |
-| Project group | `projects/project-group` | `PROJECTGROUP` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `audit.modifiedDateTime`, `href` | `id`, `name` |
-| Project group member | `projects/project-group-member` | `PROJECTGRPMEMBER` | Get, Get Many |  | `key`, `id`, `audit.modifiedDateTime`, `href` |  |
-| Project invoice run | `projects/invoice-run` |  | Get, Get Many |  | `key`, `id`, `description`, `state`, `href` |  |
-| Project observed percent completed | `projects/project-observed-percent-completed` | `OBSPCTCOMPLETEDPROJECT` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `asOfDate`, `audit.modifiedDateTime`, `href` | `asOfDate`, `percentComplete`, `project` |
-| Project resource | `projects/project-resource` | `PROJECTRESOURCES` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `description`, `startDate`, `audit.modifiedDateTime`, `href` | `project` |
-| Project status | `projects/project-status` | `PROJECTSTATUS` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `description`, `status`, `audit.modifiedDateTime`, `href` | `id` |
-| Project type | `projects/project-type` | `PROJECTTYPE` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `status`, `audit.modifiedDateTime`, `href` | `id` |
-| Task | `projects/task` | `TASK` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `audit.modifiedDateTime`, `href` | `name`, `project`, `taskStatus` |
-| Task group | `projects/task-group` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `audit.modifiedDateTime`, `href` | `id`, `name` |
-| Task observed percent completed | `projects/task-observed-percent-completed` | `OBSPCTCOMPLETEDTASK` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `asOfDate`, `audit.modifiedDateTime`, `href` | `asOfDate`, `percentComplete`, `task` |
-| Task resource | `projects/task-resource` | `TASKRESOURCES` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `description`, `audit.modifiedDateTime`, `href` | `employee`, `project` |
-| Transaction rule | `projects/txn-rule` | `TRANSACTIONRULE` | Get, Get Many, Delete |  | `key`, `id`, `description`, `status`, `audit.modifiedDateTime`, `href` |  |
-| Transaction rule detail | `projects/txn-rule-detail` | `TRANSACTIONRULEDETAIL` | Get, Get Many |  | `key`, `id`, `description`, `sequenceNumber`, `audit.modifiedDateTime`, `href` |  |
+| Object | Path | XML name | Operations | Actions | Default fields | Required | Lines |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Employee out of office line | `projects/employee-out-of-office-line` | `OUTOFOFFICE` | Get, Get Many |  | `key`, `id`, `description`, `startDate`, `endDate`, `audit.modifiedDateTime`, `href` |  |  |
+| Employee out of office schedule | `projects/employee-out-of-office` | `EMPLOYEEOUTOFOFFICE` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `audit.modifiedDateTime`, `href` | `employee` | `lines` (`projects/employee-out-of-office-line`) |
+| Position skill | `projects/position-skill` | `POSITIONSKILL` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `description`, `status`, `audit.modifiedDateTime`, `href` | `id` |  |
+| Project | `projects/project` | `PROJECT` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `status`, `startDate`, `endDate`, `salesOrderNumber`, `purchaseOrderNumber`, `purchaseQuoteNumber`, `documentNumber`, `audit.modifiedDateTime` | `category`, `name` |  |
+| Project billing template | `projects/project-billing-template` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `status`, `href` | `description`, `name` |  |
+| Project billing template milestone | `projects/project-billing-template-milestone` |  | Get, Get Many |  | `key`, `id`, `description`, `href` |  |  |
+| Project group | `projects/project-group` | `PROJECTGROUP` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `audit.modifiedDateTime`, `href` | `id`, `name` |  |
+| Project group member | `projects/project-group-member` | `PROJECTGRPMEMBER` | Get, Get Many |  | `key`, `id`, `audit.modifiedDateTime`, `href` |  |  |
+| Project invoice run | `projects/invoice-run` |  | Get, Get Many |  | `key`, `id`, `description`, `state`, `href` |  |  |
+| Project observed percent completed | `projects/project-observed-percent-completed` | `OBSPCTCOMPLETEDPROJECT` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `asOfDate`, `audit.modifiedDateTime`, `href` | `asOfDate`, `percentComplete`, `project` |  |
+| Project resource | `projects/project-resource` | `PROJECTRESOURCES` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `description`, `startDate`, `audit.modifiedDateTime`, `href` | `project` |  |
+| Project status | `projects/project-status` | `PROJECTSTATUS` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `description`, `status`, `audit.modifiedDateTime`, `href` | `id` |  |
+| Project type | `projects/project-type` | `PROJECTTYPE` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `status`, `audit.modifiedDateTime`, `href` | `id` |  |
+| Task | `projects/task` | `TASK` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `audit.modifiedDateTime`, `href` | `name`, `project`, `taskStatus` |  |
+| Task group | `projects/task-group` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `audit.modifiedDateTime`, `href` | `id`, `name` |  |
+| Task observed percent completed | `projects/task-observed-percent-completed` | `OBSPCTCOMPLETEDTASK` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `asOfDate`, `audit.modifiedDateTime`, `href` | `asOfDate`, `percentComplete`, `task` |  |
+| Task resource | `projects/task-resource` | `TASKRESOURCES` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `description`, `audit.modifiedDateTime`, `href` | `employee`, `project` |  |
+| Transaction rule | `projects/txn-rule` | `TRANSACTIONRULE` | Get, Get Many, Delete |  | `key`, `id`, `description`, `status`, `audit.modifiedDateTime`, `href` |  |  |
+| Transaction rule detail | `projects/txn-rule-detail` | `TRANSACTIONRULEDETAIL` | Get, Get Many |  | `key`, `id`, `description`, `sequenceNumber`, `audit.modifiedDateTime`, `href` |  |  |
 
 ## Purchasing
 
 Resource: `purchasing`. Objects: 27.
 
-| Object | Path | XML name | Operations | Actions | Default fields | Required |
-| --- | --- | --- | --- | --- | --- | --- |
-| Accounts Payable or direct GL account detail | `purchasing/txn-definition-ap-direct-gl-detail` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `status`, `lineNumber`, `href` | `txnType` |
-| Document | `purchasing/document` | `PODOCUMENT` | Get, Get Many | `approve`, `decline`, `submit` | `key`, `id`, `status`, `state`, `txnDate`, `dueDate`, `postingDate`, `cancelAfterDate`, `doNotShipBeforeDate`, `audit.modifiedDateTime`, `href` |  |
-| Document configuration preference | `purchasing/document-configuration-preference` |  | Get, Get Many, Update |  | `key`, `id`, `audit.modifiedDateTime`, `href` |  |
-| Document history | `purchasing/document-history` |  | Get, Get Many |  | `key`, `id`, `href` |  |
-| Document line | `purchasing/document-line` | `PODOCUMENTENTRY` | Get, Get Many |  | `key`, `id`, `status`, `requestedShippingDate`, `shipByDate`, `cancelAfterDate`, `doNotShipBeforeDate`, `doNotShipAfterDate`, `deliveryDueDate`, `audit.modifiedDateTime`, `href` |  |
-| Document line detail | `purchasing/document-line-detail` |  | Get, Get Many |  | `key`, `id`, `expirationDate`, `serialNumber`, `lotNumber`, `audit.modifiedDateTime`, `href` |  |
-| Document line subtotal | `purchasing/document-line-subtotal` | `PODOCUMENTLINESUBTOTALS` | Get, Get Many |  | `key`, `id`, `description`, `status`, `total`, `href` |  |
-| Document subtotal | `purchasing/document-subtotal` | `PODOCUMENTSUBTOTALS` | Get, Get Many |  | `key`, `id`, `description`, `total`, `audit.modifiedDateTime`, `href` |  |
-| Price list | `purchasing/price-list` | `POPRICELIST` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `status`, `startDate`, `endDate`, `href` | `id` |
-| Price list entry | `purchasing/price-list-entry` | `POPRICELISTENTRY` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `status`, `currency`, `startDate`, `endDate`, `audit.modifiedDateTime`, `href` | `endDate`, `priceList`, `startDate`, `value`, `valueType` |
-| Price schedule | `purchasing/price-schedule` | `POPRICESCHEDULE` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `description`, `status`, `audit.modifiedDateTime`, `href` | `id` |
-| Recurring document | `purchasing/recurring-document` |  | Get, Get Many |  | `key`, `id`, `status`, `state`, `total`, `totalInTxnCurrency`, `referenceNumber`, `vendorDocumentNumber`, `audit.modifiedDateTime`, `href` |  |
-| Recurring document line | `purchasing/recurring-document-line` |  | Get, Get Many, Delete |  | `key`, `id`, `status`, `currency`, `lineNumber`, `href` |  |
-| Recurring document subtotal | `purchasing/recurring-document-subtotal` |  | Get, Get Many |  | `key`, `id`, `description`, `total`, `href` |  |
-| Secondary vendor | `purchasing/secondary-vendor` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `audit.modifiedDateTime`, `href` | `name`, `primaryDocument`, `printAs` |
-| Subtotal template | `purchasing/subtotal-template` | `POSUBTOTALTEMPLATE` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `audit.modifiedDateTime`, `href` | `id` |
-| Subtotal template line | `purchasing/subtotal-template-line` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `description`, `lineNumber`, `applyToLineNumber`, `href` | `description`, `glAccount`, `offsetGLAccount`, `subtotalTemplate`, `subtotalType`, `txnType`, `valueType` |
-| Transaction automation preference | `purchasing/txn-automation-preference` |  | Get, Get Many, Update |  | `key`, `id`, `audit.modifiedDateTime`, `href` |  |
-| Transaction automation without match preference | `purchasing/txn-automation-without-match-preference` |  | Get, Get Many, Update |  | `key`, `id`, `audit.modifiedDateTime`, `href` |  |
-| Transaction definition | `purchasing/txn-definition` | `PODOCUMENTPARAMS` | Get, Get Many, Update, Delete |  | `key`, `id`, `description`, `status`, `inheritDocumentNumber`, `audit.modifiedDateTime`, `href` |  |
-| Transaction definition additional GL detail | `purchasing/txn-definition-additional-gl-detail` |  | Get, Get Many, Update, Delete |  | `key`, `id`, `status`, `lineNumber`, `href` |  |
-| Transaction definition entity detail | `purchasing/txn-definition-entity-setting-detail` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `canInheritSourceDocumentNumber`, `audit.modifiedDateTime`, `href` | `entity`, `purchasingTxnDefinition` |
-| Transaction definition inventory total detail | `purchasing/txn-definition-inventory-total-detail` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `href` | `inventoryTotal`, `maintainType`, `operation`, `purchasingTxnDefinition` |
-| Transaction definition source document detail | `purchasing/txn-definition-source-document-detail` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `href` | `purchasingTxnDefinition`, `sourceDocument` |
-| Transaction definition subtotal detail | `purchasing/txn-definition-subtotal-detail` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `description`, `lineNumber`, `appliedToLineNumber`, `href` | `description`, `purchasingTxnDefinition`, `subtotalType`, `valueType` |
-| Transaction match tolerance preference | `purchasing/txn-match-tolerance-preference` |  | Get, Get Many, Update |  | `key`, `id`, `audit.modifiedDateTime`, `href` |  |
-| Vendor GL group | `purchasing/vendor-gl-group` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `status`, `audit.modifiedDateTime`, `href` | `id` |
+| Object | Path | XML name | Operations | Actions | Default fields | Required | Lines |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Accounts Payable or direct GL account detail | `purchasing/txn-definition-ap-direct-gl-detail` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `status`, `lineNumber`, `href` | `txnType` |  |
+| Document | `purchasing/document` | `PODOCUMENT` | Get, Get Many | `approve`, `decline`, `submit` | `key`, `id`, `status`, `state`, `txnDate`, `dueDate`, `postingDate`, `cancelAfterDate`, `doNotShipBeforeDate`, `audit.modifiedDateTime`, `href` |  | `lines` (`purchasing/document-line`) |
+| Document configuration preference | `purchasing/document-configuration-preference` |  | Get, Get Many, Update |  | `key`, `id`, `audit.modifiedDateTime`, `href` |  |  |
+| Document history | `purchasing/document-history` |  | Get, Get Many |  | `key`, `id`, `href` |  |  |
+| Document line | `purchasing/document-line` | `PODOCUMENTENTRY` | Get, Get Many |  | `key`, `id`, `status`, `requestedShippingDate`, `shipByDate`, `cancelAfterDate`, `doNotShipBeforeDate`, `doNotShipAfterDate`, `deliveryDueDate`, `audit.modifiedDateTime`, `href` |  |  |
+| Document line detail | `purchasing/document-line-detail` |  | Get, Get Many |  | `key`, `id`, `expirationDate`, `serialNumber`, `lotNumber`, `audit.modifiedDateTime`, `href` |  |  |
+| Document line subtotal | `purchasing/document-line-subtotal` | `PODOCUMENTLINESUBTOTALS` | Get, Get Many |  | `key`, `id`, `description`, `status`, `total`, `href` |  |  |
+| Document subtotal | `purchasing/document-subtotal` | `PODOCUMENTSUBTOTALS` | Get, Get Many |  | `key`, `id`, `description`, `total`, `audit.modifiedDateTime`, `href` |  |  |
+| Price list | `purchasing/price-list` | `POPRICELIST` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `status`, `startDate`, `endDate`, `href` | `id` |  |
+| Price list entry | `purchasing/price-list-entry` | `POPRICELISTENTRY` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `status`, `currency`, `startDate`, `endDate`, `audit.modifiedDateTime`, `href` | `endDate`, `priceList`, `startDate`, `value`, `valueType` |  |
+| Price schedule | `purchasing/price-schedule` | `POPRICESCHEDULE` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `description`, `status`, `audit.modifiedDateTime`, `href` | `id` |  |
+| Recurring document | `purchasing/recurring-document` |  | Get, Get Many |  | `key`, `id`, `status`, `state`, `total`, `totalInTxnCurrency`, `referenceNumber`, `vendorDocumentNumber`, `audit.modifiedDateTime`, `href` |  | `lines` (`purchasing/recurring-document-line`) |
+| Recurring document line | `purchasing/recurring-document-line` |  | Get, Get Many, Delete |  | `key`, `id`, `status`, `currency`, `lineNumber`, `href` |  |  |
+| Recurring document subtotal | `purchasing/recurring-document-subtotal` |  | Get, Get Many |  | `key`, `id`, `description`, `total`, `href` |  |  |
+| Secondary vendor | `purchasing/secondary-vendor` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `audit.modifiedDateTime`, `href` | `name`, `primaryDocument`, `printAs` |  |
+| Subtotal template | `purchasing/subtotal-template` | `POSUBTOTALTEMPLATE` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `audit.modifiedDateTime`, `href` | `id` | `lines` (`purchasing/subtotal-template-line`) |
+| Subtotal template line | `purchasing/subtotal-template-line` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `description`, `lineNumber`, `applyToLineNumber`, `href` | `description`, `glAccount`, `offsetGLAccount`, `subtotalTemplate`, `subtotalType`, `txnType`, `valueType` |  |
+| Transaction automation preference | `purchasing/txn-automation-preference` |  | Get, Get Many, Update |  | `key`, `id`, `audit.modifiedDateTime`, `href` |  |  |
+| Transaction automation without match preference | `purchasing/txn-automation-without-match-preference` |  | Get, Get Many, Update |  | `key`, `id`, `audit.modifiedDateTime`, `href` |  |  |
+| Transaction definition | `purchasing/txn-definition` | `PODOCUMENTPARAMS` | Get, Get Many, Update, Delete |  | `key`, `id`, `description`, `status`, `inheritDocumentNumber`, `audit.modifiedDateTime`, `href` |  |  |
+| Transaction definition additional GL detail | `purchasing/txn-definition-additional-gl-detail` |  | Get, Get Many, Update, Delete |  | `key`, `id`, `status`, `lineNumber`, `href` |  |  |
+| Transaction definition entity detail | `purchasing/txn-definition-entity-setting-detail` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `canInheritSourceDocumentNumber`, `audit.modifiedDateTime`, `href` | `entity`, `purchasingTxnDefinition` |  |
+| Transaction definition inventory total detail | `purchasing/txn-definition-inventory-total-detail` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `href` | `inventoryTotal`, `maintainType`, `operation`, `purchasingTxnDefinition` |  |
+| Transaction definition source document detail | `purchasing/txn-definition-source-document-detail` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `href` | `purchasingTxnDefinition`, `sourceDocument` |  |
+| Transaction definition subtotal detail | `purchasing/txn-definition-subtotal-detail` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `description`, `lineNumber`, `appliedToLineNumber`, `href` | `description`, `purchasingTxnDefinition`, `subtotalType`, `valueType` |  |
+| Transaction match tolerance preference | `purchasing/txn-match-tolerance-preference` |  | Get, Get Many, Update |  | `key`, `id`, `audit.modifiedDateTime`, `href` |  |  |
+| Vendor GL group | `purchasing/vendor-gl-group` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `status`, `audit.modifiedDateTime`, `href` | `id` |  |
 
 ## Reports
 
 Resource: `reports`. Objects: 3.
 
-| Object | Path | XML name | Operations | Actions | Default fields | Required |
-| --- | --- | --- | --- | --- | --- | --- |
-| Interactive custom report | `reports/interactive-custom-report` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `status`, `audit.modifiedDateTime`, `href` | `name`, `reportingAreas` |
-| Stored report | `reports/stored-report` |  | Get, Get Many, Delete |  | `key`, `id`, `audit.modifiedDateTime`, `href` |  |
-| Stored report error record | `reports/stored-report-error-record` |  | Get, Get Many |  | `key`, `id`, `href` |  |
+| Object | Path | XML name | Operations | Actions | Default fields | Required | Lines |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Interactive custom report | `reports/interactive-custom-report` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `status`, `audit.modifiedDateTime`, `href` | `name`, `reportingAreas` |  |
+| Stored report | `reports/stored-report` |  | Get, Get Many, Delete |  | `key`, `id`, `audit.modifiedDateTime`, `href` |  |  |
+| Stored report error record | `reports/stored-report-error-record` |  | Get, Get Many |  | `key`, `id`, `href` |  |  |
 
 ## Tax
 
 Resource: `tax`. Objects: 15.
 
-| Object | Path | XML name | Operations | Actions | Default fields | Required |
-| --- | --- | --- | --- | --- | --- | --- |
-| Account label tax group | `tax/account-label-tax-group` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `audit.modifiedDateTime`, `href` | `id` |
-| Contact tax group | `tax/contact-tax-group` | `TAXGROUP` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `audit.modifiedDateTime`, `href` | `id` |
-| Item tax group | `tax/item-tax-group` | `ITEMTAXGROUP` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `audit.modifiedDateTime`, `href` | `id` |
-| Item tax group item map | `tax/item-tax-group-item-map` |  | Get, Get Many |  | `key`, `id`, `href` |  |
-| Order Entry tax detail | `tax/order-entry-tax-detail` | `SOTAXDETAIL` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `description`, `status`, `href` | `id` |
-| Order Entry tax schedule | `tax/order-entry-tax-schedule` | `SOTAXSCHEDULE` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `status`, `href` | `id` |
-| Order Entry tax schedule detail | `tax/order-entry-tax-schedule-detail` | `SOTAXSCHEDDETAILS` | Get, Get Many |  | `key`, `id`, `effectiveDate`, `href` |  |
-| Purchasing tax detail | `tax/purchasing-tax-detail` | `POTAXDETAIL` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `description`, `status`, `href` | `id` |
-| Purchasing tax schedule | `tax/purchasing-tax-schedule` | `POTAXSCHEDULE` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `status`, `href` | `id` |
-| Purchasing tax schedule detail | `tax/purchasing-tax-schedule-detail` | `POTAXSCHEDDETAILS` | Get, Get Many |  | `key`, `id`, `effectiveDate`, `href` |  |
-| Tax authority | `tax/tax-authority` | `TAXAUTHORITY` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `description`, `href` | `id` |
-| Tax detail | `tax/tax-detail` |  | Get, Get Many |  | `key`, `id`, `description`, `status`, `href` |  |
-| Tax record | `tax/tax-record` | `TAXRECORD` | Get, Get Many |  | `key`, `id`, `description`, `state`, `taxPointDate`, `glPostingDate`, `filingDate`, `audit.modifiedDateTime`, `href` |  |
-| Tax return | `tax/tax-return` | `TAXRETURN` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `submissionPeriodStartDate`, `submissionPeriodEndDate`, `submissionDate`, `reportingDateBasisEffectiveDate`, `bundleNumber`, `href` | `name`, `recipientEmail`, `taxId`, `taxSolution` |
-| Tax solution | `tax/tax-solution` | `TAXSOLUTION` | Get, Get Many, Delete |  | `key`, `id`, `description`, `status`, `taxSubmissionStartDate`, `taxSubmissionBasisEffectiveDate`, `href` |  |
+| Object | Path | XML name | Operations | Actions | Default fields | Required | Lines |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Account label tax group | `tax/account-label-tax-group` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `audit.modifiedDateTime`, `href` | `id` |  |
+| Contact tax group | `tax/contact-tax-group` | `TAXGROUP` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `audit.modifiedDateTime`, `href` | `id` |  |
+| Item tax group | `tax/item-tax-group` | `ITEMTAXGROUP` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `audit.modifiedDateTime`, `href` | `id` |  |
+| Item tax group item map | `tax/item-tax-group-item-map` |  | Get, Get Many |  | `key`, `id`, `href` |  |  |
+| Order Entry tax detail | `tax/order-entry-tax-detail` | `SOTAXDETAIL` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `description`, `status`, `href` | `id` |  |
+| Order Entry tax schedule | `tax/order-entry-tax-schedule` | `SOTAXSCHEDULE` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `status`, `href` | `id` | `lines` (`tax/order-entry-tax-schedule-detail`) |
+| Order Entry tax schedule detail | `tax/order-entry-tax-schedule-detail` | `SOTAXSCHEDDETAILS` | Get, Get Many |  | `key`, `id`, `effectiveDate`, `href` |  |  |
+| Purchasing tax detail | `tax/purchasing-tax-detail` | `POTAXDETAIL` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `description`, `status`, `href` | `id` |  |
+| Purchasing tax schedule | `tax/purchasing-tax-schedule` | `POTAXSCHEDULE` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `status`, `href` | `id` | `lines` (`tax/purchasing-tax-schedule-detail`) |
+| Purchasing tax schedule detail | `tax/purchasing-tax-schedule-detail` | `POTAXSCHEDDETAILS` | Get, Get Many |  | `key`, `id`, `effectiveDate`, `href` |  |  |
+| Tax authority | `tax/tax-authority` | `TAXAUTHORITY` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `description`, `href` | `id` |  |
+| Tax detail | `tax/tax-detail` |  | Get, Get Many |  | `key`, `id`, `description`, `status`, `href` |  |  |
+| Tax record | `tax/tax-record` | `TAXRECORD` | Get, Get Many |  | `key`, `id`, `description`, `state`, `taxPointDate`, `glPostingDate`, `filingDate`, `audit.modifiedDateTime`, `href` |  |  |
+| Tax return | `tax/tax-return` | `TAXRETURN` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `submissionPeriodStartDate`, `submissionPeriodEndDate`, `submissionDate`, `reportingDateBasisEffectiveDate`, `bundleNumber`, `href` | `name`, `recipientEmail`, `taxId`, `taxSolution` |  |
+| Tax solution | `tax/tax-solution` | `TAXSOLUTION` | Get, Get Many, Delete |  | `key`, `id`, `description`, `status`, `taxSubmissionStartDate`, `taxSubmissionBasisEffectiveDate`, `href` |  |  |
 
 ## Time
 
 Resource: `time`. Objects: 6.
 
-| Object | Path | XML name | Operations | Actions | Default fields | Required |
-| --- | --- | --- | --- | --- | --- | --- |
-| Approve timesheet | `time/timesheet-to-approve` |  | Get, Get Many |  | `key`, `id`, `description`, `state`, `beginDate`, `endDate`, `postingDate`, `audit.modifiedDateTime`, `href` |  |
-| Time type | `time/time-type` | `TIMETYPE` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `status`, `href` | `id` |
-| Timesheet | `time/timesheet` | `TIMESHEET` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `description`, `state`, `beginDate`, `endDate`, `postingDate`, `audit.modifiedDateTime`, `href` | `beginDate` |
-| Timesheet approval record | `time/timesheet-approval-record` | `TIMESHEETAPPROVAL` | Get, Get Many |  | `key`, `id`, `state`, `recordDate`, `href` |  |
-| Timesheet line | `time/timesheet-line` | `TIMESHEETENTRY` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `description`, `state`, `entryDate`, `lineNumber`, `audit.modifiedDateTime`, `href` | `entryDate`, `quantity` |
-| Timesheet rule | `time/timesheet-rule` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `status`, `startDate`, `endDate`, `href` | `endDate`, `name`, `startDate` |
+| Object | Path | XML name | Operations | Actions | Default fields | Required | Lines |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Approve timesheet | `time/timesheet-to-approve` |  | Get, Get Many |  | `key`, `id`, `description`, `state`, `beginDate`, `endDate`, `postingDate`, `audit.modifiedDateTime`, `href` |  |  |
+| Time type | `time/time-type` | `TIMETYPE` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `status`, `href` | `id` |  |
+| Timesheet | `time/timesheet` | `TIMESHEET` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `description`, `state`, `beginDate`, `endDate`, `postingDate`, `audit.modifiedDateTime`, `href` | `beginDate` | `lines` (`time/timesheet-line`) |
+| Timesheet approval record | `time/timesheet-approval-record` | `TIMESHEETAPPROVAL` | Get, Get Many |  | `key`, `id`, `state`, `recordDate`, `href` |  |  |
+| Timesheet line | `time/timesheet-line` | `TIMESHEETENTRY` | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `description`, `state`, `entryDate`, `lineNumber`, `audit.modifiedDateTime`, `href` | `entryDate`, `quantity` |  |
+| Timesheet rule | `time/timesheet-rule` |  | Get, Get Many, Create, Update, Delete |  | `key`, `id`, `name`, `status`, `startDate`, `endDate`, `href` | `endDate`, `name`, `startDate` |  |
 
 ## Services
 
