@@ -17,3 +17,4 @@
 - Objects and fields come from `inspect` and `lookup` at run time. The node keeps the results for 10 minutes.
 - Get Many uses the `query` function with offset paging, or the legacy `readByQuery` function with `readMore`.
 - Create, Update and Delete send many input items in one XML request. The Batch Size option sets the number.
+- Query resource: run the `query` function with a filter tree, or `readByQuery` with a query string that you write.
