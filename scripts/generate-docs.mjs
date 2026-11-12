@@ -49,6 +49,7 @@ export function renderObjectsPage(catalog) {
 		'- **Operations** are the operations that the spec has for the object. Run Action is possible when the object has actions.',
 		'- **Default fields** are the fields that Get and Get Many return when you do not add fields or select Return All Fields.',
 		'- **Required** lists the fields that the create request requires.',
+		'- **Lines** is the line field of a header object and the line object, for example the lines of an invoice.',
 		'- Custom objects and custom fields are not in this list. The node reads them at run time. See [REST API](rest-api.md).',
 		'',
 		'## Modules',
@@ -69,8 +70,8 @@ export function renderObjectsPage(catalog) {
 			'',
 			`Resource: ${code(module.key)}. Objects: ${objects.length}.`,
 			'',
-			'| Object | Path | XML name | Operations | Actions | Default fields | Required |',
-			'| --- | --- | --- | --- | --- | --- | --- |',
+			'| Object | Path | XML name | Operations | Actions | Default fields | Required | Lines |',
+			'| --- | --- | --- | --- | --- | --- | --- | --- |',
 		);
 		for (const object of objects) {
 			lines.push(
@@ -82,6 +83,7 @@ export function renderObjectsPage(catalog) {
 					object.actions.map((action) => code(action.name)).join(', '),
 					object.defaultFields.map(code).join(', '),
 					(object.requiredFields ?? []).map(code).join(', '),
+					object.lines ? `${code(object.lines.field)} (${code(object.lines.object)})` : '',
 				].join(' | ')} |`,
 			);
 		}

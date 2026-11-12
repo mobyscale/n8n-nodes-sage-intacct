@@ -102,7 +102,7 @@ Do not edit `docs/rest-objects.md` by hand.
 The catalog has these parts:
 
 - `modules`: the module key (first path segment) and the display name from the spec tag groups.
-- `objects`: path, name, description, XML object name, operations, key and ID fields, default fields, audit timestamp fields, required create fields and workflow actions with their request fields.
+- `objects`: path, name, description, XML object name, operations, key and ID fields, default fields, audit timestamp fields, required create fields, lines and workflow actions with their request fields.
 - `services`: each `/services/...` path and method with the summary, the first sentence of the description, the query parameters and the top-level fields of the JSON request body. A field has its name, type, required flag, description and list of values. The script resolves `$ref`, `allOf`, `oneOf` and `anyOf`.
 
 `nodes/SageIntacct/catalog/index.ts` has the typed accessors.
@@ -112,5 +112,12 @@ Default fields for Get and Get Many come from the response schema of the GET-by-
 Audit timestamp fields (`timestampFields`) are `audit.createdDateTime` and `audit.modifiedDateTime` when the response schema of the GET-by-key operation has them. The trigger lists only the objects with the timestamp field of its event.
 
 Required create fields come from the `required` lists of the create request schema. The model service always returns `required: false`, so the node uses this list to mark required fields in the Create field mapper.
+
+Lines (`lines`) come from the GET-by-key response schema and the create request schema of a header object. The script looks for a writable array field whose items are another catalog object, and the line object must have a reference back to the header:
+
+- `field` is the array field, for example `lines`. A field with the name `lines` ranks first. Otherwise exactly one array field must have a name that ends in `Lines` or `Line`, or a line object with the path `<header>-line`. Other objects get no `lines`.
+- `object` is the path of the line object, for example `accounts-receivable/invoice-line`.
+- `headerField` is the key field of the reference from the line back to the header, for example `invoice.key` or `documentHeader.key`. A reference name that ends in `Header` ranks first, then the camel-case name of the header object, then a reference with an `href` example of the header path.
+- `balance` is set when the line has a writable field with the values `debit` and `credit` and a writable amount field, for example `txnType` and `txnAmount` of a journal entry line. `balance.accountField` is the ID of the general ledger account of the line, for example `glAccount.id`.
 
 The catalog never has custom objects. The script excludes each path, object, field and example that contains `nsp::` or `platform-apps`. The node reads custom objects and fields at run time from `/services/core/model`.

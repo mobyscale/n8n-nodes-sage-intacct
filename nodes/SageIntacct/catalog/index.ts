@@ -16,6 +16,27 @@ export type CatalogAction = {
 	fields: CatalogActionField[];
 };
 
+/** The debit and credit fields of a line, for example of a journal entry line. */
+export type CatalogLineBalance = {
+	/** The field with the values `debit` and `credit`, for example `txnType`. */
+	typeField: string;
+	/** The amount field of the line, for example `txnAmount`. */
+	amountField: string;
+	/** The ID field of the general ledger account of the line, for example `glAccount.id`. */
+	accountField?: string;
+};
+
+/** The line list of a header object, for example the lines of an invoice. */
+export type CatalogLines = {
+	/** The array field of the header, for example `lines`. */
+	field: string;
+	/** The path of the line object, for example `accounts-receivable/invoice-line`. */
+	object: string;
+	/** The field of the line object with the key of its header, for example `invoice.key`. */
+	headerField: string;
+	balance?: CatalogLineBalance;
+};
+
 export type CatalogOperation = 'get' | 'getMany' | 'create' | 'update' | 'delete';
 
 export type CatalogObject = {
@@ -32,6 +53,7 @@ export type CatalogObject = {
 	timestampFields?: string[];
 	/** Top-level fields that the create request requires. A name can be a reference, for example `customer`. */
 	requiredFields?: string[];
+	lines?: CatalogLines;
 	actions: CatalogAction[];
 };
 
@@ -79,6 +101,11 @@ export function getObjects(moduleKey?: string): CatalogObject[] {
 
 export function getObject(path: string): CatalogObject | undefined {
 	return objectsByPath.get(path);
+}
+
+/** The catalog objects that have lines, for example invoices, bills and journal entries. */
+export function getObjectsWithLines(): CatalogObject[] {
+	return catalog.objects.filter((object) => object.lines);
 }
 
 /** The name fields of an object in the order of the catalog script. */

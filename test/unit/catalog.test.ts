@@ -4,6 +4,7 @@ import {
 	getModules,
 	getObject,
 	getObjects,
+	getObjectsWithLines,
 	getService,
 	getServices,
 	isStandardXmlObject,
@@ -14,8 +15,12 @@ import {
 	buildService,
 	containsForbidden,
 	createRequiredFields,
+	findBalanceFields,
+	findHeaderReference,
+	findLines,
 	firstSentence,
 	flattenBodySchema,
+	objectPathOfRef,
 	parseObjectMap,
 	pickDefaultFields,
 	pickTimestampFields,
@@ -92,6 +97,37 @@ describe('generated catalog', () => {
 	it('lists the required create fields', () => {
 		expect(getObject('accounts-receivable/customer')?.requiredFields).toEqual(['name']);
 		expect(getObject('accounts-receivable/invoice')?.requiredFields).toContain('invoiceDate');
+	});
+
+	it('lists the lines of header objects', () => {
+		expect(getObject('accounts-receivable/invoice')?.lines).toEqual({
+			field: 'lines',
+			object: 'accounts-receivable/invoice-line',
+			headerField: 'invoice.key',
+		});
+		expect(getObject('accounts-payable/bill')?.lines?.headerField).toBe('bill.key');
+		expect(getObject('order-entry/document')?.lines).toMatchObject({
+			object: 'order-entry/document-line',
+			headerField: 'documentHeader.key',
+		});
+		expect(getObject('time/timesheet')?.lines?.object).toBe('time/timesheet-line');
+		expect(getObject('accounts-receivable/customer')?.lines).toBeUndefined();
+		expect(getObject('accounts-receivable/invoice-line')?.lines).toBeUndefined();
+		for (const object of getObjectsWithLines()) {
+			expect(getObject(object.lines?.object ?? '')).toBeDefined();
+			expect(object.lines?.headerField).toMatch(/^[A-Za-z]+\.key$/);
+		}
+		expect(getObjectsWithLines().length).toBeGreaterThan(30);
+	});
+
+	it('lists the debit and credit fields of journal entry lines', () => {
+		expect(getObject('general-ledger/journal-entry')?.lines?.balance).toEqual({
+			typeField: 'txnType',
+			amountField: 'txnAmount',
+			accountField: 'glAccount.id',
+		});
+		expect(getObject('general-ledger/statistical-journal-entry')?.lines?.balance).toBeUndefined();
+		expect(getObject('accounts-receivable/invoice')?.lines?.balance).toBeUndefined();
 	});
 
 	it('lists the query service', () => {
@@ -309,6 +345,136 @@ describe('catalog helpers', () => {
 		const flat = flattenBodySchema({}, schema);
 		expect(Object.keys(flat.properties)).toEqual(['fiscalYear', 'key', 'id']);
 		expect(flat.required).toEqual([]);
+	});
+
+	it('finds the line list of a header object and the reference back to the header', () => {
+		const ref = (header: string) => ({
+			type: 'object',
+			properties: {
+				key: { type: 'string' },
+				href: { type: 'string', example: `/objects/${header}/6` },
+			},
+		});
+		const spec = {
+			components: {
+				schemas: {
+					'objects.general-ledger.journal-entry-line': {
+						properties: {
+							key: { type: 'string', readOnly: true },
+							txnType: { type: 'string', enum: ['debit', 'credit'] },
+							txnAmount: { type: 'string' },
+							glAccount: ref('general-ledger/account'),
+							parent: ref('general-ledger/journal-entry'),
+							journalEntry: ref('general-ledger/journal-entry'),
+						},
+					},
+					'objects.general-ledger.journal-entry-tax-entry': {
+						properties: { journalEntryLine: ref('general-ledger/journal-entry-line') },
+					},
+				},
+			},
+		};
+		const lineRef = { $ref: '#/components/schemas/objects.general-ledger.journal-entry-line' };
+		const header = {
+			properties: {
+				lines: { type: 'array', items: lineRef },
+				history: { type: 'array', readOnly: true, items: lineRef },
+				tags: { type: 'array', items: { type: 'string' } },
+			},
+		};
+		const schemas: Record<string, unknown> = {
+			'general-ledger/journal-entry-line':
+				spec.components.schemas['objects.general-ledger.journal-entry-line'],
+		};
+		const objectSchema = (path: string) => schemas[path];
+
+		expect(objectPathOfRef(lineRef.$ref)).toBe('general-ledger/journal-entry-line');
+		expect(objectPathOfRef('#/components/schemas/audit')).toBeUndefined();
+		expect(
+			findLines(spec, 'general-ledger/journal-entry', [header, undefined], objectSchema),
+		).toEqual({
+			field: 'lines',
+			object: 'general-ledger/journal-entry-line',
+			headerField: 'journalEntry.key',
+			balance: { typeField: 'txnType', amountField: 'txnAmount', accountField: 'glAccount.id' },
+		});
+		// The line object does not point back to this header.
+		expect(findLines(spec, 'accounts-payable/bill', [header], objectSchema)).toBeUndefined();
+		// Two line lists without a "lines" field are not clear.
+		const twoLists = {
+			properties: {
+				firstLines: { type: 'array', items: lineRef },
+				otherLines: { type: 'array', items: lineRef },
+			},
+		};
+		expect(
+			findLines(spec, 'general-ledger/journal-entry', [twoLists], objectSchema),
+		).toBeUndefined();
+	});
+
+	it('ranks the header references of a line', () => {
+		const ref = (href: string) => ({
+			properties: { key: { type: 'string' }, href: { type: 'string', example: href } },
+		});
+		const line = (properties: Record<string, unknown>) => ({ properties });
+		expect(
+			findHeaderReference(
+				{},
+				line({
+					relatedDocument: ref('/objects/order-entry/document/5'),
+					documentHeader: ref('/objects/order-entry-document::Sales%20Invoice/55'),
+				}),
+				'order-entry/document',
+			),
+		).toBe('documentHeader');
+		expect(
+			findHeaderReference(
+				{},
+				line({
+					sourceRecord: ref('/objects/accounts-receivable/payment/1'),
+					arPayment: ref('/objects/accounts-receivable/payment/2'),
+				}),
+				'accounts-receivable/payment',
+			),
+		).toBe('arPayment');
+		expect(
+			findHeaderReference(
+				{},
+				line({ expenseToApprove: { properties: { key: { type: 'string' } } } }),
+				'expenses/expense-to-approve',
+			),
+		).toBe('expenseToApprove');
+		expect(
+			findHeaderReference(
+				{},
+				line({ item: ref('/objects/inventory-control/item/1') }),
+				'accounts-receivable/invoice',
+			),
+		).toBeUndefined();
+	});
+
+	it('finds debit and credit fields only with a writable amount', () => {
+		const typeField = { type: 'string', enum: [null, 'debit', 'credit'] };
+		expect(
+			findBalanceFields({}, { properties: { txnType: typeField, amount: { type: 'string' } } }),
+		).toEqual({ typeField: 'txnType', amountField: 'amount' });
+		expect(
+			findBalanceFields(
+				{},
+				{ properties: { txnType: typeField, txnAmount: { type: 'string', readOnly: true } } },
+			),
+		).toBeUndefined();
+		expect(
+			findBalanceFields(
+				{},
+				{
+					properties: {
+						txnType: { type: 'string', enum: ['increase', 'decrease'] },
+						txnAmount: { type: 'string' },
+					},
+				},
+			),
+		).toBeUndefined();
 	});
 
 	it('builds a catalog from a small spec and skips custom objects and the session service', () => {

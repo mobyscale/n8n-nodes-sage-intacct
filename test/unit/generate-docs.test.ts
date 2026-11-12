@@ -17,6 +17,11 @@ const catalog = {
 			operations: ['get', 'getMany', 'create'],
 			defaultFields: ['key', 'id'],
 			requiredFields: ['invoiceDate'],
+			lines: {
+				field: 'lines',
+				object: 'accounts-receivable/invoice-line',
+				headerField: 'invoice.key',
+			},
 			actions: [{ name: 'reverse' }, { name: 'submit' }],
 		},
 		{
@@ -57,8 +62,9 @@ describe('generate-docs', () => {
 			page.indexOf('## Accounts Receivable'),
 		);
 		expect(page.indexOf('| Customer |')).toBeLessThan(page.indexOf('| Invoice |'));
+		expect(page).toContain('| Customer | `accounts-receivable/customer` |  | Get, Get Many |  | `key`, `name` |  |  |');
 		expect(page).toContain(
-			'| Invoice | `accounts-receivable/invoice` | `ARINVOICE` | Get, Get Many, Create | `reverse`, `submit` | `key`, `id` | `invoiceDate` |',
+			'| Invoice | `accounts-receivable/invoice` | `ARINVOICE` | Get, Get Many, Create | `reverse`, `submit` | `key`, `id` | `invoiceDate` | `lines` (`accounts-receivable/invoice-line`) |',
 		);
 		expect(page).toContain('- [Accounts Receivable](#accounts-receivable) (`accounts-receivable`)');
 		expect(page).toContain('It has 3 objects in 2 modules.');

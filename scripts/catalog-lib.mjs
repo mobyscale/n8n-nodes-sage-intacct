@@ -122,6 +122,117 @@ export function pickTimestampFields(spec, schema) {
 	return TIMESTAMP_FIELDS.filter((name) => name in audit).map((name) => `audit.${name}`);
 }
 
+const OBJECT_SCHEMA_REF = /^#\/components\/schemas\/objects\.([a-z0-9-]+)\.([a-z0-9-]+)$/;
+
+/** The object path of a `$ref` to an object schema, for example `accounts-receivable/invoice-line`. */
+export function objectPathOfRef(ref) {
+	const match = OBJECT_SCHEMA_REF.exec(ref ?? '');
+	return match ? `${match[1]}/${match[2]}` : undefined;
+}
+
+const camelCase = (text) => text.replace(/-([a-z0-9])/g, (_, char) => char.toUpperCase());
+
+// Some href examples use "module-object" and a document type, for example
+// "/objects/order-entry-document::Sales%20Invoice/55".
+function hrefTarget(href) {
+	const match = /^\/?objects\/(.+)\/[^/]+$/.exec(String(href ?? ''));
+	return match ? match[1].replace(/::.*$/, '') : undefined;
+}
+
+function referenceHref(spec, schema) {
+	const { properties } = flattenSchema(spec, schema);
+	if (!('key' in properties)) return undefined;
+	return resolveRef(spec, properties.href)?.example ?? '';
+}
+
+/**
+ * The field of a line object that points back to its header, for example `invoice` or
+ * `documentHeader`. A name that ends in "Header" ranks first, then the camel-case name of the
+ * header object, then a reference with an href example of the header path.
+ */
+export function findHeaderReference(spec, lineSchema, headerPath) {
+	const [module, object] = headerPath.split('/');
+	const name = camelCase(object);
+	const suffix = name.charAt(0).toUpperCase() + name.slice(1);
+	const { properties } = flattenSchema(spec, lineSchema);
+	let best;
+	for (const [field, schema] of Object.entries(properties)) {
+		const href = referenceHref(spec, schema);
+		if (href === undefined) continue;
+		const target = hrefTarget(href);
+		const hrefMatch = target === headerPath || target === `${module}-${object}`;
+		let rank = 0;
+		if (/Header$/.test(field)) rank = 4;
+		else if (field === name) rank = 3;
+		else if (hrefMatch && field.endsWith(suffix)) rank = 2;
+		else if (hrefMatch) rank = 1;
+		if (rank > (best?.rank ?? 0)) best = { field, rank };
+	}
+	return best?.field;
+}
+
+const BALANCE_TYPES = ['credit', 'debit'];
+const AMOUNT_FIELDS = ['txnAmount', 'amount'];
+
+/**
+ * The debit and credit fields of a line, for example `txnType` with the values debit and credit and
+ * the amount `txnAmount`. `accountField` is the ID of the general ledger account of the line.
+ */
+export function findBalanceFields(spec, lineSchema) {
+	const { properties } = flattenSchema(spec, lineSchema);
+	const writable = (field) => field in properties && !resolveRef(spec, properties[field])?.readOnly;
+	const typeField = Object.keys(properties).find((field) => {
+		const values = (resolveRef(spec, properties[field])?.enum ?? []).filter(Boolean);
+		return writable(field) && [...values].sort().join() === BALANCE_TYPES.join();
+	});
+	const amountField = AMOUNT_FIELDS.find(writable);
+	if (!typeField || !amountField) return undefined;
+	const balance = { typeField, amountField };
+	const account = Object.keys(properties).find(
+		(field) => hrefTarget(referenceHref(spec, properties[field])) === 'general-ledger/account',
+	);
+	if (account) balance.accountField = `${account}.id`;
+	return balance;
+}
+
+/**
+ * The lines of a header object: a writable array field whose items are another catalog object that
+ * points back to the header. A field named `lines` ranks first. Otherwise exactly one field must be
+ * a line list by name (ends in "Lines" or "Line") or by object (`<header>-line`).
+ */
+export function findLines(spec, headerPath, schemas, objectSchema) {
+	const candidates = [];
+	for (const schema of schemas) {
+		if (!schema) continue;
+		const { properties } = flattenSchema(spec, schema);
+		for (const [field, property] of Object.entries(properties)) {
+			if (candidates.some((candidate) => candidate.field === field)) continue;
+			const resolved = resolveRef(spec, property);
+			if (resolved?.type !== 'array' || resolved.readOnly) continue;
+			const object = objectPathOfRef(resolved.items?.$ref);
+			const lineSchema = object && object !== headerPath ? objectSchema(object) : undefined;
+			if (!lineSchema || containsForbidden(object)) continue;
+			const headerReference = findHeaderReference(spec, lineSchema, headerPath);
+			if (!headerReference) continue;
+			candidates.push({ field, object, headerReference, lineSchema });
+		}
+	}
+	const named = candidates.filter((candidate) => candidate.field === 'lines');
+	const lineLike = candidates.filter(
+		(candidate) => /Lines?$/.test(candidate.field) || candidate.object === `${headerPath}-line`,
+	);
+	const chosen = named.length === 1 ? named[0] : lineLike.length === 1 ? lineLike[0] : undefined;
+	if (!chosen) return undefined;
+	const lines = {
+		field: chosen.field,
+		object: chosen.object,
+		headerField: `${chosen.headerReference}.key`,
+	};
+	const balance = findBalanceFields(spec, chosen.lineSchema);
+	if (balance) lines.balance = balance;
+	return lines;
+}
+
 export function parseObjectMap(markdown) {
 	const map = new Map();
 	for (const line of markdown.split('\n')) {
@@ -259,6 +370,12 @@ export function buildCatalog(spec, objectMapMarkdown, sourceInfo = {}) {
 		.map((p) => p.slice('/objects/'.length))
 		.filter((p) => !containsForbidden(p))
 		.sort();
+	const catalogPaths = new Set(objectPaths.filter((path) => path.split('/').length === 2));
+	const objectSchema = (path) => {
+		if (!catalogPaths.has(path)) return undefined;
+		const item = spec.paths[`/objects/${path}/{key}`] ?? {};
+		return responseResultSchema(item.get ?? spec.paths[`/objects/${path}`].get);
+	};
 
 	for (const path of objectPaths) {
 		const segments = path.split('/');
@@ -293,6 +410,9 @@ export function buildCatalog(spec, objectMapMarkdown, sourceInfo = {}) {
 		if (timestampFields.length > 0) object.timestampFields = timestampFields;
 		const requiredFields = createRequiredFields(spec, collection.post);
 		if (requiredFields.length > 0) object.requiredFields = requiredFields;
+		const createBody = collection.post?.requestBody?.content?.['application/json']?.schema;
+		const lines = findLines(spec, path, [resultSchema, createBody], objectSchema);
+		if (lines) object.lines = lines;
 		object.actions = buildActions(spec, path);
 		objects.push(object);
 	}
