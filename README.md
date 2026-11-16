@@ -8,9 +8,7 @@ This package is not affiliated with or endorsed by Sage.
 
 [n8n](https://n8n.io/) is a [fair-code licensed](https://docs.n8n.io/sustainable-use-license/) workflow automation platform.
 
-## Status
-
-In development. Not published yet.
+<img width="1403" height="779" alt="image" src="https://github.com/user-attachments/assets/b01227e2-e3fd-40f3-9ca0-be4d23855360" />
 
 ## Installation
 
