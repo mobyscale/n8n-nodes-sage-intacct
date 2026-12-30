@@ -12,6 +12,7 @@ import {
 	readByName,
 	readByQuery,
 	readMore,
+	splitRootElements,
 	update,
 	type QueryFilter,
 } from '../../nodes/SageIntacct/xml/functions';
@@ -307,5 +308,49 @@ describe('rawFunction', () => {
 	it('rejects getAPISession, because the session ID is a credential', () => {
 		expect(() => rawFunction('<getAPISession/>', 'f1')).toThrow(/getAPISession/);
 		expect(() => rawFunction('<getapisession></getapisession>', 'f1')).toThrow(XmlBuildError);
+	});
+});
+
+describe('splitRootElements', () => {
+	it('returns each root element with the text of the user', () => {
+		expect(
+			splitRootElements(
+				' <delete><object>GLBATCH</object><keys>1</keys></delete>\n<create><GLBATCH><JOURNAL>GJ</JOURNAL></GLBATCH></create> ',
+			),
+		).toEqual([
+			'<delete><object>GLBATCH</object><keys>1</keys></delete>',
+			'<create><GLBATCH><JOURNAL>GJ</JOURNAL></GLBATCH></create>',
+		]);
+	});
+
+	it('handles nested elements with the same name, self-closing elements and quoted attributes', () => {
+		expect(splitRootElements(`<a x="1>2"><a/><a>t</a></a><b y='/'/>`)).toEqual([
+			'<a x="1>2"><a/><a>t</a></a>',
+			"<b y='/'/>",
+		]);
+	});
+
+	it('keeps comments and CDATA inside a function and drops comments between functions', () => {
+		expect(splitRootElements('<!-- first --><a><!-- c --><![CDATA[<x>]]></a>')).toEqual([
+			'<a><!-- c --><![CDATA[<x>]]></a>',
+		]);
+	});
+
+	it('returns no parts for whitespace only', () => {
+		expect(splitRootElements('  ')).toEqual([]);
+	});
+
+	it('rejects text between functions, tags that are not closed and declarations', () => {
+		expect(() => splitRootElements('<a/>text<b/>')).toThrow(/text between/);
+		expect(() => splitRootElements('<a><b></a>')).toThrow(XmlBuildError);
+		expect(() => splitRootElements('<a>')).toThrow(/not closed/);
+		expect(() => splitRootElements('</a>')).toThrow(/end tag/);
+		expect(() => splitRootElements('<a x="1>')).toThrow(/not closed/);
+		expect(() => splitRootElements('<?xml version="1.0"?><a/>')).toThrow(/declarations/);
+		expect(() => splitRootElements('<!DOCTYPE a><a/>')).toThrow(/declarations/);
+	});
+
+	it('rejects placeholders', () => {
+		expect(() => splitRootElements('<a/><!--n8n:auth-->')).toThrow(/placeholders/);
 	});
 });
