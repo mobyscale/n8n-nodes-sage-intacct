@@ -85,6 +85,7 @@
 - Any authentication failure of a request with the session gets one more try with the login block. The node then uses the login block for that credential for 30 minutes, not until a restart.
 - When the response shows that no function ran (throttled, or a failed session), the next try has a new control ID, so `uniqueid=true` does not reject it.
 - XML credentials of the same company share one concurrency limit. The lowest Max Concurrent Requests of these credentials applies.
+- Custom XML Function: the **Run as One Transaction** option sends one or more functions in one request with `transaction="true"`. If one function fails, Sage Intacct rolls back all functions, and the item fails with the errors of all failed functions. The request always uses the write retry rule. The node returns one item with the result of each function. See [Run as One Transaction](docs/xml-api.md#run-as-one-transaction).
 - Custom XML Function rejects `getAPISession`. The catalog does not list the REST session service `services/core/session/id`. A session ID is a credential and must not go to the node output.
 - Record Get Many and Query Run stop with an error when Read By Query runs with All Entities or Selected Entities. The node signs in again for each entity, and the docs do not confirm that `readMore` works after a new sign-in. The Query function and Current Entity do not change.
 

@@ -299,6 +299,35 @@ export function getResult(
 	return result;
 }
 
+/**
+ * Returns the results of a request with `transaction="true"`. If one function fails, Sage Intacct
+ * rolls back all functions of the request, so the item fails with the errors of all functions.
+ */
+export function getTransactionResults(
+	ctx: XmlContext,
+	response: IntacctResponse,
+	count: number,
+	itemIndex?: number,
+): IntacctResult[] {
+	if (response.results.length !== count) {
+		throw new NodeOperationError(
+			ctx.getNode(),
+			`Sage Intacct returned ${response.results.length} function results for ${count} functions`,
+			{ itemIndex },
+		);
+	}
+	const failed = response.results.filter((result) => result.status !== 'success');
+	if (failed.length > 0) {
+		throw apiError(
+			ctx,
+			'The transaction failed. Sage Intacct rolled back all functions of the request',
+			failed.flatMap((result) => result.errors),
+			itemIndex,
+		);
+	}
+	return response.results;
+}
+
 /** For tests only. */
 export function resetStaleSessions(): void {
 	staleSessions.clear();
