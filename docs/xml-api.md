@@ -209,9 +209,24 @@ In a Read By Query string, write dates as `MM/DD/YYYY`, quote text with single q
 
 Sends one XML function that you write, for example a `readByQuery` element. n8n adds the function element, the control block and the authentication. Turn on **Write Operation** for functions that change data. A write request has `uniqueid=true`, and it follows the write retry rule of [Bulk and Batch Size](#bulk-and-batch-size).
 
+### Run as One Transaction
+
+Turn on the **Run as One Transaction** option to send more than one function in one request with `transaction="true"`. Write the content of each function one after the other in **Function XML**, for example a `delete` element and then a `create` element:
+
+```xml
+<delete><object>GLBATCH</object><keys>1001</keys></delete>
+<create><GLBATCH><JOURNAL>GJ</JOURNAL><BATCH_DATE>01/31/2026</BATCH_DATE><BATCH_TITLE>Example</BATCH_TITLE><ENTRIES>...</ENTRIES></GLBATCH></create>
+```
+
+- Each root element becomes one function with its own control ID. The functions run in the same order. The maximum is 100 functions.
+- If one function fails, Sage Intacct rolls back all functions of the request. The item fails, and the error has the errors of all functions that did not succeed.
+- The request is always a write request. It has `uniqueid=true` and follows the write retry rule of [Bulk and Batch Size](#bulk-and-batch-size), also when **Write Operation** is off.
+- The node returns one item with `status`, `transaction` and `results`. `results` has one entry for each function, in the same order, with `status`, `function`, and `key` or `data` and `records` when Sage Intacct sends them. **Split Records Into Items** is not used.
+- Comments between the functions are dropped. Text between the functions is an error.
+
 The node rejects custom XML that:
 
-- Has more or fewer than one root element, an XML declaration or a DOCTYPE.
+- Has more or fewer than one root element (without **Run as One Transaction**), an XML declaration or a DOCTYPE.
 - Is a `<function>` or a `<request>` element. Write only the content of the function.
 - Contains `<!--n8n:`. The credential uses these placeholders.
 - Calls `getAPISession`. The session ID is a credential. The credential gets and keeps the session, so the node does not show it in the output.

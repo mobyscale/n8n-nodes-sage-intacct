@@ -300,3 +300,70 @@ export function rawFunction(innerXml: string, controlId: string): string {
 	}
 	return fn(controlId, trimmed);
 }
+
+export const MAX_TRANSACTION_FUNCTIONS = 100;
+
+/**
+ * Splits custom XML into its root elements, for example `<delete>...</delete><create>...</create>`.
+ * The parts keep the text of the user exactly. Comments between the root elements are dropped.
+ * The scan only finds the element limits. Each part must still pass `rawFunction`.
+ */
+export function splitRootElements(xml: string): string[] {
+	assertNoPlaceholders(xml);
+	const parts: string[] = [];
+	let depth = 0;
+	let start = 0;
+	let i = 0;
+	while (i < xml.length) {
+		if (xml[i] !== '<') {
+			if (depth === 0 && !/\s/.test(xml[i])) {
+				throw new XmlBuildError('Custom XML must not have text between the functions');
+			}
+			i++;
+			continue;
+		}
+		if (xml.startsWith('<!--', i)) {
+			const end = xml.indexOf('-->', i + 4);
+			if (end < 0) throw new XmlBuildError('Custom XML has a comment that is not closed');
+			i = end + 3;
+			continue;
+		}
+		if (xml.startsWith('<![CDATA[', i)) {
+			const end = xml.indexOf(']]>', i + 9);
+			if (depth === 0 || end < 0) {
+				throw new XmlBuildError('Custom XML has a CDATA section outside a function or not closed');
+			}
+			i = end + 3;
+			continue;
+		}
+		if (xml.startsWith('<?', i) || xml.startsWith('<!', i)) {
+			throw new XmlBuildError(
+				'Custom XML must not contain declarations or processing instructions',
+			);
+		}
+		let j = i + 1;
+		let quote = '';
+		while (j < xml.length && (quote || xml[j] !== '>')) {
+			if (quote) {
+				if (xml[j] === quote) quote = '';
+			} else if (xml[j] === '"' || xml[j] === "'") {
+				quote = xml[j];
+			}
+			j++;
+		}
+		if (j >= xml.length) throw new XmlBuildError('Custom XML has a tag that is not closed');
+		if (xml[i + 1] === '/') {
+			depth--;
+			if (depth < 0) throw new XmlBuildError('Custom XML has an end tag without a start tag');
+			if (depth === 0) parts.push(xml.slice(start, j + 1));
+		} else if (xml[j - 1] === '/') {
+			if (depth === 0) parts.push(xml.slice(i, j + 1));
+		} else {
+			if (depth === 0) start = i;
+			depth++;
+		}
+		i = j + 1;
+	}
+	if (depth !== 0) throw new XmlBuildError('Custom XML has an element that is not closed');
+	return parts;
+}

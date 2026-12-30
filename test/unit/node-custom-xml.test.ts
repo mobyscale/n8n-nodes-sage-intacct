@@ -76,4 +76,94 @@ describe('Custom XML Function', () => {
 		expect(output[0].pairedItem).toEqual({ item: 0 });
 		expect(String(output[0].json.error)).toMatch(/placeholder/);
 	});
+
+	describe('Run as One Transaction', () => {
+		const transactionXml =
+			'<delete><object>GLBATCH</object><keys>1</keys></delete><create><GLBATCH><JOURNAL>GJ</JOURNAL></GLBATCH></create>';
+		const transactionParams = params({
+			functionXml: transactionXml,
+			customXmlOptions: { transaction: true },
+		});
+		const sentBody = (ctx: IExecuteFunctions) =>
+			String(
+				(
+					vi.mocked(ctx.helpers.httpRequestWithAuthentication).mock.calls[0] as unknown as [
+						string,
+						{ body: string },
+					]
+				)[1].body,
+			);
+		const reply = (results: string) => ({
+			body: `<response><control><status>success</status></control><operation transaction="true"><authentication><status>success</status></authentication>${results}</operation></response>`,
+			headers: {},
+			statusCode: 200,
+		});
+
+		it('sends all functions in one write request and returns one item with all results', async () => {
+			const ctx = createContext(
+				[transactionParams],
+				[
+					reply(
+						'<result><status>success</status><function>delete</function><controlid>c1</controlid></result>' +
+							'<result><status>success</status><function>create</function><controlid>c2</controlid><key>101</key></result>',
+					),
+				],
+			);
+			const [output] = await new SageIntacct().execute.call(ctx);
+
+			const body = sentBody(ctx);
+			expect(body).toContain('<operation transaction="true">');
+			expect(body).toContain('<uniqueid>true</uniqueid>');
+			expect(body.match(/<function controlid=/g)).toHaveLength(2);
+			expect(body).toContain('<delete><object>GLBATCH</object><keys>1</keys></delete>');
+			expect(output).toEqual([
+				{
+					json: {
+						status: 'success',
+						transaction: true,
+						results: [
+							{ status: 'success', function: 'delete' },
+							{ status: 'success', function: 'create', key: '101' },
+						],
+					},
+					pairedItem: { item: 0 },
+				},
+			]);
+		});
+
+		it('fails the item with the errors of all failed functions when the transaction fails', async () => {
+			const ctx = createContext(
+				[transactionParams],
+				[
+					reply(
+						'<result><status>aborted</status><function>delete</function><controlid>c1</controlid></result>' +
+							'<result><status>failure</status><function>create</function><controlid>c2</controlid>' +
+							'<errormessage><error><errorno>BL01001973</errorno><description2>Example error</description2></error></errormessage></result>',
+					),
+				],
+				true,
+			);
+			const [output] = await new SageIntacct().execute.call(ctx);
+			expect(output[0].pairedItem).toEqual({ item: 0 });
+			expect(String(output[0].json.error)).toMatch(/rolled back all functions/);
+			expect(String(output[0].json.description)).toMatch(/BL01001973/);
+		});
+
+		it('rejects more than the maximum number of functions before it sends a request', async () => {
+			const ctx = createContext(
+				[params({ functionXml: '<a/>'.repeat(101), customXmlOptions: { transaction: true } })],
+				[],
+				true,
+			);
+			const [output] = await new SageIntacct().execute.call(ctx);
+			expect(String(output[0].json.error)).toMatch(/maximum of 100 functions/);
+			expect(ctx.helpers.httpRequestWithAuthentication).not.toHaveBeenCalled();
+		});
+
+		it('still rejects more than one function without the option', async () => {
+			const ctx = createContext([params({ functionXml: transactionXml })], [], true);
+			const [output] = await new SageIntacct().execute.call(ctx);
+			expect(String(output[0].json.error)).toMatch(/not well-formed|exactly one root/);
+		});
+	});
 });
