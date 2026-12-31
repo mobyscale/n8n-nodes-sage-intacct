@@ -1,6 +1,6 @@
 {
 	"name": "@mobyscale/n8n-nodes-sage-intacct",
-	"version": "0.0.0",
+	"version": "2026.4.0",
 	"description": "n8n community nodes for Sage Intacct through the REST API and the XML Web Services API",
 	"license": "MIT",
 	"homepage": "https://github.com/mobyscale/n8n-nodes-sage-intacct",

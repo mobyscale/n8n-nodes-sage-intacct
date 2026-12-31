@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 2026.4.0
+
+The first release. It is built against Sage Intacct 2026 R4.
 
 ### Package
 
