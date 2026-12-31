@@ -17,7 +17,8 @@ try {
 		encoding: 'utf8',
 		shell: process.platform === 'win32',
 	});
-	const [{ filename }] = JSON.parse(packOutput);
+	// npm 11 prints an array. npm 12 prints an object with the package name as the key.
+	const [{ filename }] = Object.values(JSON.parse(packOutput));
 
 	const extractDir = join(tmp, 'extracted');
 	mkdirSync(extractDir);
